@@ -79,12 +79,15 @@
             <select id="subjectSelect" aria-label="Хичээл сонгох"></select>
           </div>
           <span class="saved-state teacher-only hidden"></span>
+          <button class="filter-button preview-toggle hidden" id="previewToggle" type="button">Сурагчаар харах</button>
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Харанхуй горим асаах" title="Харанхуй горим">
             <i data-lucide="moon" aria-hidden="true"></i>
           </button>
           <button class="role-switch" id="loginButton" type="button"><span>↪</span> Нэвтрэх</button>
         </div>
       </header>
+
+      <div class="preview-banner hidden" id="previewBanner" role="status"><span>Сурагчийн харагдац – урьдчилан харах горим, юу ч хадгалагдахгүй.</span><button class="filter-button" id="previewExit" type="button">Багшийн горимд буцах</button></div>
 
       <section class="home-board" id="homeBoard" aria-label="Өнөөдрийн самбар">
         <div id="homeContent"><p class="empty-state">Өнөөдрийн самбарыг ачаалж байна.</p></div>
@@ -98,7 +101,7 @@
         </div>
         <div class="search-row">
           <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Бүлэг, сэдэв, зорилтоор хайх…" autocomplete="off"></label>
-          <div class="source-pill"><span class="source-check">✓</span> Албан эх сурвалжтай</div>
+          <div class="source-pill teacher-note"><span class="source-check">✓</span> Албан эх сурвалжтай</div>
         </div>
         <div class="chapter-grid" id="chapterGrid"></div>
         <div class="empty-state hidden" id="emptyState">Хайлтад тохирох сэдэв олдсонгүй.</div>
@@ -117,20 +120,20 @@
         <div class="exercise-list" id="exerciseList"><p class="empty-state">Дасгал ажиллахын тулд нэвтэрнэ үү.</p></div>
       </section>
 
-      <section class="content-section learning-section" id="simulations">
+      <section class="content-section learning-section" id="simulations" data-manage>
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">СИМУЛЯЦ</div><h2>Тоглоомон симуляц</h2><p>Сонгосон ангийн симуляцуудыг хуудсан дотроо шууд тоглоорой.</p></div>
           <span class="table-count" id="simulationScope">12-р анги</span>
         </div>
+        <div id="simulationFormHost" class="manage-only"></div>
         <div id="simulationPlayer"></div>
         <div class="simulation-grid" id="simulationList"><p class="empty-state">Симуляц харахын тулд нэвтэрнэ үү.</p></div>
-        <div id="simulationFormHost"></div>
       </section>
 
-      <section class="content-section learning-section" id="learning">
+      <section class="content-section learning-section" id="learning" data-manage>
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">ИНТЕРАКТИВ СУРГАЛТ</div><h2>Цахим хичээл ба математик лаборатори</h2><p>Баталгаатай хичээлээ судалж, алхамтай жишээ, томьёо, график, сорилоор бататга.</p></div>
-          <span class="table-count" id="learningScope">Эх сурвалжтай уялдсан</span>
+          <span class="table-count teacher-note" id="learningScope">Эх сурвалжтай уялдсан</span>
         </div>
         <div id="learningContent"><p class="empty-state">Цахим хичээлийг ачаалж байна.</p></div>
         <section class="reference-bank" id="formulaReference" aria-labelledby="formulaReferenceTitle"></section>
@@ -140,6 +143,7 @@
       <section class="content-section learning-section" id="ai">
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">ХИЙМЭЛ ОЮУН – СУРГАЛТ</div><h2>AI математикийн туслах</h2><p>Бодлогын санаа, алхам, тайлбар асуугаарай. AI алдаа гаргаж болох тул чухал хариуг багшаасаа лавлаарай.</p></div>
+          <a class="filter-button heading-link" href="#chat">Багшаас асуух</a>
         </div>
         <div id="aiPanel"><p class="empty-state">AI туслахыг ашиглахын тулд нэвтэрнэ үү.</p></div>
       </section>
@@ -147,11 +151,12 @@
       <section class="content-section learning-section" id="chat">
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">СУРГАЛТЫН ХАРИЛЦАА</div><h2>Багштай чат</h2><p>Нэг ангид хамт байгаа сурагч, багш хоёр хоорондоо зурвас солилцоно.</p></div>
+          <a class="filter-button heading-link" href="#ai">AI туслах</a>
         </div>
         <div id="chatPanel"><p class="empty-state">Чатлахын тулд нэвтэрнэ үү.</p></div>
       </section>
 
-      <section class="content-section learning-section" id="eesh">
+      <section class="content-section learning-section" id="eesh" data-manage>
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">ОНЫ ШАЛГАЛТЫН БЭЛТГЭЛ</div><h2>ЭЕШ-ын сорил</h2><p>Оноор болон хувилбараар сонгож хугацаатай сорил ажилла. Хариу, оноо бүртгэлд хадгалагдана.</p></div>
         </div>
@@ -171,6 +176,7 @@
       <section class="content-section learning-section" id="classroom">
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">АНГИ – ХАМТЫН СУРАЛЦАХУЙ</div><h2>Миний анги</h2><p>Багш анги үүсгэн кодоо хуваалцана; сурагч кодоор элсэж болно.</p></div>
+          <a class="filter-button heading-link" href="#progress">Миний ахиц</a>
         </div>
         <div id="classroomContent"><p class="empty-state">Ангийн үйлдэл нэвтэрсний дараа боломжтой.</p></div>
       </section>
@@ -186,7 +192,7 @@
             <tbody id="criteriaTable"></tbody>
           </table>
         </div>
-        <p class="assessment-note"><span>i</span> Гүйцэтгэлийн I–IV түвшний эх текстийг үнэлгээний дасгал үүсгэх үе шатанд нэгж хөтөлбөртэй тулган бүрэн холбож баталгаажуулна. Энэ хувилбарт эхэд байхгүй шалгуур нэмээгүй.</p>
+        <p class="assessment-note teacher-note"><span>i</span> Гүйцэтгэлийн I–IV түвшний эх текстийг үнэлгээний дасгал үүсгэх үе шатанд нэгж хөтөлбөртэй тулган бүрэн холбож баталгаажуулна. Энэ хувилбарт эхэд байхгүй шалгуур нэмээгүй.</p>
       </section>
 
       <section class="content-section progress-section" id="progress">

@@ -2575,7 +2575,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/home":
                 user = self.current_user(required=False)
-                self.send_json(HTTPStatus.OK, self.home_board(user_grade(user, query.get("grade", [None])[0])))
+                self.send_json(HTTPStatus.OK, self.home_board(user_grade(user, query.get("grade", [None])[0]), query.get("preview", [""])[0] == "1"))
                 return
             if path == "/api/student/dashboard":
                 student = self.require_role("student")
@@ -3507,16 +3507,18 @@ class Handler(BaseHTTPRequestHandler):
                 ).fetchall()
         return {"classes": [dict(row) for row in rows]}
 
-    def home_board(self, grade: str) -> dict:
+    def home_board(self, grade: str, preview: bool = False) -> dict:
         user = self.current_user(required=False)
         today = utc_now().astimezone(LOCAL_ZONE).date()
         since = week_start_timestamp(today)
         role = user["role"] if user else "guest"
         student_id = user["id"] if role == "student" else None
+        if preview and role == "teacher":
+            role, student_id = "student", "preview"  # багшийн урьдчилан харах: хувийн өгөгдөл хоосон
         lessons = load_lessons(grade)
         chapters = lesson_grade_chapters(grade)
         with connect_db() as db:
-            if user:
+            if user and not preview:
                 db.execute("INSERT OR IGNORE INTO user_visits(user_id,day) VALUES(?,?)", (user["id"], today.isoformat()))
             exercises = db.execute(
                 """SELECT e.id,e.chapter_id,e.topic FROM exercises e JOIN chapters c ON c.id=e.chapter_id

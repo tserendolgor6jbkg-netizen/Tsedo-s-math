@@ -69,6 +69,12 @@ class HomeBoardTests(unittest.TestCase):
         board = self.home(teacher)
         self.assertEqual((board["role"], board["classes"][0]["progress"], board["classes"][0]["goal"]), ("teacher", server.MASTERY_MIN_EXERCISES, 50))
 
+    def test_teacher_preview_is_an_empty_student_board(self):
+        teacher = self.user("teacher@example.test", "teacher")
+        code, data = teacher.request("GET", "/api/home?grade=12&preview=1")
+        self.assertEqual((code, data["role"], data["streak"], data["classes"], data["stats"]["has_activity"]), (200, "student", 0, [], False))
+        self.assertEqual(self.home(self.user("student@example.test"), "12&preview=1")["role"], "student")
+
     def test_guest_and_other_grades(self):
         student = self.user("six@example.test")
         self.assertEqual(self.home(student, "6")["today"], [])
