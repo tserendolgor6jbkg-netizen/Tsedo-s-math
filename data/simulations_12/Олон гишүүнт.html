@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TSEDO’S MATH · Олон гишүүнт</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg1:#030a1c;--bg2:#0a1f4d;--pn:rgba(10,30,70,.65);--bd:#1f4a9a;--tx:#dbeaff;--mu:#8fb0e0;--cy:#38e8ff;--bl:#5b8cff;--pu:#b27bff;--ok:#3dff9a;--bad:#ff5b7a;--wn:#ffd45b;
+--f:'Exo 2','Segoe UI',system-ui,sans-serif;--m:'JetBrains Mono',Consolas,monospace}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
+body{margin:0;min-height:100vh;font-family:var(--f);color:var(--tx);background:radial-gradient(1100px 700px at 85% -10%,#14338a 0,transparent 60%),linear-gradient(160deg,var(--bg2),var(--bg1) 70%);background-color:var(--bg1);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(56,232,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(56,232,255,.055) 1px,transparent 1px);background-size:40px 40px}
+.sa{position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg1);z-index:30}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px;background:rgba(3,10,28,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em;color:var(--cy);text-shadow:0 0 12px rgba(56,232,255,.6);margin-right:auto;font-size:18px;text-decoration:none}
+.logo svg{width:34px;height:34px}
+nav a.l{color:var(--tx);text-decoration:none;padding:7px 12px;border-radius:9px;border:1px solid transparent;font-weight:600;font-size:14px}
+nav a.l.on{border-color:var(--cy);background:rgba(56,232,255,.12);color:var(--cy)}
+.xpb{font-family:var(--m);color:var(--wn);font-size:13px}
+.w{position:relative;max-width:1000px;margin:0 auto;padding:16px}
+.pn{background:var(--pn);border:1px solid var(--bd);border-radius:16px;padding:16px;backdrop-filter:blur(6px);box-shadow:0 0 24px rgba(56,232,255,.08) inset,0 6px 24px rgba(0,0,0,.35);margin-bottom:14px}
+h1{margin:0;font-size:clamp(28px,7vw,54px);font-weight:800;letter-spacing:.05em;color:var(--cy);text-shadow:0 0 22px rgba(56,232,255,.7)}
+h2{margin:4px 0 8px;font-size:22px}h3{margin:0 0 6px}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero .bot{width:150px;height:150px}
+.bot{flex:none;width:90px;height:90px}
+.bot .eye{fill:var(--cy);transform-box:fill-box;transform-origin:center;animation:bl 4s infinite}
+.bot.ok .eye{fill:var(--ok)}.bot.bad .eye{fill:var(--bad)}
+.bot .mh,.bot .ms{display:none}.bot.ok .mi,.bot.bad .mi{display:none}.bot.ok .mh{display:block}.bot.bad .ms{display:block}
+.bot.bad{animation:sh .4s}.bot.ok{animation:hp .6s}
+@keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes hp{50%{transform:translateY(-8px)}}
+.say{display:inline-block;background:rgba(56,232,255,.1);border:1px solid rgba(56,232,255,.4);border-radius:12px;padding:8px 12px;font-size:14px;margin:8px 0}
+.sb{color:var(--mu);margin:6px 0}
+button,.btn{font-family:var(--f);cursor:pointer;color:var(--tx);background:#0d2a63;border:1px solid var(--bd);border-radius:10px;padding:9px 15px;font-size:14px;font-weight:600;transition:.15s;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--cy);box-shadow:0 0 12px rgba(56,232,255,.45);transform:translateY(-1px)}
+button.on{background:linear-gradient(135deg,#1a4fc4,#0f8fb3);border-color:var(--cy)}
+.go{background:linear-gradient(135deg,#0f8fb3,#1a4fc4);border-color:var(--cy)}
+input[type=text]{font-family:var(--m);font-size:16px;color:var(--cy);background:#051233;border:1px solid var(--bd);border-radius:8px;padding:9px 11px;outline:none;min-width:0}
+input[type=text]:focus{border-color:var(--cy);box-shadow:0 0 10px rgba(56,232,255,.4)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.lc{cursor:pointer;border-left-width:4px}
+.bar{height:9px;border-radius:9px;background:#0a1a3d;border:1px solid var(--bd);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--bl),var(--cy));transition:width .5s;box-shadow:0 0 10px var(--cy)}
+.hb{font-size:12px;color:var(--mu)}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.mc{background:linear-gradient(160deg,#0d2a63,#071a45);border:1px solid var(--bd);border-radius:14px;padding:14px;cursor:pointer;text-align:center;transition:.15s;position:relative}
+.mc:hover{border-color:var(--cy);box-shadow:0 0 16px rgba(56,232,255,.4);transform:translateY(-3px)}
+.mc .ic{font-size:34px}.mc b{display:block;margin-top:4px}
+.mc.dn{border-color:var(--ok)}.mc.dn:after{content:"✓";position:absolute;top:6px;right:10px;color:var(--ok);font-weight:800}
+.pl{display:inline-block;font-size:12px;letter-spacing:.08em;padding:2px 10px;border-radius:20px;border:1px solid currentColor}
+.q{font-size:18px;line-height:1.7;background:rgba(3,10,28,.55);border-left:3px solid var(--cy);padding:10px 14px;border-radius:8px;overflow-x:auto}
+.story{color:var(--mu);font-style:italic;margin:8px 0}
+.fr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:8px 10px;border-radius:10px;border:1px solid transparent}
+.fr span{min-width:170px;color:var(--mu)}
+.fr input{flex:1;min-width:160px}
+.fr em{font-style:normal;font-size:13px;flex-basis:100%}
+.fr.ok{border-color:var(--ok);background:rgba(61,255,154,.07)}.fr.ok em{color:var(--ok)}
+.fr.bad{border-color:var(--bad);background:rgba(255,91,122,.07)}.fr.bad em{color:var(--bad)}
+.bx{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:15px;line-height:1.6}
+.hint{background:rgba(255,212,91,.08);border:1px solid rgba(255,212,91,.4)}
+.slv{background:rgba(178,123,255,.1);border:1px solid rgba(178,123,255,.5)}
+.win{background:rgba(61,255,154,.1);border:1px solid var(--ok);color:var(--ok);font-weight:700}
+.bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.b{padding:10px;border-radius:12px;border:1px dashed var(--bd);text-align:center;opacity:.45;font-size:13px}
+.b.on{opacity:1;border:1px solid var(--wn);background:rgba(255,212,91,.08)}.b i{display:block;font-size:28px;font-style:normal}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left}
+.mono{font-family:var(--m)}.ov{overflow-x:auto}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}
+.res div{background:#051233;border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:14px;overflow-x:auto}
+.res b{display:block;color:var(--wn);font-family:var(--m);font-size:15px;margin-top:4px}
+.steps{font-family:var(--m);font-size:14px;line-height:1.8}
+.err{color:var(--bad)}.hide{display:none}
+footer{text-align:center;color:var(--mu);font-size:12px;padding:20px}
+@media(max-width:560px){.fr span{min-width:100%}.q{font-size:16px}nav{padding:8px}}
+</style>
+</head>
+<body>
+<div class="sa"></div>
+<nav>
+ <a class="logo" href="#home">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="20" width="72" height="56" rx="16" fill="#0d2a63" stroke="#38e8ff" stroke-width="5"/><circle cx="38" cy="46" r="8" fill="#38e8ff"/><circle cx="62" cy="46" r="8" fill="#38e8ff"/><line x1="50" y1="6" x2="50" y2="20" stroke="#38e8ff" stroke-width="5"/></svg>
+  TSEDO’S MATH</a>
+ <span class="xpb" id="xpb"></span>
+ <a class="l" href="#home" id="n-home">Нүүр</a><a class="l" href="#play" id="n-play">Даалгавар</a><a class="l" href="#lab" id="n-lab">Лаб</a><a class="l" href="#profile" id="n-profile">Ахиц</a>
+ <button id="snd" title="Дуу">🔊</button>
+</nav>
+
+<div class="w">
+<section id="p-home">
+ <div class="pn hero">
+  <svg class="bot" id="bot" viewBox="0 0 100 100" aria-hidden="true">
+   <line x1="50" y1="6" x2="50" y2="20" stroke="#38e8ff" stroke-width="3"/><circle cx="50" cy="6" r="4" fill="#ffd45b"/>
+   <rect x="14" y="20" width="72" height="56" rx="16" fill="#0d2a63" stroke="#38e8ff" stroke-width="3"/>
+   <rect x="6" y="38" width="8" height="20" rx="3" fill="#1a4fc4"/><rect x="86" y="38" width="8" height="20" rx="3" fill="#1a4fc4"/>
+   <rect x="24" y="30" width="52" height="30" rx="10" fill="#030a1c"/>
+   <circle class="eye" cx="38" cy="45" r="7"/><circle class="eye" cx="62" cy="45" r="7"/>
+   <rect class="mi" x="38" y="67" width="24" height="3" rx="1.5" fill="#38e8ff"/>
+   <path class="mh" d="M38 65 Q50 76 62 65" stroke="#3dff9a" stroke-width="3" fill="none"/>
+   <path class="ms" d="M38 72 Q50 62 62 72" stroke="#ff5b7a" stroke-width="3" fill="none"/>
+   <rect x="30" y="80" width="40" height="14" rx="5" fill="#1a4fc4" stroke="#38e8ff" stroke-width="2"/>
+  </svg>
+  <div style="flex:1;min-width:240px">
+   <h1>TSEDO’S MATH</h1>
+   <div class="sb">12-р анги · «Олон гишүүнт» · Роботын ертөнцөд аялцгаая</div>
+   <div class="say" id="say">Сайн уу! Би Цэдо-бот. Нэрээ хэлээч!</div>
+   <div class="row"><input type="text" id="nm" placeholder="Таны нэр" maxlength="20" autocomplete="off"><button class="go" onclick="start()">🚀 Эхлэх</button><button onclick="fact()">🔮 Нууц факт</button></div>
+  </div>
+ </div>
+ <div class="grid3" id="lvc"></div>
+</section>
+
+<section id="p-play" class="hide">
+ <div class="pn"><div class="row" id="lvs"></div></div>
+ <div id="grid" class="pn"></div>
+ <div id="mv" class="pn hide"></div>
+</section>
+
+<section id="p-lab" class="hide">
+ <div class="pn">
+  <h2 style="color:var(--cy)">🔧 Олон гишүүнтийн лаборатори</h2>
+  <div class="sb">P(x) ба Q(x)-ээ бич: нэмэх, хасах, үржих, хуваах (нөгдөр, үлдэгдэл) алхам алхмаар. Зэргийг ^ гэж бич: 2x^4+3x^3+2x^2-5x+3</div>
+  <div class="row"><label>P(x) = <input type="text" id="lp" value="2x^4+3x^3+2x^2-5x+3" style="width:260px;max-width:100%"></label>
+  <label>Q(x) = <input type="text" id="lq" value="x^2+3x-1" style="width:200px;max-width:100%"></label></div>
+  <div id="lo"></div>
+ </div>
+</section>
+
+<section id="p-profile" class="hide"><div class="pn" id="pf"></div></section>
+<footer>TSEDO’S MATH · 12-р ангийн математик · Сурах бичиг 17–40-р хуудсын агуулгаар</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+/* ===== Дуу ===== */
+let AC=null;const S={name:'',xp:0,solved:{},seed:{},streak:0,best:0,lab:0,sound:true};
+function tone(f,d=.12,ty='sine',t0=0,v=.07){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={click:()=>tone(660,.05,'square',0,.035),ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',i*.09)),bad:()=>{tone(200,.25,'sawtooth',0,.05);tone(150,.25,'sawtooth',.12,.05)},up:()=>[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',i*.1)),open:()=>{tone(440,.08);tone(880,.1,'sine',.07)}};
+document.addEventListener('click',e=>{if(e.target.closest('button,a,.mc,.lc'))sfx.click()});
+
+/* ===== Хадгалалт ===== */
+function save(){try{localStorage.setItem('tsedo',JSON.stringify(S))}catch(e){}}
+function load(){try{const t=localStorage.getItem('tsedo');if(t)Object.assign(S,JSON.parse(t))}catch(e){}}
+
+/* ===== Илэрхийлэл задлагч ===== */
+function norm(s){return s.replace(/[−–—]/g,'-').replace(/[·×]/g,'*').replace(/²/g,'^2').replace(/³/g,'^3').replace(/⁴/g,'^4').replace(/X/g,'x')}
+function compile(src){
+ try{
+  const s=norm(src).replace(/\s+/g,'');if(!s)return null;
+  const t=s.match(/\d+\.?\d*|\.\d+|x|[-+*\/^()]/g);if(!t||t.join('')!==s)return null;
+  let p=0;
+  const expr=()=>{let v=term();while(t[p]==='+'||t[p]==='-'){const o=t[p++],r=term(),l=v;v=o==='+'?x=>l(x)+r(x):x=>l(x)-r(x)}return v};
+  const term=()=>{let v=unary();for(;;){const k=t[p];let o;if(k==='*'||k==='/')o=t[p++];else if(k==='x'||k==='(')o='*';else break;const r=unary(),l=v;v=o==='*'?x=>l(x)*r(x):x=>l(x)/r(x)}return v};
+  const unary=()=>{if(t[p]==='-'){p++;const u=unary();return x=>-u(x)}if(t[p]==='+'){p++;return unary()}return power()};
+  const power=()=>{const b=atom();if(t[p]==='^'){p++;const e=unary();return x=>Math.pow(b(x),e(x))}return b};
+  const atom=()=>{const k=t[p++];if(k===undefined)throw 0;if(k==='x')return x=>x;if(k==='('){const v=expr();if(t[p++]!==')')throw 0;return v}if(/^[\d.]/.test(k)){const n=parseFloat(k);return()=>n}throw 0};
+  const f=expr();if(p!==t.length)throw 0;return f;
+ }catch(e){return null}
+}
+function parseNum(s){const q=norm(String(s)).replace(/,/g,'.');if(/x/.test(q))return NaN;const f=compile(q);if(!f)return NaN;const v=f(0);return isFinite(v)?v:NaN}
+function polyEq(a,b){const f=compile(a),g=compile(b);if(!f||!g)return false;for(const x of[-3,-2,-1,0,.5,1,2,3,4,5]){if(!(Math.abs(f(x)-g(x))<1e-6))return false}return true}
+function parseSet(s){
+ const q=norm(s).replace(/∈/g,' ').replace(/x\d*\s*=/g,' ').replace(/[{}\[\]]/g,' ').replace(/±\s*/g,'±').replace(/-\s+/g,'-');const out=[];
+ for(const k of q.split(/[;,\s]+/).filter(Boolean)){if(k==='x')continue;
+  if(k[0]==='±'){const v=parseNum(k.slice(1));if(isNaN(v))return null;out.push(v,-v)}else{const v=parseNum(k);if(isNaN(v))return null;out.push(v)}}
+ return out.length?out:null;
+}
+const close=(a,b)=>Math.abs(a-b)<1e-6;
+
+/* ===== Олон гишүүнтийн хэрэгсэл (коэффициент өндрөөс нам руу) ===== */
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹',sup=n=>String(n).split('').map(d=>SUP[d]).join('');
+const fmt=n=>{n=Math.round(n*1e9)/1e9;if(Object.is(n,-0))n=0;return(Number.isInteger(n)?String(n):String(+n.toFixed(4))).replace('-','−')};
+function fmtPoly(co){const n=co.length-1;let s='';co.forEach((a,i)=>{if(Math.abs(a)<1e-12)return;const e=n-i,ab=Math.abs(a);let t=(ab===1&&e>0)?'':fmt(ab);if(e>0)t+='x'+(e>1?sup(e):'');s+=s?(a<0?' − ':' + ')+t:(a<0?'−':'')+t});return s||'0'}
+const ev=(co,x)=>co.reduce((r,a)=>r*x+a,0);
+const trim=a=>{let i=0;while(i<a.length-1&&Math.abs(a[i])<1e-9)i++;return a.slice(i)};
+const mul=(a,b)=>{const r=Array(a.length+b.length-1).fill(0);a.forEach((x,i)=>b.forEach((y,j)=>r[i+j]+=x*y));return r};
+const add=(a,b,s=1)=>{const n=Math.max(a.length,b.length),A=Array(n-a.length).fill(0).concat(a),B=Array(n-b.length).fill(0).concat(b);return A.map((x,i)=>x+s*B[i])};
+const pstr=co=>co.map((a,i)=>`(${a})*x^${co.length-1-i}`).join('+');
+function pdiv(P,Q){
+ P=trim(P);Q=trim(Q);const steps=[];
+ if(P.length<Q.length)return{q:[0],r:P,steps};
+ const r=P.slice(),q=[];
+ for(let i=0;i<=P.length-Q.length;i++){const c=r[i]/Q[0];q.push(c);for(let j=0;j<Q.length;j++)r[i+j]=Math.round((r[i+j]-c*Q[j])*1e9)/1e9;steps.push({c,e:P.length-Q.length-i,rest:trim(r.slice(i+1))})}
+ const rem=r.slice(P.length-Q.length+1);return{q,r:rem.length?trim(rem):[0],steps};
+}
+function toCo(src){
+ const f=compile(src);if(!f)return null;const D=8,xs=[];for(let i=0;i<=D;i++)xs.push(i-4);
+ const b=xs.map(f);if(b.some(v=>!isFinite(v)))return null;
+ const A=xs.map((x,i)=>{const row=[];for(let j=D;j>=0;j--)row.push(Math.pow(x,j));row.push(b[i]);return row});
+ for(let c=0;c<=D;c++){let p=c;for(let i=c+1;i<=D;i++)if(Math.abs(A[i][c])>Math.abs(A[p][c]))p=i;[A[c],A[p]]=[A[p],A[c]];for(let i=0;i<=D;i++)if(i!==c){const m=A[i][c]/A[c][c];for(let j=c;j<=D+1;j++)A[i][j]-=m*A[c][j]}}
+ const co=A.map((row,i)=>Math.round(row[D+1]/row[i]*1e6)/1e6);
+ for(const x of[5.5,-5.5,7]){if(!(Math.abs(ev(co,x)-f(x))<1e-4*(1+Math.abs(f(x)))))return null}
+ return trim(co);
+}
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const divs=n=>{n=Math.abs(n);const d=[];for(let i=1;i<=n;i++)if(n%i===0)d.push(i);return d};
+
+/* ===== Санамсаргүй ===== */
+function mk(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const nz=(r,a,b)=>{let v;do v=ri(r,a,b);while(v===0);return v};
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+const sgn=n=>n<0?'−':'+',ab=Math.abs;
+const tm=(c,v)=>` ${sgn(c)} ${ab(c)===1&&v?'':ab(c)}${v}`;
+const fl=r=>`(${fmtPoly([1,-r])})`;
+const fx=(a,b)=>`(${fmtPoly([a,b])})`;
+
+/* ===== Даалгаврууд ===== */
+const LV=[{n:'I',name:'ТҮВШИН I · Суурь',xp:10,c:'#38e8ff'},{n:'II',name:'ТҮВШИН II · Стандарт',xp:20,c:'#5b8cff'},{n:'III',name:'ТҮВШИН III · Ахисан',xp:30,c:'#b27bff'}];
+const M=[
+{id:'a1',lv:0,ic:'🔩',t:'Эд ангийн шалгалт',st:'Робот шинэ эд анги хүлээн авлаа. Олон гишүүнтийн «паспорт»-ыг уншаарай!',
+ g:r=>{const n=ri(r,3,5),co=[nz(r,-5,5)];for(let i=1;i<n;i++)co.push(ri(r,-6,6));co.push(nz(r,-9,9));const sum=co.reduce((s,x)=>s+x,0);
+  return{q:`P(x) = ${fmtPoly(co)}`,f:[{l:'Зэрэг',k:'num',a:n},{l:'Ахлах коэффициент',k:'num',a:co[0]},{l:'Сул гишүүн',k:'num',a:co[n]},{l:'P(1)',k:'num',a:sum}],
+  h:['Зэрэг нь хамгийн их зэргийн гишүүний зэрэг. Ахлах гишүүн нь тэр гишүүн, сул гишүүн нь x-гүй гишүүн.','P(1) = бүх коэффициентийн нийлбэр (1-ийн зэрэг бүр 1).'],
+  s:`Зэрэг ${n}, ахлах коэффициент ${fmt(co[0])}, сул гишүүн ${fmt(co[n])}. P(1) = ${co.map(fmt).join(' + ').replace(/\+ −/g,'− ')} = ${fmt(sum)}.`,x:{co}}}},
+{id:'a2',lv:0,ic:'🔋',t:'Эрчим хүчний холбогч',st:'Хоёр батарейг холбоно: олон гишүүнтүүдийг нэмж, хасаж, үржинэ.',
+ g:r=>{const P=[nz(r,-4,4),ri(r,-5,5),ri(r,-5,5)],Q=[nz(r,-4,4),ri(r,-5,5),ri(r,-5,5)];
+  return{q:`A(x) = ${fmtPoly(P)}<br>B(x) = ${fmtPoly(Q)}`,f:[{l:'A(x) + B(x)',k:'poly',a:pstr(add(P,Q)),ph:'жишээ: 3x^2-x+4'},{l:'A(x) − B(x)',k:'poly',a:pstr(add(P,Q,-1))},{l:'A(x)·B(x)',k:'poly',a:pstr(mul(P,Q)),ph:'4 зэрэгтэй'}],
+  h:['Нэмэх, хасахад ижил зэргийн гишүүдийг нэгтгэ.','Үржихэд гишүүн бүрийг гишүүн бүртэй үржүүлж, зэргийг нэм, дараа нь ижил зэргийг нэгтгэ.'],
+  s:`A + B = ${fmtPoly(add(P,Q))}; A − B = ${fmtPoly(add(P,Q,-1))}; A·B = ${fmtPoly(mul(P,Q))}.`,x:{P,Q}}}},
+{id:'a3',lv:0,ic:'🔐',t:'Нууц код (Безуг)',st:'Сейфийн код нь үлдэгдэл! Хуваалгүйгээр Безугийн теоремоор ол.',
+ g:r=>{const co=[nz(r,-3,3),ri(r,-5,5),ri(r,-5,5),nz(r,-9,9)];
+  if(r()<.5){const t=nz(r,-4,4),a=ev(co,t);return{q:`P(x) = ${fmtPoly(co)}-г ${fx(1,-t)}-д хуваахад гарах үлдэгдлийг хуваалгүйгээр ол.`,f:[{l:'Үлдэгдэл',k:'num',a}],
+   h:[`Безуг: (x − t)-д хуваахад үлдэгдэл P(t). Энд (x ${t<0?'+':'−'} ${ab(t)}) тул t = ${t}.`,`P(${t})-г бод: x-ийн оронд ${t}-г тавь.`],s:`Үлдэгдэл = P(${t}) = ${fmt(a)}.`,x:{co,t,a}}}
+  const s=ri(r,2,3);let t;do t=nz(r,-5,5);while(gcd(s,t)!==1);const a=ev(co,t/s);
+  return{q:`P(x) = ${fmtPoly(co)}-г ${fx(s,-t)}-д хуваахад гарах үлдэгдлийг ол. (Бутархайг 5/2 гэж бичиж болно.)`,f:[{l:'Үлдэгдэл',k:'num',a}],
+   h:[`Безугийн өргөтгөсөн теорем: (sx − t)-д хуваахад үлдэгдэл P(t/s). Энд t/s = ${t}/${s}.`,`x = ${t}/${s} гэж орлуулж бод.`],s:`Үлдэгдэл = P(${t}/${s}) = ${fmt(a)}.`,x:{co,s,t,a}}}},
+{id:'a4',lv:0,ic:'🧲',t:'Язгуур соронз',st:'Соронз тэг утгыг татна! Олон гишүүнтийн язгуурыг ол.',
+ g:r=>{const r1=ri(r,-6,6);let r2;do r2=ri(r,-6,6);while(r2===r1);const P=[1,-(r1+r2),r1*r2],D=(r1-r2)**2;
+  return{q:`P(x) = ${fmtPoly(P)}`,f:[{l:'Бүх язгуур',k:'set',a:[r1,r2],ph:'таслалаар тусгаарла'}],h:['P(x) = 0 квадрат тэгшитгэлийг бод.',`Дискриминант D = b² − 4ac = ${D}.`],s:`D = ${D}, x = (${fmt(r1+r2)} ± ${Math.sqrt(D)})/2 → x = ${fmt(r1)}, ${fmt(r2)}.`,x:{P,r1,r2}}}},
+{id:'a5',lv:0,ic:'🧩',t:'Адилтгалын таслуур',st:'Хоёр хуваагдсан хэсэг адилхан байх ёстой. A, B-г ол!',
+ g:r=>{const A=nz(r,-4,4),B=nz(r,-6,6),c=nz(r,-5,5),pr=mul([A,B],[1,-c]);
+  return{q:`${fx(0,0).replace('(0)','(Ax + B)')}${fl(c)} ≡ ${fmtPoly(pr)}`,f:[{l:'A',k:'num',a:A},{l:'B',k:'num',a:B}],
+  h:['Зүүн талыг задлан бич: Ax² + (B − cA)x − cB гэх мэт. Адилтгал тэнцүү бол ижил зэргийн коэффициентүүд тэнцүү.',`x² -ийн коэффициентээс A-г ол, дараа нь сул гишүүнээс B-г ол.`],
+  s:`A = ${fmt(pr[0])}; сул гишүүн: ${fmt(-c)}·B = ${fmt(pr[2])} → B = ${fmt(B)}. Шалгалт: B − ${fmt(c)}·A = ${fmt(B-c*A)} ✓.`,x:{A,B,c,pr}}}},
+{id:'b1',lv:1,ic:'⚙️',t:'Хуваах машин',st:'Машин олон гишүүнтийг тэнцүү хэсэгт хуваана. Ноогдвор ба үлдэгдлийг гарга.',
+ g:r=>{const D=[1,ri(r,-3,3),nz(r,-4,4)],K=[nz(r,-3,3),ri(r,-4,4),ri(r,-4,4)],Rm=[nz(r,-5,5),ri(r,-6,6)],P=add(mul(D,K),Rm);
+  return{q:`${fmtPoly(P)} олон гишүүнтийг ${fmtPoly(D)}-д хуваа.`,f:[{l:'Ноогдвор',k:'poly',a:pstr(K),ph:'ax^2+bx+c хэлбэртэй'},{l:'Үлдэгдэл',k:'poly',a:pstr(Rm),ph:'ax+b хэлбэртэй'}],
+  h:['Өнцөглөн хуваа: ахлах гишүүнийг ахлах гишүүнд хувааж ноогдворын гишүүнийг ол, хуваагчаар үржүүлж хас.','Үлдэгдлийн зэрэг хуваагчаас бага болтол үргэлжлүүл. Шалгалт: P = D·K + R.'],
+  s:`Ноогдвор ${fmtPoly(K)}, үлдэгдэл ${fmtPoly(Rm)}. Шалгалт: (${fmtPoly(D)})(${fmtPoly(K)}) + (${fmtPoly(Rm)}) = ${fmtPoly(P)}.`,x:{P,D,K,Rm}}}},
+{id:'b2',lv:1,ic:'🛰️',t:'Нууц параметр',st:'Хиймэл дагуулын код нь a, b. Хоёр үлдэгдлээр нь илрүүл!',
+ g:r=>{const k=ri(r,-4,4),a=ri(r,-5,5),b=nz(r,-6,6),co=[1,k,a,b],u=ev(co,1),v=ev(co,2),w=ev(co,3);
+  return{q:`P(x) = x³${k?tm(k,'x²'):''} + ax + b олон гишүүнтийг (x − 1)-д хуваахад үлдэгдэл ${fmt(u)}, (x − 2)-т хуваахад үлдэгдэл ${fmt(v)}. a, b-г ол. Мөн P(x)-ийг (x − 3)-т хуваахад гарах үлдэгдлийг ол.`,
+  f:[{l:'a',k:'num',a},{l:'b',k:'num',a:b},{l:'(x − 3)-т хуваасан үлдэгдэл',k:'num',a:w}],
+  h:['Безуг: P(1) = ' + fmt(u) + ' ба P(2) = ' + fmt(v) + '. Хоёр тэгшитгэл гарна.','Хоёр тэгшитгэлийг хасаж a-г ол, дараа нь b-г ол. Сүүлд P(3)-ыг бод.'],
+  s:`P(1) = ${fmt(1+k)} + a + b = ${fmt(u)}; P(2) = ${fmt(8+4*k)} + 2a + b = ${fmt(v)}. Хасвал a = ${fmt(a)}, b = ${fmt(b)}. P(3) = ${fmt(w)}.`,x:{k,a,b,u,v,w}}}},
+{id:'b3',lv:1,ic:'🕵️',t:'Язгуурын эрэлч',st:'Гурав дахь зэргийн нууц! Рационал язгуурын жагсаалтаас хай.',
+ g:r=>{const s=ri(r,1,3);let t,r2,r3;do{t=nz(r,-6,6);r2=nz(r,-4,4);r3=nz(r,-4,4)}while(gcd(s,t)!==1||r2===r3||t/s===r2||t/s===r3);
+  const P=mul(mul([s,-t],[1,-r2]),[1,-r3]),c0=P[3];
+  return{q:`${fmtPoly(P)} = 0 тэгшитгэлийг бод.`,f:[{l:'Бүх язгуур',k:'set',a:[t/s,r2,r3],ph:'бутархайг 1/2 гэж бич'}],
+  h:[`Рационал язгуур p/q: p нь ${ab(c0)}-ын хуваагч, q нь ${s}-ийн хуваагч. Боломжит p: ${divs(c0).join(', ')}; q: ${divs(s).join(', ')} (тэмдэг ±).`,'Нэг язгуурыг P(x) = 0 болгож таа. Дараа нь ноогдвороор квадрат тэгшитгэл үүсгэж бод.'],
+  s:`Язгуурууд: ${fmt(t/s)}${s>1?` (= ${fmt(t)}/${s})`:''}, ${fmt(r2)}, ${fmt(r3)}. Задаргаа: ${fmtPoly(P)} = ${fx(s,-t)}${fl(r2)}${fl(r3)}.`,x:{P,roots:[t/s,r2,r3]}}}},
+{id:'b4',lv:1,ic:'🧱',t:'Үржвэрт задлагч',st:'Бүтцийг хуваан тоосго болго: үржвэрт задал!',
+ g:r=>{const a1=ri(r,1,3),a2=ri(r,1,3),b1=nz(r,-6,6),b2=nz(r,-6,6),P=mul([a1,b1],[a2,b2]);
+  return{q:`${fmtPoly(P)} олон гишүүнтийг үржвэрт задал, язгуурыг нь ол.`,f:[{l:'Үржвэрт задаргаа',k:'factor',a:pstr(P),min:2,ph:'(ax+b)(cx+d)'},{l:'Язгуурууд',k:'set',a:[-b1/a1,-b2/a2],ph:'таслалаар тусгаарла'}],
+  h:['P(x) = 0 квадрат тэгшитгэлийн язгуур x₁, x₂-ыг ол. Дараа нь P(x) = a(x − x₁)(x − x₂).','Эсвэл шууд (ax + b)(cx + d) хэлбэрээр таа. Задлан бичиж шалга.'],
+  s:`${fmtPoly(P)} = ${fx(a1,b1)}${fx(a2,b2)}. Язгуур: ${fmt(-b1/a1)}, ${fmt(-b2/a2)}.`,x:{P,roots:[-b1/a1,-b2/a2]}}}},
+{id:'b5',lv:1,ic:'🧪',t:'Бутархай задлагч',st:'Нийлмэл бутархайг хоёр энгийн бутархайд ялга.',
+ g:r=>{let A,B,p,q;do{A=nz(r,-6,6);B=nz(r,-6,6);p=nz(r,-5,5);q=nz(r,-5,5)}while(p===q||A+B===0);const N=[A+B,A*q+B*p];
+  return{q:`${fmtPoly(N)} / (${fmtPoly([1,p])})(${fmtPoly([1,q])}) = A/(${fmtPoly([1,p])}) + B/(${fmtPoly([1,q])})`,f:[{l:'A',k:'num',a:A},{l:'B',k:'num',a:B}],
+  h:['Нийтлэг хуваагчид оруулбал: ' + fmtPoly(N) + ' = A(' + fmtPoly([1,q]) + ') + B(' + fmtPoly([1,p]) + ').',`x = ${fmt(-p)} орлуулбал B-тэй гишүүн алга болно, A олдоно. x = ${fmt(-q)}-ээр B-г ол.`],
+  s:`x = ${fmt(-p)}: ${fmt(N[0]*-p+N[1])} = A·${fmt(q-p)} → A = ${fmt(A)}. x = ${fmt(-q)}: ${fmt(N[0]*-q+N[1])} = B·${fmt(p-q)} → B = ${fmt(B)}.`,x:{A,B,p,q,N}}}},
+{id:'c1',lv:2,ic:'⚖️',t:'Тэнцүү үлдэгдэл',st:'Хоёр хаалгаар хуваахад ижил үлдэгдэл гарах p-г ол.',
+ g:r=>{const u=ri(r,-3,3),v=nz(r,-5,5);let t1,t2;do{t1=ri(r,-3,3);t2=ri(r,-3,3)}while(t1===t2);const p=-(t1*t1+t1*t2+t2*t2+u*(t1+t2)),rem=ev([1,u,p,v],t1);
+  return{q:`P(x) = x³${u?tm(u,'x²'):''} + px${tm(v,'')} олон гишүүнтийг (${fmtPoly([1,-t1])})-д хуваахад гарах үлдэгдэл нь (${fmtPoly([1,-t2])})-д хуваахад гарах үлдэгдэлтэй тэнцүү. p-г ол, мөн тэр үлдэгдлийг ол.`,
+  f:[{l:'p',k:'num',a:p},{l:'Нийтлэг үлдэгдэл',k:'num',a:rem}],h:[`Безуг: P(${t1}) = P(${t2}).`,'Хоёр талыг тус тусад нь p-ээр илэрхийлж тэнцүүл, p-г ол. Дараа нь P(t)-г бод.'],
+  s:`P(${t1}) = P(${t2}) → p = ${fmt(p)}. Үлдэгдэл = P(${t1}) = ${fmt(rem)}.`,x:{u,v,t1,t2,p,rem}}}},
+{id:'c2',lv:2,ic:'🌀',t:'Орлуулгын хаалга',st:'Дөрөв дэх зэргийн хаалгыг орлуулгаар нээ!',
+ g:r=>{if(r()<.5){let m1=ri(r,1,4),m2;do m2=ri(r,1,4);while(m2===m1);const t1=m1*(m1+1),t2=m2*(m2+1),S=t1+t2,T=t1*t2;
+   return{q:`(x² + x)² − ${S}(x² + x) + ${T} = 0 тэгшитгэлийг бод.`,f:[{l:'Бүх язгуур',k:'set',a:[m1,-m1-1,m2,-m2-1],ph:'4 язгууртай'}],h:['t = x² + x гэж орлуул.',`t² − ${S}t + ${T} = 0-г бод, дараа нь x² + x = t бүрийг бод.`],
+   s:`t = ${t1} эсвэл ${t2}. x² + x = ${t1} → x = ${m1}, ${-m1-1}; x² + x = ${t2} → x = ${m2}, ${-m2-1}.`,x:{kind:1,S,T,roots:[m1,-m1-1,m2,-m2-1]}}}
+  let a=ri(r,1,5),b;do b=ri(r,1,5);while(b===a);const S=a*a+b*b,T=a*a*b*b;
+  return{q:`x⁴ − ${S}x² + ${T} = 0 тэгшитгэлийг бод.`,f:[{l:'Бүх язгуур',k:'set',a:[a,-a,b,-b],ph:'±а гэж бичиж болно'}],h:['t = x² (t ≥ 0) гэж орлуул.',`t² − ${S}t + ${T} = 0.`],s:`t = ${a*a} эсвэл ${b*b} → x = ±${a}, ±${b}.`,x:{kind:2,S,T,roots:[a,-a,b,-b]}}}},
+{id:'c3',lv:2,ic:'🚇',t:'Телескоп хонгил',st:'Хонгилд гишүүд бие биеэ арилгаж нурна! Нийлбэрийг ол.',
+ g:r=>{const n=ri(r,4,12);if(r()<.5){return{q:`1/(1·2) + 1/(2·3) + 1/(3·4) + … + 1/(${n}·${n+1}) нийлбэрийг ол. Эхлээд 1/(k(k+1)) = A/k + B/(k+1) гэж задал.`,f:[{l:'A',k:'num',a:1},{l:'B',k:'num',a:-1},{l:'Нийлбэр (бутархай)',k:'num',a:n/(n+1),ph:'жишээ: 5/6'}],h:['1/(k(k+1)) = 1/k − 1/(k+1). Гишүүн бүрийг ингэж бич.','Дараагийн гишүүн өмнөх гишүүнийг арилгана: зөвхөн эхний ба сүүлийн гишүүн үлдэнэ.'],s:`Нийлбэр = 1 − 1/${n+1} = ${n}/${n+1}.`,x:{kind:1,n}}}
+  return{q:`1/(1·3) + 1/(3·5) + 1/(5·7) + … + 1/(${2*n-1}·${2*n+1}) нийлбэрийг ол. Эхлээд 1/((2k−1)(2k+1)) = A/(2k−1) + B/(2k+1) гэж задал.`,f:[{l:'A',k:'num',a:.5},{l:'B',k:'num',a:-.5},{l:'Нийлбэр (бутархай)',k:'num',a:n/(2*n+1),ph:'жишээ: 5/11'}],h:['1 = A(2k+1) + B(2k−1). k = 1/2 ба k = −1/2 орлуул.','Гишүүн бүр ½[1/(2k−1) − 1/(2k+1)] хэлбэртэй. Дунд нь арилна.'],s:`Нийлбэр = ½(1 − 1/${2*n+1}) = ${n}/${2*n+1}.`,x:{kind:2,n}}}},
+{id:'c4',lv:2,ic:'🛡️',t:'Хоёр хаалганы үлдэгдэл',st:'Хоёр хаалга хамгаалж байна. Хосолсон үлдэгдлийг ол.',
+ g:r=>{let a,b;do{a=ri(r,-4,4);b=ri(r,-4,4)}while(a===b);const p=nz(r,-4,4),q=ri(r,-6,6),u=p*a+q,v=p*b+q;
+  return{q:`P(x)-ийг (${fmtPoly([1,-a])})-д хуваахад үлдэгдэл ${fmt(u)}, (${fmtPoly([1,-b])})-д хуваахад үлдэгдэл ${fmt(v)}. P(x)-ийг (${fmtPoly([1,-a])})(${fmtPoly([1,-b])})-д хуваахад гарах үлдэгдэл R(x)-ийг ол.`,
+  f:[{l:'R(x)',k:'poly',a:pstr([p,q]),ph:'ax+b хэлбэртэй'}],h:['Хуваагч 2 зэрэгтэй тул R(x) = px + q. P = (x−a)(x−b)Q + R.',`Безуг: R(${a}) = ${fmt(u)} ба R(${b}) = ${fmt(v)}.`],
+  s:`R(${a}) = ${fmt(u)}, R(${b}) = ${fmt(v)} → p = ${fmt(p)}, q = ${fmt(q)}. R(x) = ${fmtPoly([p,q])}.`,x:{a,b,p,q,u,v}}}},
+{id:'c5',lv:2,ic:'👑',t:'Гурвалсан задлал',st:'Хаан бутархайг гурван хэсэгт хуваа!',
+ g:r=>{let r1,r2,r3;do{r1=ri(r,-4,4);r2=ri(r,-4,4);r3=ri(r,-4,4)}while(r1===r2||r1===r3||r2===r3);const A=nz(r,-5,5),B=nz(r,-5,5),C=nz(r,-5,5);
+  const N=add(add(mul([A],mul([1,-r2],[1,-r3])),mul([B],mul([1,-r1],[1,-r3]))),mul([C],mul([1,-r1],[1,-r2])));
+  return{q:`(${fmtPoly(N)}) / ${fl(r1)}${fl(r2)}${fl(r3)} = A/${fl(r1)} + B/${fl(r2)} + C/${fl(r3)}`,f:[{l:'A',k:'num',a:A},{l:'B',k:'num',a:B},{l:'C',k:'num',a:C}],
+  h:[`Нийтлэг хуваагчид оруул: ${fmtPoly(N)} = A${fl(r2)}${fl(r3)} + B${fl(r1)}${fl(r3)} + C${fl(r1)}${fl(r2)}.`,`x = ${r1}, x = ${r2}, x = ${r3} гэж ээлжлэн орлуул: хоёр гишүүн алга болно.`],
+  s:`x = ${r1}: ${fmt(ev(N,r1))} = A·${fmt((r1-r2)*(r1-r3))} → A = ${fmt(A)}. x = ${r2}: ${fmt(ev(N,r2))} = B·${fmt((r2-r1)*(r2-r3))} → B = ${fmt(B)}. x = ${r3}: ${fmt(ev(N,r3))} = C·${fmt((r3-r1)*(r3-r2))} → C = ${fmt(C)}.`,x:{r1,r2,r3,A,B,C,N}}}}
+];
+
+/* ===== Шалгалт ===== */
+function test(f,v){
+ if(f.k==='num'){const x=parseNum(v);if(isNaN(x))return{ok:false,msg:'Тоо оруулна уу (жишээ: -3 эсвэл 1/2)'};const tol=Math.abs(f.a-Math.round(f.a))<1e-9?1e-9:1e-3;return Math.abs(x-f.a)<tol?{ok:true,msg:'✓ Зөв'}:{ok:false,msg:'✗ Буруу, дахин шалгаарай'}}
+ if(f.k==='poly'||f.k==='factor'){
+  if(!compile(v))return{ok:false,msg:'Илэрхийлэл буруу (жишээ: x^2-3x+1)'};
+  if(f.k==='factor'&&(v.match(/\(/g)||[]).length<f.min&&polyEq(v,f.a))return{ok:false,msg:'Үржвэр хэлбэрээр бич: (ax+b)(cx+d)'};
+  return polyEq(v,f.a)?{ok:true,msg:'✓ Зөв'}:{ok:false,msg:'✗ Буруу, дахин шалгаарай'};
+ }
+ const arr=parseSet(v);if(!arr)return{ok:false,msg:'Тоонуудыг таслалаар тусгаарлан бичнэ үү'};
+ const u=[];arr.forEach(x=>{if(!u.some(y=>close(x,y)))u.push(x)});
+ const good=f.a.filter(a=>u.some(y=>close(a,y))).length,extra=u.filter(y=>!f.a.some(a=>close(a,y))).length;
+ if(good===f.a.length&&!extra)return{ok:true,msg:'✓ Бүх язгуур зөв'};
+ return{ok:false,msg:`✗ Зөв язгуур: ${good}/${f.a.length}`+(extra?` · буруу утга: ${extra}`:'')};
+}
+
+/* ===== Робот, түвшин, оноо ===== */
+const RANKS=[[0,'Шинэ бот'],[50,'Угсрагч'],[120,'Инженер'],[200,'Ухаант робот'],[300,'Мастер бот']];
+const rk=xp=>RANKS.reduce((a,x,i)=>xp>=x[0]?i:a,0);
+const FACTS=['Безугийн теорем нь Францын математикч Этьен Безугийн (1730–1783) нэрээр нэрлэгдсэн.','n зэрэгтэй олон гишүүнт комплекс тооны олонлогт давхцсан язгуураа тооцоход яг n язгууртай.','5 ба түүнээс дээш зэргийн ерөнхий олон гишүүнт тэгшитгэлд радикалаар бичсэн язгуурын ерөнхий томьёо байдаггүйг Абель, Руффини нар нотолсон.','Телескоп нийлбэр: 1/(1·2) + 1/(2·3) + … + 1/(n(n+1)) = n/(n+1). Бараг бүх гишүүн бие биеэ арилгана!','Сурах бичгийн жишээ: x³ − 3x + 4-ийг (x + 3)-д хуваахад үлдэгдэл −14 гарна.','Сондгой зэргийн олон гишүүнт заавал дор хаяж нэг бодит язгууртай.'];
+function say(t,mood){$('#say').textContent=t;const b=$('#bot');b.setAttribute('class','bot');void b.getBoundingClientRect();if(mood){b.setAttribute('class','bot '+mood);setTimeout(()=>b.setAttribute('class','bot'),1600)}}
+function fact(){sfx.open();say('🔮 '+FACTS[Math.floor(Math.random()*FACTS.length)])}
+function start(){const v=$('#nm').value.trim();if(v)S.name=v;save();hud();say(S.name?`Сайн уу, ${S.name}! Даалгавраа сонгоорой.`:'Сайн уу! Даалгавраа сонгоорой.','ok');sfx.ok();location.hash='play'}
+const doneLv=l=>M.filter(m=>m.lv===l&&S.solved[m.id]!==undefined).length;
+const BADGES=[['🥇','Анхны алхам',()=>Object.keys(S.solved).length>=1],['🔷','I түвшин дууссан',()=>doneLv(0)===5],['🔶','II түвшин дууссан',()=>doneLv(1)===5],['💜','III түвшин дууссан',()=>doneLv(2)===5],['🧠','Цэвэр гар (5 даалгаврыг зөвлөмжгүй)',()=>M.filter(m=>S.solved[m.id]===LV[m.lv].xp).length>=5],['🔥','Гал цуваа (3 зөв дараалан)',()=>S.best>=3],['🔧','Лаб судлаач',()=>S.lab>=1],['👑','Тэргүүн ухаантан (15/15)',()=>Object.keys(S.solved).length===15]];
+const earned=()=>BADGES.filter(b=>b[2]()).length;
+function hud(){$('#xpb').textContent=`${RANKS[rk(S.xp)][1]} · ${S.xp} XP`+(S.streak>1?` · 🔥${S.streak}`:'');$('#nm').value=S.name||'';
+ $('#lvc').innerHTML=LV.map((l,i)=>`<div class="pn lc" style="border-left-color:${l.c}" onclick="lvl=${i};location.hash='play'"><h3 style="color:${l.c}">${l.name}</h3><div class="hb">${doneLv(i)}/5 даалгавар · бодлого бүр ${l.xp} XP</div><div class="bar"><i style="width:${doneLv(i)*20}%;background:${l.c}"></i></div></div>`).join('')}
+
+/* ===== Даалгаврын хуудас ===== */
+let lvl=0,cur=null;
+function play(){
+ $('#lvs').innerHTML=LV.map((l,i)=>`<button class="${i===lvl?'on':''}" onclick="lvl=${i};cur=null;play()">${l.name}</button>`).join('');
+ $('#mv').classList.toggle('hide',!cur);$('#grid').classList.toggle('hide',!!cur);
+ if(cur)return mview();
+ $('#grid').innerHTML=`<div class="hb" style="margin-bottom:10px">Даалгавраа сонго. Бүгд санамсаргүй тоотой: шинэ хувилбарыг хязгааргүй тоглож болно.</div><div class="mg">`+M.filter(m=>m.lv===lvl).map(m=>`<div class="mc ${S.solved[m.id]!==undefined?'dn':''}" onclick="openM('${m.id}')"><div class="ic">${m.ic}</div><b>${m.t}</b><div class="hb">${S.solved[m.id]!==undefined?S.solved[m.id]+' XP авсан':LV[m.lv].xp+' XP'}</div></div>`).join('')+'</div>';
+}
+function gen(){const r=mk(hash(cur.m.id)+cur.n*7919);cur.d=cur.m.g(r);cur.h=0;cur.sol=false;cur.v={};cur.paid=false}
+function openM(id){const m=M.find(x=>x.id===id);cur={m,n:S.seed[id]||0};gen();sfx.open();play();scrollTo(0,0)}
+function mview(){
+ const m=cur.m,d=cur.d,L=LV[m.lv];
+ let h=`<span class="pl" style="color:${L.c}">${L.name}</span> <span class="hb">Хувилбар №${cur.n+1}</span><h2>${m.ic} ${m.t}</h2><div class="story">${m.st}</div><div class="q">${d.q}</div>`;
+ d.f.forEach((f,i)=>{h+=`<label class="fr" id="fr${i}"><span>${f.l}</span><input type="text" id="in${i}" value="${esc(cur.v[i]||'')}" placeholder="${esc(f.ph||'')}" autocomplete="off" oninput="cur.v[${i}]=this.value" onkeydown="if(event.key==='Enter')chk()"><em id="fm${i}"></em></label>`});
+ h+=`<div class="row" style="margin-top:12px"><button class="go" onclick="chk()">✔ Шалгах</button><button onclick="hint()">💡 Зөвлөмж (${cur.h}/${d.h.length})</button><button onclick="sol()">📜 Бодолт</button><button onclick="nv()">🔁 Шинэ хувилбар</button><button onclick="cur=null;play()">← Буцах</button></div><div id="fb"></div>`;
+ if(cur.h)h+=`<div class="bx hint">${d.h.slice(0,cur.h).map((t,i)=>`<div>💡 ${i+1}. ${t}</div>`).join('')}</div>`;
+ if(cur.sol)h+=`<div class="bx slv">📜 <b>Бодолт:</b> ${d.s}</div>`;
+ $('#mv').innerHTML=h;
+}
+function hint(){if(cur.h>=cur.d.h.length){say('Зөвлөмж дууслаа.')}else cur.h++;mview()}
+function sol(){cur.sol=true;mview()}
+function nv(){S.seed[cur.m.id]=cur.n=cur.n+1;save();gen();mview()}
+function chk(){
+ let all=true;
+ cur.d.f.forEach((f,i)=>{const v=(cur.v[i]||'').trim(),r=v?test(f,v):{ok:false,msg:'Хариугаа бичнэ үү'};const row=$('#fr'+i);row.classList.remove('ok','bad');row.classList.add(r.ok?'ok':'bad');$('#fm'+i).textContent=r.msg;if(!r.ok)all=false});
+ if(!all){S.streak=0;hud();sfx.bad();return}
+ if(cur.paid){sfx.ok();return}
+ cur.paid=true;S.streak++;S.best=Math.max(S.best,S.streak);
+ const L=LV[cur.m.lv],before=rk(S.xp),nb=earned();let gain;
+ if(S.solved[cur.m.id]===undefined){gain=cur.sol?0:(cur.h>0?Math.ceil(L.xp/2):L.xp);S.solved[cur.m.id]=gain}else gain=cur.sol?0:2;
+ S.xp+=gain;save();hud();
+ const up=rk(S.xp)>before||earned()>nb;
+ up?sfx.up():sfx.ok();
+ let m=`✔ Зөв! +${gain} XP`+(cur.sol?' (бодолт харсан тул оноогүй)':'');
+ if(rk(S.xp)>before)m+=` · 🎖 Шинэ цол: ${RANKS[rk(S.xp)][1]}!`;
+ if(earned()>nb)m+=' · 🏅 Шинэ тэмдэг!';
+ const d=document.createElement('div');d.className='bx win';d.textContent=m;$('#fb').appendChild(d);
+}
+
+/* ===== Лаб ===== */
+function lab(){
+ const P=toCo($('#lp').value),Q=toCo($('#lq').value),o=$('#lo');
+ if(!P||!Q){o.innerHTML='<div class="err bx">Олон гишүүнтийг зөв бичнэ үү (хамгийн ихдээ 8 зэрэг). Жишээ: x^3-2x^2+3x-4</div>';return}
+ S.lab++;
+ let h=`<div class="res"><div>P(x) + Q(x)<b>${fmtPoly(trim(add(P,Q)))}</b></div><div>P(x) − Q(x)<b>${fmtPoly(trim(add(P,Q,-1)))}</b></div><div>P(x)·Q(x)<b>${fmtPoly(trim(mul(P,Q)))}</b></div></div>`;
+ if(Q.length===1&&Q[0]===0)h+='<div class="bx hint">Q(x) = 0 тул хуваах боломжгүй.</div>';
+ else{const d=pdiv(P,Q);
+  h+=`<div class="bx slv"><b>P ÷ Q (өнцөглөн хуваах)</b><div class="steps">`+(d.steps.length?d.steps.map((s,i)=>`${i+1}) Ноогдворын гишүүн: ${fmtPoly([s.c].concat(Array(s.e).fill(0)))} → үлдсэн: ${fmtPoly(s.rest)}`).join('<br>'):'P-ийн зэрэг Q-гээс бага тул ноогдвор 0.')+`</div><br>Ноогдвор: <b class="mono">${fmtPoly(trim(d.q))}</b> · Үлдэгдэл: <b class="mono">${fmtPoly(d.r)}</b><br><span class="hb">Шалгалт: Q·K + R = ${fmtPoly(trim(add(mul(Q,trim(d.q)),d.r)))}</span>`;
+  if(Q.length===2){const t=-Q[1]/Q[0],pt=ev(P,t);h+=`<br>🔮 Q шугаман тул Безугээр: P(${fmt(t)}) = <b class="mono">${fmt(pt)}</b> ${Math.abs(pt-d.r[d.r.length-1])<1e-6&&d.r.length===1?'= үлдэгдэл ✓':''}`}
+  h+='</div>'}
+ o.innerHTML=h;save();
+}
+$('#lp').addEventListener('input',lab);$('#lq').addEventListener('input',lab);
+
+/* ===== Ахц ===== */
+function prof(){
+ const r=rk(S.xp),nx=RANKS[r+1];
+ $('#pf').innerHTML=`<h2 style="color:var(--cy)">🤖 ${esc(S.name||'Нэргүй бот')} · ${RANKS[r][1]}</h2><div class="hb">${S.xp} XP${nx?' · дараагийн цол '+nx[0]+' XP-д':' · дээд цол!'}</div><div class="bar"><i style="width:${nx?Math.min(100,(S.xp-RANKS[r][0])/(nx[0]-RANKS[r][0])*100):100}%"></i></div>
+ <h3 style="margin-top:16px">🏅 Тэмдгүүд</h3><div class="bd">${BADGES.map(b=>`<div class="b ${b[2]()?'on':''}"><i>${b[0]}</i>${b[1]}</div>`).join('')}</div>
+ <h3 style="margin-top:16px">📋 Даалгавар</h3><div class="ov"><table>${M.map(m=>`<tr><td>${m.ic} ${m.t}</td><td class="hb">${LV[m.lv].n}</td><td>${S.solved[m.id]!==undefined?'✓ '+S.solved[m.id]+' XP':'—'}</td></tr>`).join('')}</table></div>
+ <div class="row" style="margin-top:14px"><button id="rs" onclick="rst()">🗑 Ахцыг арилгах</button></div>`;
+}
+let rsAsk=false;function rst(){if(!rsAsk){rsAsk=true;$('#rs').textContent='Үнэхээр арилгах уу? Дахин дар';return}rsAsk=false;Object.assign(S,{name:'',xp:0,solved:{},seed:{},streak:0,best:0,lab:0});save();hud();prof()}
+
+/* ===== Чиглүүлэлт ===== */
+function route(){
+ const h=(location.hash.slice(1)||'home');const pg=['home','play','lab','profile'].includes(h)?h:'home';
+ ['home','play','lab','profile'].forEach(p=>{$('#p-'+p).classList.toggle('hide',p!==pg);$('#n-'+p).classList.toggle('on',p===pg)});
+ if(pg==='play')play();if(pg==='profile')prof();if(pg==='lab')lab();if(pg==='home')hud();
+}
+$('#snd').addEventListener('click',()=>{S.sound=!S.sound;$('#snd').textContent=S.sound?'🔊':'🔇';save();if(S.sound)sfx.open()});
+window.addEventListener('hashchange',route);
+load();$('#snd').textContent=S.sound?'🔊':'🔇';
+if(S.name)say(`Дахин тавтай морил, ${S.name}!`);
+hud();route();
+</script>
+</body>
+</html>

@@ -39,6 +39,22 @@
       "title": "2022 оны ЭЕШ · А хувилбар",
       "filename": "2022-a.pptx",
       "slide_count": 54
+    },
+    {
+      "id": "eesh-material-2023-a",
+      "year": 2023,
+      "variant": "А",
+      "title": "2023 оны ЭЕШ · А хувилбар",
+      "filename": "2023-a.pptx",
+      "slide_count": 63
+    },
+    {
+      "id": "eesh-material-2024-a",
+      "year": 2024,
+      "variant": "А",
+      "title": "2024 оны ЭЕШ · А хувилбарын бодолт",
+      "filename": "2024-a.pptx",
+      "slide_count": 61
     }
   ]
 }

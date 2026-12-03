@@ -1,0 +1,145 @@
+{
+  "grades": [
+    {
+      "id": "6",
+      "label": "6-р анги"
+    },
+    {
+      "id": "7",
+      "label": "7-р анги"
+    },
+    {
+      "id": "8",
+      "label": "8-р анги"
+    },
+    {
+      "id": "9",
+      "label": "9-р анги"
+    },
+    {
+      "id": "10",
+      "label": "10-р анги"
+    },
+    {
+      "id": "11",
+      "label": "11-р анги"
+    },
+    {
+      "id": "12",
+      "label": "12-р анги"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "mathematics",
+      "label": "Математик",
+      "available_grades": [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "mongolian",
+      "label": "Монгол хэл",
+      "available_grades": [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "english",
+      "label": "Англи хэл",
+      "available_grades": [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "physics",
+      "label": "Физик",
+      "available_grades": [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "chemistry",
+      "label": "Хими",
+      "available_grades": [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "biology",
+      "label": "Биологи",
+      "available_grades": [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    }
+  ],
+  "content": [
+    {
+      "grade": "10",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 62,
+      "exercise_count": 1860,
+      "assessment_count": 15,
+      "source": "10-р ангийн математикийн сурах бичиг (2019)",
+      "source_url": "",
+      "curriculum_url": "/api/curriculum/10/mathematics"
+    },
+    {
+      "grade": "11",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 44,
+      "exercise_count": 1320,
+      "assessment_count": 10,
+      "source": "11-р ангийн математикийн сурах бичиг (2019)",
+      "source_url": "",
+      "curriculum_url": "/api/curriculum/11/mathematics"
+    },
+    {
+      "grade": "12",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 7,
+      "exercise_count": 120,
+      "assessment_count": 7,
+      "source": "data/lessons.json, data/exercises.json"
+    }
+  ]
+}

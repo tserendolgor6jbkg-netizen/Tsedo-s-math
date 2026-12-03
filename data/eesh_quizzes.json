@@ -1,3 +1,59 @@
 {
-  "quizzes": []
+  "quizzes": [
+    {
+      "id": "eesh-2018-a",
+      "year": 2018,
+      "variant": "А",
+      "duration_minutes": 100,
+      "questions": [
+        {
+          "id": "eesh-2018-a-01",
+          "prompt": "f(x)=x²−4x+3 функцийн хамгийн бага утгыг ол.",
+          "answer": "-1",
+          "points": 1,
+          "explanation": "f(x)=(x−2)²−1 тул хамгийн бага утга нь −1."
+        },
+        {
+          "id": "eesh-2018-a-02",
+          "prompt": "2x+5=17 тэгшитгэлийг бод.",
+          "answer": "6",
+          "points": 1,
+          "explanation": "2x=12 тул x=6."
+        },
+        {
+          "id": "eesh-2018-a-03",
+          "prompt": "(1, 2) ба (4, 8) цэгүүдээр дайрах шулууны налалтыг ол.",
+          "answer": "2",
+          "points": 1,
+          "explanation": "Налалт (8−2)/(4−1)=6/3=2."
+        }
+      ],
+      "game_questions": [
+        {
+          "id": "eesh-2018-game-01",
+          "topic": "Функц",
+          "prompt": "f(x)=x²−4x+3 функцийн хамгийн бага утгыг ол.",
+          "answer": "-1",
+          "points": 2,
+          "explanation": "f(x)=(x−2)²−1 тул хамгийн бага утга нь −1."
+        },
+        {
+          "id": "eesh-2018-game-02",
+          "topic": "Тэгшитгэл",
+          "prompt": "2x+5=17 тэгшитгэлийг бод.",
+          "answer": "6",
+          "points": 2,
+          "explanation": "2x=12 тул x=6."
+        },
+        {
+          "id": "eesh-2018-game-03",
+          "topic": "Координатын геометр",
+          "prompt": "(1, 2) ба (4, 8) цэгүүдээр дайрах шулууны налалтыг ол.",
+          "answer": "2",
+          "points": 2,
+          "explanation": "Налалт (8−2)/(4−1)=6/3=2."
+        }
+      ]
+    }
+  ]
 }

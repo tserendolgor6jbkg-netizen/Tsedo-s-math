@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>Огторгуйн тэгш өнцөгт координатын систем ба 8 мөч (3D Загвар)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: Prussian midnight steps */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      /* Text */
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      /* Borders */
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      /* Accents */
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Semantic */
+      --positive: #52d19c;
+      --warning: #dfaa5b;
+      --focus: #dfaa5b;
+
+      /* Fonts (Non-Latin Cyrillic coverage first) */
+      --font-headline: 'Noto Serif', 'EB Garamond', serif;
+      --font-body: 'Noto Sans', 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', 'Noto Sans', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.08), transparent 45%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --mint-tint: color-mix(in srgb, var(--positive) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --overlay-bg: rgba(10, 16, 29, 0.84);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Hero Header */
+    .hero-header {
+      background-color: var(--background);
+      background-image: var(--brass-glow);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-lg);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.12;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+
+    .deck-brass {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--primary);
+      margin-top: var(--space-sm);
+    }
+
+    .lede {
+      color: var(--on-surface-variant);
+      margin: var(--space-sm) 0 0 0;
+      max-width: 68ch;
+      font-size: var(--body-size);
+    }
+
+    /* Main Workspace Split */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.18;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .section-subtitle {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* 3D Observation Well */
+    .viewport-card {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--tertiary);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.is-active {
+      background: var(--brass-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+      border-color: var(--primary);
+    }
+
+    .btn-compact {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    .observation-well {
+      position: relative;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      min-height: 500px;
+      height: 60vh;
+      max-height: 680px;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .observation-well.is-dragging {
+      cursor: grabbing;
+    }
+
+    #webgl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Projected 3D Labels Overlay */
+    #labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--overlay-bg);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      white-space: nowrap;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .label-3d.axis-x { color: var(--data-4); border-color: color-mix(in srgb, var(--data-4) 45%, transparent); }
+    .label-3d.axis-y { color: var(--data-3); border-color: color-mix(in srgb, var(--data-3) 45%, transparent); }
+    .label-3d.axis-z { color: var(--data-2); border-color: color-mix(in srgb, var(--data-2) 45%, transparent); }
+    .label-3d.axis-neg { opacity: 0.72; font-weight: 500; }
+    .label-3d.origin-lbl { color: var(--on-surface); border-color: var(--outline); }
+    .label-3d.point-lbl {
+      color: var(--on-primary);
+      background: var(--primary);
+      border-color: var(--primary);
+      font-weight: 600;
+      z-index: 4;
+    }
+
+    .octant-pill-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      min-width: 2rem;
+      min-height: 1.75rem;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--overlay-bg);
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .octant-pill-3d:hover {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .octant-pill-3d.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      z-index: 5;
+    }
+
+    .octant-pill-3d.is-filtered {
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+
+    /* Viewport HUD */
+    .well-hud-bottom {
+      position: absolute;
+      left: var(--space-sm);
+      right: var(--space-sm);
+      bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .hud-chip {
+      background: var(--overlay-bg);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-chip code {
+      font-family: var(--font-label);
+      color: var(--tertiary);
+    }
+
+    /* Axis Legend Strip */
+    .axis-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      padding: var(--space-xs) var(--space-xs) 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch-x { background: var(--data-4); }
+    .swatch-y { background: var(--data-3); }
+    .swatch-z { background: var(--data-2); }
+    .swatch-m { background: var(--data-1); }
+
+    /* Right Inspector Stack */
+    .inspector-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .active-octant-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .octant-roman-hero {
+      font-family: var(--font-headline);
+      font-size: 2.25rem;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--primary);
+    }
+
+    .octant-name-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    .sign-triplet-box {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 1.125rem;
+      font-weight: 600;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .sign-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    .sign-plus {
+      background: var(--mint-tint);
+      color: var(--positive);
+      border: 1px solid color-mix(in srgb, var(--positive) 40%, transparent);
+    }
+
+    .sign-minus {
+      background: var(--coral-tint);
+      color: var(--data-4);
+      border: 1px solid color-mix(in srgb, var(--data-4) 40%, transparent);
+    }
+
+    .sign-zero {
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 40%, transparent);
+    }
+
+    .inequality-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .ineq-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      text-align: center;
+    }
+
+    .ineq-axis {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .ineq-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-top: var(--space-xs);
+      display: block;
+    }
+
+    .spatial-desc {
+      margin: var(--space-md) 0 0 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      line-height: 1.5;
+    }
+
+    /* 8 Octant Selector Grid */
+    .octant-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    .octant-btn {
+      min-height: 60px;
+      padding: var(--space-sm) var(--space-xs);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .octant-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--tertiary);
+    }
+
+    .octant-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .octant-btn-roman {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .octant-btn.is-active .octant-btn-roman {
+      color: var(--primary);
+    }
+
+    .octant-btn-signs {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.03em;
+    }
+
+    /* Coordinate Sliders */
+    .coord-controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .coord-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 82px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .coord-label-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .coord-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .coord-sign-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      background: transparent;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      height: 40px;
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      text-align: center;
+      padding: 0 var(--space-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .point-status-box {
+      margin-top: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+    }
+
+    .point-status-title {
+      font-weight: 600;
+      color: var(--primary);
+      font-family: var(--font-label);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    /* Reference Matrix Section */
+    .matrix-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .filter-label {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    .seg-btn {
+      min-height: 38px;
+      min-width: 44px;
+      padding: 0 var(--space-sm);
+      border: 0;
+      border-right: var(--hairline);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .seg-btn:last-child { border-right: 0; }
+
+    .seg-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .seg-btn.is-active {
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    th {
+      text-align: left;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+
+    tbody tr.is-selected {
+      background: var(--brass-tint);
+    }
+
+    tbody tr.is-dimmed {
+      opacity: 0.35;
+    }
+
+    .mono-cell {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Self-Check Practice Section */
+    .practice-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .quiz-prompt-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .quiz-point-display {
+      font-family: var(--font-label);
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt-btn {
+      min-height: 48px;
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      border-color: var(--tertiary);
+    }
+
+    .quiz-opt-btn.is-correct {
+      background: var(--mint-tint);
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background: var(--error-tint);
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    .quiz-feedback {
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .quiz-feedback.is-correct {
+      border-color: var(--positive);
+      background: var(--mint-tint);
+      color: var(--on-surface);
+    }
+
+    .quiz-feedback.is-wrong {
+      border-color: var(--error);
+      background: var(--error-tint);
+      color: var(--on-surface);
+    }
+
+    .score-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .score-val {
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+
+    .footer-note {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive rules */
+    @media (max-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .practice-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .observation-well {
+        min-height: 380px;
+        height: 48vh;
+      }
+      .octant-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .quiz-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .inequality-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="hero-header">
+      <h1 class="title">Огторгуйн тэгш өнцөгт координатын систем ба <em>8 мөч</em></h1>
+      <div class="deck-brass">3D Интерактив Загвар · Ox, Oy, Oz Тэнхлэг ба Октантуудын Тэмдгийн Хуваарилалт</div>
+      <p class="lede">
+        Координатын эх <strong>O(0, 0, 0)</strong> цэгт харилцан перпендикуляр <strong>Ox</strong>, <strong>Oy</strong>, <strong>Oz</strong> гурван тэнхлэг болон <strong>xOy</strong>, <strong>yOz</strong>, <strong>xOz</strong> хавтгайнууд огторгуйг 8 тэнцүү мөч (октант)-д хуваана. 3D загварыг хулганаар чөлөөтэй эргүүлж, мөч бүрийн координатын тэмдгийг бодитоор шалгана уу.
+      </p>
+    </header>
+
+    <!-- Primary 3D Simulator Workspace -->
+    <main class="workspace-grid">
+      <!-- Left: Interactive 3D Viewport -->
+      <section class="viewport-card" aria-label="3D Координатын загвар">
+        <div class="toolbar-row">
+          <div class="toolbar-group" role="group" aria-label="Камерын харагдац">
+            <button type="button" class="btn btn-compact is-active" id="view-iso" onclick="setCameraPreset('iso')">Ерөнхий (3D)</button>
+            <button type="button" class="btn btn-compact" id="view-top" onclick="setCameraPreset('top')">Дээрээс (+Z)</button>
+            <button type="button" class="btn btn-compact" id="view-front" onclick="setCameraPreset('front')">Урдаас (+X)</button>
+            <button type="button" class="btn btn-compact" id="view-side" onclick="setCameraPreset('side')">Хажуугаас (+Y)</button>
+          </div>
+          <div class="toolbar-group" role="group" aria-label="Давхаргын тохиргоо">
+            <button type="button" class="btn btn-compact is-active" id="toggle-planes" onclick="toggleLayer('planes')">Хавтгай</button>
+            <button type="button" class="btn btn-compact is-active" id="toggle-all-octants" onclick="toggleLayer('allOctants')">8 мөчийн хүрээ</button>
+            <button type="button" class="btn btn-compact is-active" id="toggle-proj" onclick="toggleLayer('projections')">Проекц</button>
+            <button type="button" class="btn btn-compact" id="toggle-autorotate" onclick="toggleAutoRotate()">Эргүүлэх</button>
+          </div>
+        </div>
+
+        <div class="observation-well" id="canvas-well" tabindex="0" aria-label="3D огторгуйн координатын систем. Сумтай товчлуураар эргүүлэх эсвэл хулганаар чирнэ үү.">
+          <canvas id="webgl-canvas"></canvas>
+          <div id="labels-layer"></div>
+          <div class="well-hud-bottom">
+            <div class="hud-chip">Чирж эргүүлэх · Скроллоор томруулах · Мөч дээр дарж сонгох</div>
+            <div class="hud-chip" id="hud-camera-readout">Азимут: <code>39°</code> · Өндөрлөг: <code>28°</code></div>
+          </div>
+        </div>
+
+        <div class="axis-legend">
+          <span class="legend-item"><span class="legend-swatch swatch-x"></span> <strong>Ox</strong> (Абсцисс, урд/хойд)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-y"></span> <strong>Oy</strong> (Ординат, баруун/зүүн)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-z"></span> <strong>Oz</strong> (Аппликат, дээш/доош)</span>
+          <span class="legend-item"><span class="legend-swatch swatch-m"></span> <strong>M(x, y, z)</strong> цэг ба сонгосон мөч</span>
+        </div>
+      </section>
+
+      <!-- Right: Inspector & Controls -->
+      <aside class="inspector-stack" aria-label="Мөч болон цэгийн удирдлага">
+        <!-- Active Octant Card -->
+        <section class="panel">
+          <div class="active-octant-head">
+            <div>
+              <div class="octant-roman-hero" id="active-roman">I мөч</div>
+              <div class="octant-name-sub" id="active-sub">Баруун-урд дээд октант</div>
+            </div>
+            <div class="sign-triplet-box" id="active-triplet" aria-label="Координатын тэмдгийн гурвал">
+              <span>(</span>
+              <span class="sign-badge sign-plus">+</span>
+              <span>,</span>
+              <span class="sign-badge sign-plus">+</span>
+              <span>,</span>
+              <span class="sign-badge sign-plus">+</span>
+              <span>)</span>
+            </div>
+          </div>
+
+          <div class="inequality-grid" id="active-inequalities">
+            <div class="ineq-tile">
+              <span class="ineq-axis">Ox тэнхлэг</span>
+              <span class="ineq-val" style="color: var(--positive);">x &gt; 0</span>
+            </div>
+            <div class="ineq-tile">
+              <span class="ineq-axis">Oy тэнхлэг</span>
+              <span class="ineq-val" style="color: var(--positive);">y &gt; 0</span>
+            </div>
+            <div class="ineq-tile">
+              <span class="ineq-axis">Oz тэнхлэг</span>
+              <span class="ineq-val" style="color: var(--positive);">z &gt; 0</span>
+            </div>
+          </div>
+
+          <p class="spatial-desc" id="active-spatial-desc">
+            xOy хавтгайн дээр (z &gt; 0), yOz хавтгайн өмнө талд (x &gt; 0), xOz хавтгайн баруун талд (y &gt; 0) орших огторгуйн хэсэг.
+          </p>
+
+          <div class="octant-grid" id="octant-selector-grid" role="group" aria-label="8 мөч сонгох"></div>
+        </section>
+
+        <!-- Point M(x, y, z) Interactive Controller -->
+        <section class="panel">
+          <h2 class="section-title">Цэг M(x, y, z) байрлуулах</h2>
+          <p class="section-subtitle">Координатын утгыг өөрчилж цэг аль мөчид шилжихийг харна уу.</p>
+
+          <div class="coord-controls">
+            <div>
+              <div class="coord-label-wrap">
+                <label class="coord-label" for="input-x">x координат (Абсцисс)</label>
+                <span class="coord-sign-tag sign-plus" id="tag-x">x &gt; 0</span>
+              </div>
+              <div class="coord-row">
+                <input type="range" id="slider-x" min="-4" max="4" step="0.5" value="2" oninput="syncCoordFromSlider('x', this.value)">
+                <input type="number" id="input-x" min="-4" max="4" step="0.5" value="2" aria-label="x координатын утга" oninput="syncCoordFromNumber('x', this.value)">
+              </div>
+            </div>
+
+            <div>
+              <div class="coord-label-wrap">
+                <label class="coord-label" for="input-y">y координат (Ординат)</label>
+                <span class="coord-sign-tag sign-plus" id="tag-y">y &gt; 0</span>
+              </div>
+              <div class="coord-row">
+                <input type="range" id="slider-y" min="-4" max="4" step="0.5" value="2.5" oninput="syncCoordFromSlider('y', this.value)">
+                <input type="number" id="input-y" min="-4" max="4" step="0.5" value="2.5" aria-label="y координатын утга" oninput="syncCoordFromNumber('y', this.value)">
+              </div>
+            </div>
+
+            <div>
+              <div class="coord-label-wrap">
+                <label class="coord-label" for="input-z">z координат (Аппликат)</label>
+                <span class="coord-sign-tag sign-plus" id="tag-z">z &gt; 0</span>
+              </div>
+              <div class="coord-row">
+                <input type="range" id="slider-z" min="-4" max="4" step="0.5" value="2" oninput="syncCoordFromSlider('z', this.value)">
+                <input type="number" id="input-z" min="-4" max="4" step="0.5" value="2" aria-label="z координатын утга" oninput="syncCoordFromNumber('z', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="point-status-box" id="point-status-box">
+            <div class="point-status-title" id="point-status-title">M(2, 2.5, 2) → I мөчид оршино</div>
+            <div id="point-status-detail">Хавтгайн проекцууд: xOy → (2, 2.5, 0) · yOz → (0, 2.5, 2) · xOz → (2, 0, 2)</div>
+          </div>
+
+          <div class="preset-row" aria-label="Жишээ цэгүүд">
+            <button type="button" class="btn btn-compact" onclick="applyPointPreset(2, 2.5, 2)">I: (2, 2.5, 2)</button>
+            <button type="button" class="btn btn-compact" onclick="applyPointPreset(-2, 2, 2.5)">II: (-2, 2, 2.5)</button>
+            <button type="button" class="btn btn-compact" onclick="applyPointPreset(-2.5, -2, -2)">VII: (-2.5, -2, -2)</button>
+            <button type="button" class="btn btn-compact" onclick="applyPointPreset(2, 2, 0)">xOy: (2, 2, 0)</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Full 8-Octant Reference Matrix & Sign Filter -->
+    <section class="panel" aria-label="8 мөчийн тэмдгийн хуваарилалтын хүснэгт">
+      <div class="matrix-header">
+        <div>
+          <h2 class="section-title">8 мөч (Октантууд)-ийн тэмдгийн хуваарилалт</h2>
+          <p class="section-subtitle">Мөр дээр дарж 3D загварт тухайн мөчийг шууд тодруулж харна уу. Тэмдгээр шүүхэд тохирох хагас огторгуй 3D-д зэрэг тодорно.</p>
+        </div>
+        <div class="filter-bar" role="group" aria-label="Тэмдгээр шүүх">
+          <div class="filter-group">
+            <span class="filter-label">x тэмдэг</span>
+            <div class="segmented" id="filter-x">
+              <button type="button" class="seg-btn is-active" onclick="setSignFilter('x', 'all')">Бүгд</button>
+              <button type="button" class="seg-btn" onclick="setSignFilter('x', '+')">+</button>
+              <button type="button" class="seg-btn" onclick="setSignFilter('x', '-')">-</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">y тэмдэг</span>
+            <div class="segmented" id="filter-y">
+              <button type="button" class="seg-btn is-active" onclick="setSignFilter('y', 'all')">Бүгд</button>
+              <button type="button" class="seg-btn" onclick="setSignFilter('y', '+')">+</button>
+              <button type="button" class="seg-btn" onclick="setSignFilter('y', '-')">-</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">z тэмдэг</span>
+            <div class="segmented" id="filter-z">
+              <button type="button" class="seg-btn is-active" onclick="setSignFilter('z', 'all')">Бүгд</button>
+              <button type="button" class="seg-btn" onclick="setSignFilter('z', '+')">+</button>
+              <button type="button" class="seg-btn" onclick="setSignFilter('z', '-')">-</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Мөч</th>
+              <th>x</th>
+              <th>y</th>
+              <th>z</th>
+              <th>Тэмдгийн гурвал</th>
+              <th>Нөхцөл</th>
+              <th>Огторгуйн байрлал</th>
+              <th>Жишээ цэг</th>
+            </tr>
+          </thead>
+          <tbody id="octant-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Interactive Self-Check Practice -->
+    <section class="panel" aria-label="Мөч тодорхойлох дасгал">
+      <div class="practice-grid">
+        <div>
+          <h2 class="section-title">Мэдлэгээ шалгах: Аль мөчид орших вэ?</h2>
+          <p class="section-subtitle">
+            Өгөгдсөн цэгийн координатын (+), (-) тэмдгээр огторгуйн аль мөчид байрлахыг таана уу. Хариулсны дараа 3D загвар дээр зөв байрлал нь автоматаар харагдана.
+          </p>
+          <div class="score-strip" style="margin-top: var(--space-md);">
+            <span>Зөв хариулт: <span class="score-val" id="quiz-score">0 / 0</span></span>
+            <span>Цуврал: <span class="score-val" id="quiz-streak">0</span></span>
+            <button type="button" class="btn btn-compact" onclick="nextQuizQuestion()">Шинэ бодлого</button>
+          </div>
+        </div>
+
+        <div class="quiz-prompt-card">
+          <div>
+            <span class="filter-label">Бодлогын цэг</span>
+            <div class="quiz-point-display" id="quiz-point">P(3, -2, 4)</div>
+          </div>
+          <div class="quiz-options" id="quiz-options" role="group" aria-label="Мөчийн сонголтууд"></div>
+          <div class="quiz-feedback" id="quiz-feedback">Дээрх I–VIII товчлуураас зөв мөчийг сонгоно уу.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>Эх сурвалж: Монгол улсын ЕБС-ийн 11, 12-р ангийн Математикийн сурах бичиг — Огторгуйн тэгш өнцөгт координатын систем (Баруун гарын систем).</span>
+      <span>Зөвлөмж: <strong>I–IV</strong> мөчүүд нь <strong>z &gt; 0</strong> дээд хагас огторгуйд, <strong>V–VIII</strong> мөчүүд нь <strong>z &lt; 0</strong> доод хагас огторгуйд цагийн зүүний эсрэг дарааллаар байрлана.</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. Data Model: 8 Octants (Standard Right-Handed Analytic Geometry)
+    // =========================================================================
+    const OCTANTS = [
+      {
+        id: 1,
+        roman: `I`,
+        sx: 1, sy: 1, sz: 1,
+        signs: [`+`, `+`, `+`],
+        triplet: `(+, +, +)`,
+        condition: `x > 0, y > 0, z > 0`,
+        shortName: `Баруун-урд дээд октант`,
+        desc: `xOy хавтгайн дээр (z > 0), yOz хавтгайн өмнө талд (x > 0), xOz хавтгайн баруун талд (y > 0) оршино.`,
+        example: `(2, 3, 2)`,
+        camTheta: 0.68, camPhi: 1.08
+      },
+      {
+        id: 2,
+        roman: `II`,
+        sx: -1, sy: 1, sz: 1,
+        signs: [`-`, `+`, `+`],
+        triplet: `(-, +, +)`,
+        condition: `x < 0, y > 0, z > 0`,
+        shortName: `Баруун-хойд дээд октант`,
+        desc: `xOy хавтгайн дээр (z > 0), yOz хавтгайн ар талд (x < 0), xOz хавтгайн баруун талд (y > 0) оршино.`,
+        example: `(-2, 3, 2)`,
+        camTheta: 2.38, camPhi: 1.08
+      },
+      {
+        id: 3,
+        roman: `III`,
+        sx: -1, sy: -1, sz: 1,
+        signs: [`-`, `-`, `+`],
+        triplet: `(-, -, +)`,
+        condition: `x < 0, y < 0, z > 0`,
+        shortName: `Зүүн-хойд дээд октант`,
+        desc: `xOy хавтгайн дээр (z > 0), yOz хавтгайн ар талд (x < 0), xOz хавтгайн зүүн талд (y < 0) оршино.`,
+        example: `(-2, -3, 2)`,
+        camTheta: -2.42, camPhi: 1.08
+      },
+      {
+        id: 4,
+        roman: `IV`,
+        sx: 1, sy: -1, sz: 1,
+        signs: [`+`, `-`, `+`],
+        triplet: `(+, -, +)`,
+        condition: `x > 0, y < 0, z > 0`,
+        shortName: `Зүүн-урд дээд октант`,
+        desc: `xOy хавтгайн дээр (z > 0), yOz хавтгайн өмнө талд (x > 0), xOz хавтгайн зүүн талд (y < 0) оршино.`,
+        example: `(2, -3, 2)`,
+        camTheta: -0.72, camPhi: 1.08
+      },
+      {
+        id: 5,
+        roman: `V`,
+        sx: 1, sy: 1, sz: -1,
+        signs: [`+`, `+`, `-`],
+        triplet: `(+, +, -)`,
+        condition: `x > 0, y > 0, z < 0`,
+        shortName: `Баруун-урд доод октант`,
+        desc: `I мөчийн яг доор буюу xOy хавтгайн доор (z < 0), x > 0, y > 0 хэсэгт оршино.`,
+        example: `(2, 3, -2)`,
+        camTheta: 0.68, camPhi: 2.02
+      },
+      {
+        id: 6,
+        roman: `VI`,
+        sx: -1, sy: 1, sz: -1,
+        signs: [`-`, `+`, `-`],
+        triplet: `(-, +, -)`,
+        condition: `x < 0, y > 0, z < 0`,
+        shortName: `Баруун-хойд доод октант`,
+        desc: `II мөчийн яг доор буюу xOy хавтгайн доор (z < 0), x < 0, y > 0 хэсэгт оршино.`,
+        example: `(-2, 3, -2)`,
+        camTheta: 2.38, camPhi: 2.02
+      },
+      {
+        id: 7,
+        roman: `VII`,
+        sx: -1, sy: -1, sz: -1,
+        signs: [`-`, `-`, `-`],
+        triplet: `(-, -, -)`,
+        condition: `x < 0, y < 0, z < 0`,
+        shortName: `Зүүн-хойд доод октант`,
+        desc: `III мөчийн яг доор буюу бүх гурван координат сөрөг (x < 0, y < 0, z < 0) байх хэсэг.`,
+        example: `(-2, -3, -2)`,
+        camTheta: -2.42, camPhi: 2.02
+      },
+      {
+        id: 8,
+        roman: `VIII`,
+        sx: 1, sy: -1, sz: -1,
+        signs: [`+`, `-`, `-`],
+        triplet: `(+, -, -)`,
+        condition: `x > 0, y < 0, z < 0`,
+        shortName: `Зүүн-урд доод октант`,
+        desc: `IV мөчийн яг доор буюу xOy хавтгайн доор (z < 0), x > 0, y < 0 хэсэгт оршино.`,
+        example: `(2, -3, -2)`,
+        camTheta: -0.72, camPhi: 2.02
+      }
+    ];
+
+    // App State
+    const appState = {
+      selectedOctant: 1,
+      point: { x: 2, y: 2.5, z: 2 },
+      layers: {
+        planes: true,
+        allOctants: true,
+        projections: true
+      },
+      autoRotate: false,
+      filter: { x: `all`, y: `all`, z: `all` },
+      quiz: {
+        current: null,
+        answered: false,
+        correct: 0,
+        total: 0,
+        streak: 0
+      }
+    };
+
+    // Helper: read CSS custom property color from :root
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function getOctantByCoords(x, y, z) {
+      if (x === 0 || y === 0 || z === 0) return null;
+      const sx = x > 0 ? 1 : -1;
+      const sy = y > 0 ? 1 : -1;
+      const sz = z > 0 ? 1 : -1;
+      return OCTANTS.find(o => o.sx === sx && o.sy === sy && o.sz === sz) || null;
+    }
+
+    function matchesFilter(oct) {
+      if (appState.filter.x !== `all` && oct.signs[0] !== appState.filter.x) return false;
+      if (appState.filter.y !== `all` && oct.signs[1] !== appState.filter.y) return false;
+      if (appState.filter.z !== `all` && oct.signs[2] !== appState.filter.z) return false;
+      return true;
+    }
+
+    function hasActiveFilter() {
+      return appState.filter.x !== `all` || appState.filter.y !== `all` || appState.filter.z !== `all`;
+    }
+
+    // =========================================================================
+    // 2. Three.js 3D Engine (Right-Handed Math -> Three.js Mapping)
+    //    Math (x, y, z) maps to Three.js (y, z, x) so:
+    //    +Z is straight UP, +X points toward front-left, +Y points right.
+    // =========================================================================
+    let scene, camera, renderer;
+    let planesGroup, octantsGroup, projGroup, pointMesh, pointHalo;
+    let octantMeshes = [];
+    let labelItems = [];
+    let hoveredOctantId = null;
+    let animFrameId = null;
+
+    // Camera Orbit State
+    const camState = {
+      theta: 0.68,
+      phi: 1.08,
+      radius: 12.2,
+      targetTheta: 0.68,
+      targetPhi: 1.08,
+      targetRadius: 12.2,
+      isDragging: false,
+      downX: 0,
+      downY: 0,
+      lastX: 0,
+      lastY: 0,
+      movedDist: 0
+    };
+
+    function mathToThree(x, y, z) {
+      return new THREE.Vector3(y, z, x);
+    }
+
+    function init3DScene() {
+      const well = document.getElementById(`canvas-well`);
+      const canvas = document.getElementById(`webgl-canvas`);
+      if (!well || !canvas || typeof THREE === `undefined`) return;
+
+      const width = well.clientWidth || 640;
+      const height = well.clientHeight || 500;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(getToken(`--background`));
+
+      camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      updateCameraPosition();
+
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: `high-performance` });
+      } catch (err) {
+        const labelsLayer = document.getElementById(`labels-layer`);
+        if (labelsLayer) {
+          labelsLayer.innerHTML = `<div style="padding:var(--space-xl);color:var(--on-surface-variant);">3D WebGL горим ачаалж чадсангүй. Хүснэгт болон координатын самбарыг ашиглана уу.</div>`;
+        }
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+
+      buildAxes();
+      buildCoordinatePlanes();
+      buildOctantVolumes();
+      buildPointAndProjections();
+      buildProjectedLabels();
+      setupPointerControls(well);
+
+      // Resize observer for responsive container sizing
+      if (typeof ResizeObserver !== `undefined`) {
+        const ro = new ResizeObserver(() => {
+          if (!well || !renderer || !camera) return;
+          const w = well.clientWidth;
+          const h = well.clientHeight;
+          if (w > 0 && h > 0) {
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h, false);
+          }
+        });
+        ro.observe(well);
+      }
+
+      update3DPoint();
+      update3DOctantHighlights();
+      startRenderLoop();
+    }
+
+    function buildAxes() {
+      const axisLength = 4.5;
+      const colX = new THREE.Color(getToken(`--data-4`)); // Coral
+      const colY = new THREE.Color(getToken(`--data-3`)); // Mint
+      const colZ = new THREE.Color(getToken(`--data-2`)); // Sky
+      const colOrigin = new THREE.Color(getToken(`--on-surface`));
+
+      const axesDef = [
+        { dir: mathToThree(1, 0, 0), color: colX },
+        { dir: mathToThree(0, 1, 0), color: colY },
+        { dir: mathToThree(0, 0, 1), color: colZ }
+      ];
+
+      axesDef.forEach(ax => {
+        // Positive solid shaft
+        const posPts = [new THREE.Vector3(0, 0, 0), ax.dir.clone().multiplyScalar(axisLength)];
+        const posGeo = new THREE.BufferGeometry().setFromPoints(posPts);
+        const posMat = new THREE.LineBasicMaterial({ color: ax.color, linewidth: 2 });
+        scene.add(new THREE.Line(posGeo, posMat));
+
+        // Thicker positive cylinder for crisp visibility
+        const cylGeo = new THREE.CylinderGeometry(0.032, 0.032, axisLength, 12);
+        const cylMat = new THREE.MeshBasicMaterial({ color: ax.color });
+        const cyl = new THREE.Mesh(cylGeo, cylMat);
+        const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax.dir.clone().normalize());
+        cyl.quaternion.copy(quat);
+        cyl.position.copy(ax.dir.clone().multiplyScalar(axisLength / 2));
+        scene.add(cyl);
+
+        // Positive cone arrowhead
+        const coneGeo = new THREE.ConeGeometry(0.12, 0.36, 16);
+        const cone = new THREE.Mesh(coneGeo, cylMat);
+        cone.quaternion.copy(quat);
+        cone.position.copy(ax.dir.clone().multiplyScalar(axisLength + 0.14));
+        scene.add(cone);
+
+        // Negative dashed shaft
+        const negPts = [new THREE.Vector3(0, 0, 0), ax.dir.clone().multiplyScalar(-axisLength)];
+        const negGeo = new THREE.BufferGeometry().setFromPoints(negPts);
+        const negMat = new THREE.LineDashedMaterial({
+          color: ax.color,
+          dashSize: 0.22,
+          gapSize: 0.16,
+          transparent: true,
+          opacity: 0.55
+        });
+        const negLine = new THREE.Line(negGeo, negMat);
+        negLine.computeLineDistances();
+        scene.add(negLine);
+
+        // Negative end cap sphere
+        const capGeo = new THREE.SphereGeometry(0.06, 10, 10);
+        const capMat = new THREE.MeshBasicMaterial({ color: ax.color, transparent: true, opacity: 0.65 });
+        const cap = new THREE.Mesh(capGeo, capMat);
+        cap.position.copy(ax.dir.clone().multiplyScalar(-axisLength));
+        scene.add(cap);
+
+        // Integer tick beads (-4..4 except 0)
+        for (let t = -4; t <= 4; t++) {
+          if (t === 0) continue;
+          const tickGeo = new THREE.SphereGeometry(0.045, 8, 8);
+          const tickMat = new THREE.MeshBasicMaterial({
+            color: ax.color,
+            transparent: true,
+            opacity: t > 0 ? 0.9 : 0.45
+          });
+          const tick = new THREE.Mesh(tickGeo, tickMat);
+          tick.position.copy(ax.dir.clone().multiplyScalar(t));
+          scene.add(tick);
+        }
+      });
+
+      // Origin sphere O(0,0,0)
+      const oGeo = new THREE.SphereGeometry(0.11, 16, 16);
+      const oMat = new THREE.MeshBasicMaterial({ color: colOrigin });
+      scene.add(new THREE.Mesh(oGeo, oMat));
+    }
+
+    function buildCoordinatePlanes() {
+      planesGroup = new THREE.Group();
+      const size = 8;
+      const half = size / 2;
+      const colGrid = new THREE.Color(getToken(`--outline`));
+      const colX = new THREE.Color(getToken(`--data-4`));
+      const colY = new THREE.Color(getToken(`--data-3`));
+      const colZ = new THREE.Color(getToken(`--data-2`));
+
+      // Helper to create plane + grid
+      function createPlane(rotEuler, tintColor) {
+        const grp = new THREE.Group();
+        const geo = new THREE.PlaneGeometry(size, size);
+        const mat = new THREE.MeshBasicMaterial({
+          color: tintColor,
+          transparent: true,
+          opacity: 0.055,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        grp.add(mesh);
+
+        // Subtle 1-unit grid lines
+        const pts = [];
+        for (let i = -half; i <= half; i++) {
+          if (i === 0) continue;
+          pts.push(new THREE.Vector3(-half, i, 0), new THREE.Vector3(half, i, 0));
+          pts.push(new THREE.Vector3(i, -half, 0), new THREE.Vector3(i, half, 0));
+        }
+        const gridGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const gridMat = new THREE.LineBasicMaterial({
+          color: colGrid,
+          transparent: true,
+          opacity: 0.22
+        });
+        grp.add(new THREE.LineSegments(gridGeo, gridMat));
+        grp.rotation.copy(rotEuler);
+        return grp;
+      }
+
+      // xOy plane (z = 0 -> Three.js Y = 0, so rotate X by PI/2)
+      planesGroup.add(createPlane(new THREE.Euler(Math.PI / 2, 0, 0), colZ));
+      // yOz plane (x = 0 -> Three.js Z = 0, default XY plane)
+      planesGroup.add(createPlane(new THREE.Euler(0, 0, 0), colX));
+      // xOz plane (y = 0 -> Three.js X = 0, rotate Y by PI/2)
+      planesGroup.add(createPlane(new THREE.Euler(0, Math.PI / 2, 0), colY));
+
+      scene.add(planesGroup);
+    }
+
+    function buildOctantVolumes() {
+      octantsGroup = new THREE.Group();
+      octantMeshes = [];
+      const boxSize = 3.6;
+      const offset = boxSize / 2;
+
+      const boxGeo = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
+      const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+
+      OCTANTS.forEach(oct => {
+        const center = mathToThree(oct.sx * offset, oct.sy * offset, oct.sz * offset);
+
+        const fillMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(getToken(`--primary`)),
+          transparent: true,
+          opacity: 0.03,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(boxGeo, fillMat);
+        mesh.position.copy(center);
+        mesh.userData = { octantId: oct.id };
+
+        const edgeMat = new THREE.LineBasicMaterial({
+          color: new THREE.Color(getToken(`--outline`)),
+          transparent: true,
+          opacity: 0.22
+        });
+        const edges = new THREE.LineSegments(edgesGeo, edgeMat);
+        edges.position.copy(center);
+
+        octantsGroup.add(mesh);
+        octantsGroup.add(edges);
+        octantMeshes.push({ id: oct.id, mesh: mesh, edges: edges });
+      });
+
+      scene.add(octantsGroup);
+    }
+
+    function buildPointAndProjections() {
+      const colBrass = new THREE.Color(getToken(`--primary`));
+      const ptGeo = new THREE.SphereGeometry(0.16, 20, 20);
+      const ptMat = new THREE.MeshBasicMaterial({ color: colBrass });
+      pointMesh = new THREE.Mesh(ptGeo, ptMat);
+      scene.add(pointMesh);
+
+      const haloGeo = new THREE.SphereGeometry(0.28, 16, 16);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: colBrass,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false
+      });
+      pointHalo = new THREE.Mesh(haloGeo, haloMat);
+      scene.add(pointHalo);
+
+      projGroup = new THREE.Group();
+      scene.add(projGroup);
+    }
+
+    function update3DPoint() {
+      if (!scene || !pointMesh || !projGroup) return;
+      const { x, y, z } = appState.point;
+      const pos = mathToThree(x, y, z);
+      pointMesh.position.copy(pos);
+      pointHalo.position.copy(pos);
+
+      // Rebuild projection box & dots cleanly
+      while (projGroup.children.length > 0) {
+        const child = projGroup.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+        projGroup.remove(child);
+      }
+
+      if (!appState.layers.projections) return;
+
+      const colBrass = new THREE.Color(getToken(`--primary`));
+      const colX = new THREE.Color(getToken(`--data-4`));
+      const colY = new THREE.Color(getToken(`--data-3`));
+      const colZ = new THREE.Color(getToken(`--data-2`));
+
+      // Orthogonal drop segments forming the coordinate prism
+      const segments = [
+        // Drops from M(x,y,z) to planes
+        { a: [x, y, z], b: [x, y, 0], c: colZ },
+        { a: [x, y, z], b: [0, y, z], c: colX },
+        { a: [x, y, z], b: [x, 0, z], c: colY },
+        // Plane edges to axes
+        { a: [x, y, 0], b: [x, 0, 0], c: colY },
+        { a: [x, y, 0], b: [0, y, 0], c: colX },
+        { a: [0, y, z], b: [0, y, 0], c: colZ },
+        { a: [0, y, z], b: [0, 0, z], c: colY },
+        { a: [x, 0, z], b: [x, 0, 0], c: colZ },
+        { a: [x, 0, z], b: [0, 0, z], c: colX }
+      ];
+
+      segments.forEach(seg => {
+        const pA = mathToThree(seg.a[0], seg.a[1], seg.a[2]);
+        const pB = mathToThree(seg.b[0], seg.b[1], seg.b[2]);
+        if (pA.distanceTo(pB) < 0.01) return;
+        const geo = new THREE.BufferGeometry().setFromPoints([pA, pB]);
+        const mat = new THREE.LineDashedMaterial({
+          color: seg.c,
+          dashSize: 0.14,
+          gapSize: 0.1,
+          transparent: true,
+          opacity: 0.78
+        });
+        const line = new THREE.Line(geo, mat);
+        line.computeLineDistances();
+        projGroup.add(line);
+      });
+
+      // Small axis markers
+      const axisMarkers = [
+        { pt: [x, 0, 0], c: colX },
+        { pt: [0, y, 0], c: colY },
+        { pt: [0, 0, z], c: colZ },
+        { pt: [x, y, 0], c: colBrass }
+      ];
+      axisMarkers.forEach(m => {
+        if (Math.abs(m.pt[0]) + Math.abs(m.pt[1]) + Math.abs(m.pt[2]) < 0.01) return;
+        const dotGeo = new THREE.SphereGeometry(0.075, 10, 10);
+        const dotMat = new THREE.MeshBasicMaterial({ color: m.c });
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.copy(mathToThree(m.pt[0], m.pt[1], m.pt[2]));
+        projGroup.add(dot);
+      });
+
+      // Update Point HTML label text
+      const ptLabel = labelItems.find(l => l.type === `point`);
+      if (ptLabel) {
+        ptLabel.pos = pos.clone().add(new THREE.Vector3(0, 0.34, 0));
+        ptLabel.el.textContent = `M(${x}, ${y}, ${z})`;
+      }
+    }
+
+    function update3DOctantHighlights() {
+      if (!octantMeshes.length) return;
+      const colPrimary = new THREE.Color(getToken(`--primary`));
+      const colSky = new THREE.Color(getToken(`--tertiary`));
+      const colOutline = new THREE.Color(getToken(`--outline`));
+      const filtering = hasActiveFilter();
+
+      octantMeshes.forEach(item => {
+        const oct = OCTANTS.find(o => o.id === item.id);
+        const isSelected = item.id === appState.selectedOctant;
+        const isHovered = item.id === hoveredOctantId;
+        const isFiltered = filtering && matchesFilter(oct);
+
+        if (isSelected) {
+          item.mesh.visible = true;
+          item.edges.visible = true;
+          item.mesh.material.color.copy(colPrimary);
+          item.mesh.material.opacity = 0.22;
+          item.edges.material.color.copy(colPrimary);
+          item.edges.material.opacity = 0.92;
+        } else if (isFiltered) {
+          item.mesh.visible = true;
+          item.edges.visible = true;
+          item.mesh.material.color.copy(colSky);
+          item.mesh.material.opacity = 0.14;
+          item.edges.material.color.copy(colSky);
+          item.edges.material.opacity = 0.72;
+        } else if (isHovered && appState.layers.allOctants) {
+          item.mesh.visible = true;
+          item.edges.visible = true;
+          item.mesh.material.color.copy(colSky);
+          item.mesh.material.opacity = 0.12;
+          item.edges.material.color.copy(colSky);
+          item.edges.material.opacity = 0.65;
+        } else {
+          item.mesh.visible = appState.layers.allOctants;
+          item.edges.visible = appState.layers.allOctants;
+          item.mesh.material.color.copy(colPrimary);
+          item.mesh.material.opacity = 0.025;
+          item.edges.material.color.copy(colOutline);
+          item.edges.material.opacity = 0.18;
+        }
+      });
+
+      // Sync projected octant pill highlights
+      labelItems.forEach(item => {
+        if (item.type !== `octant`) return;
+        const oct = OCTANTS.find(o => o.id === item.id);
+        item.el.classList.toggle(`is-selected`, item.id === appState.selectedOctant);
+        item.el.classList.toggle(`is-filtered`, filtering && matchesFilter(oct) && item.id !== appState.selectedOctant);
+        const showPill = appState.layers.allOctants || item.id === appState.selectedOctant || (filtering && matchesFilter(oct));
+        item.el.style.display = showPill ? `inline-flex` : `none`;
+      });
+    }
+
+    function buildProjectedLabels() {
+      const layer = document.getElementById(`labels-layer`);
+      if (!layer) return;
+      layer.innerHTML = ``;
+      labelItems = [];
+
+      const staticDefs = [
+        { text: `+X`, cls: `label-3d axis-x`, pos: mathToThree(4.95, 0, 0), type: `axis` },
+        { text: `-X`, cls: `label-3d axis-x axis-neg`, pos: mathToThree(-4.85, 0, 0), type: `axis` },
+        { text: `+Y`, cls: `label-3d axis-y`, pos: mathToThree(0, 4.95, 0), type: `axis` },
+        { text: `-Y`, cls: `label-3d axis-y axis-neg`, pos: mathToThree(0, -4.85, 0), type: `axis` },
+        { text: `+Z`, cls: `label-3d axis-z`, pos: mathToThree(0, 0, 4.95), type: `axis` },
+        { text: `-Z`, cls: `label-3d axis-z axis-neg`, pos: mathToThree(0, 0, -4.85), type: `axis` },
+        { text: `O(0,0,0)`, cls: `label-3d origin-lbl`, pos: mathToThree(0, 0, 0), type: `origin` }
+      ];
+
+      staticDefs.forEach(def => {
+        const el = document.createElement(`div`);
+        el.className = def.cls;
+        el.textContent = def.text;
+        layer.appendChild(el);
+        labelItems.push({ el: el, pos: def.pos, type: def.type });
+      });
+
+      // Live point M label
+      const ptEl = document.createElement(`div`);
+      ptEl.className = `label-3d point-lbl`;
+      ptEl.textContent = `M(2, 2.5, 2)`;
+      layer.appendChild(ptEl);
+      labelItems.push({ el: ptEl, pos: mathToThree(2, 2.5, 2), type: `point` });
+
+      // 8 Octant clickable pills
+      OCTANTS.forEach(oct => {
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.className = `octant-pill-3d`;
+        btn.textContent = oct.roman;
+        btn.title = `${oct.roman} мөч ${oct.triplet}`;
+        btn.setAttribute(`aria-label`, `${oct.roman} мөч ${oct.triplet} сонгох`);
+        btn.addEventListener(`click`, (e) => {
+          e.stopPropagation();
+          selectOctant(oct.id, true);
+        });
+        layer.appendChild(btn);
+        labelItems.push({
+          el: btn,
+          pos: mathToThree(oct.sx * 2.15, oct.sy * 2.15, oct.sz * 2.15),
+          type: `octant`,
+          id: oct.id
+        });
+      });
+    }
+
+    function updateProjectedLabels() {
+      const well = document.getElementById(`canvas-well`);
+      if (!well || !camera) return;
+      const w = well.clientWidth;
+      const h = well.clientHeight;
+      if (!w || !h) return;
+
+      labelItems.forEach(item => {
+        const projected = item.pos.clone().project(camera);
+        if (projected.z > 1) {
+          item.el.style.opacity = `0`;
+          return;
+        }
+        const x = (projected.x * 0.5 + 0.5) * w;
+        const y = (-projected.y * 0.5 + 0.5) * h;
+
+        if (x < -40 || x > w + 40 || y < -30 || y > h + 30) {
+          item.el.style.opacity = `0`;
+        } else {
+          item.el.style.opacity = item.type === `octant` ? `0.94` : `1`;
+          item.el.style.left = `${x}px`;
+          item.el.style.top = `${y}px`;
+        }
+      });
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      const sinPhi = Math.sin(camState.phi);
+      const x = camState.radius * sinPhi * Math.sin(camState.theta);
+      const y = camState.radius * Math.cos(camState.phi);
+      const z = camState.radius * sinPhi * Math.cos(camState.theta);
+      camera.position.set(x, y, z);
+      camera.lookAt(0, 0, 0);
+
+      const readout = document.getElementById(`hud-camera-readout`);
+      if (readout) {
+        const az = Math.round(((camState.theta * 180 / Math.PI) % 360 + 360) % 360);
+        const el = Math.round(90 - (camState.phi * 180 / Math.PI));
+        readout.innerHTML = `Азимут: <code>${az}°</code> · Өндөрлөг: <code>${el}°</code>`;
+      }
+    }
+
+    function setupPointerControls(well) {
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      function updatePointerNDC(clientX, clientY) {
+        const rect = well.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      well.addEventListener(`pointerdown`, (e) => {
+        if (e.target && e.target.closest(`.octant-pill-3d`)) return;
+        camState.isDragging = true;
+        camState.downX = e.clientX;
+        camState.downY = e.clientY;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+        camState.movedDist = 0;
+        well.classList.add(`is-dragging`);
+        if (well.setPointerCapture) well.setPointerCapture(e.pointerId);
+      });
+
+      well.addEventListener(`pointermove`, (e) => {
+        if (camState.isDragging) {
+          const dx = e.clientX - camState.lastX;
+          const dy = e.clientY - camState.lastY;
+          camState.movedDist += Math.hypot(dx, dy);
+          camState.lastX = e.clientX;
+          camState.lastY = e.clientY;
+
+          camState.targetTheta -= dx * 0.0085;
+          camState.targetPhi = Math.max(0.16, Math.min(Math.PI - 0.16, camState.targetPhi - dy * 0.0085));
+          return;
+        }
+
+        // Hover raycast on octants
+        if (!camera || !octantMeshes.length) return;
+        updatePointerNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointer, camera);
+        const visibleMeshes = octantMeshes.filter(o => o.mesh.visible).map(o => o.mesh);
+        const hits = raycaster.intersectObjects(visibleMeshes, false);
+        const nextHover = hits.length > 0 ? hits[0].object.userData.octantId : null;
+        if (nextHover !== hoveredOctantId) {
+          hoveredOctantId = nextHover;
+          update3DOctantHighlights();
+        }
+      });
+
+      well.addEventListener(`pointerup`, (e) => {
+        if (!camState.isDragging) return;
+        camState.isDragging = false;
+        well.classList.remove(`is-dragging`);
+        if (well.releasePointerCapture) {
+          try { well.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        // Click detection (< 6px movement)
+        if (camState.movedDist < 6 && camera && octantMeshes.length) {
+          updatePointerNDC(e.clientX, e.clientY);
+          raycaster.setFromCamera(pointer, camera);
+          const visibleMeshes = octantMeshes.filter(o => o.mesh.visible).map(o => o.mesh);
+          const hits = raycaster.intersectObjects(visibleMeshes, false);
+          if (hits.length > 0) {
+            const clickedId = hits[0].object.userData.octantId;
+            selectOctant(clickedId, false);
+          }
+        }
+      });
+
+      well.addEventListener(`pointerleave`, () => {
+        hoveredOctantId = null;
+        update3DOctantHighlights();
+      });
+
+      well.addEventListener(`wheel`, (e) => {
+        e.preventDefault();
+        camState.targetRadius = Math.max(6.5, Math.min(20, camState.targetRadius + e.deltaY * 0.009));
+      }, { passive: false });
+
+      // Keyboard accessibility for 3D rotation
+      well.addEventListener(`keydown`, (e) => {
+        const step = 0.14;
+        if (e.key === `ArrowLeft`) { e.preventDefault(); camState.targetTheta -= step; }
+        else if (e.key === `ArrowRight`) { e.preventDefault(); camState.targetTheta += step; }
+        else if (e.key === `ArrowUp`) { e.preventDefault(); camState.targetPhi = Math.max(0.16, camState.targetPhi - step); }
+        else if (e.key === `ArrowDown`) { e.preventDefault(); camState.targetPhi = Math.min(Math.PI - 0.16, camState.targetPhi + step); }
+        else if (e.key === `+` || e.key === `=`) { e.preventDefault(); camState.targetRadius = Math.max(6.5, camState.targetRadius - 0.8); }
+        else if (e.key === `-`) { e.preventDefault(); camState.targetRadius = Math.min(20, camState.targetRadius + 0.8); }
+      });
+    }
+
+    function startRenderLoop() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      function tick() {
+        if (appState.autoRotate && !camState.isDragging) {
+          camState.targetTheta += 0.005;
+        }
+        // Smooth damping toward target orbit
+        const damp = 0.14;
+        camState.theta += (camState.targetTheta - camState.theta) * damp;
+        camState.phi += (camState.targetPhi - camState.phi) * damp;
+        camState.radius += (camState.targetRadius - camState.radius) * damp;
+
+        updateCameraPosition();
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+        updateProjectedLabels();
+        animFrameId = requestAnimationFrame(tick);
+      }
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 3. UI & Interaction Handlers (Hoisted function declarations)
+    // =========================================================================
+    function setCameraPreset(preset) {
+      const ids = [`view-iso`, `view-top`, `view-front`, `view-side`];
+      ids.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.remove(`is-active`);
+      });
+
+      if (preset === `iso`) {
+        camState.targetTheta = 0.68;
+        camState.targetPhi = 1.08;
+        camState.targetRadius = 12.2;
+        const b = document.getElementById(`view-iso`);
+        if (b) b.classList.add(`is-active`);
+      } else if (preset === `top`) {
+        camState.targetTheta = 0.01;
+        camState.targetPhi = 0.16;
+        camState.targetRadius = 12.6;
+        const b = document.getElementById(`view-top`);
+        if (b) b.classList.add(`is-active`);
+      } else if (preset === `front`) {
+        camState.targetTheta = 0.0;
+        camState.targetPhi = Math.PI / 2;
+        camState.targetRadius = 12.4;
+        const b = document.getElementById(`view-front`);
+        if (b) b.classList.add(`is-active`);
+      } else if (preset === `side`) {
+        camState.targetTheta = Math.PI / 2;
+        camState.targetPhi = Math.PI / 2;
+        camState.targetRadius = 12.4;
+        const b = document.getElementById(`view-side`);
+        if (b) b.classList.add(`is-active`);
+      }
+    }
+
+    function toggleLayer(layerKey) {
+      appState.layers[layerKey] = !appState.layers[layerKey];
+      const mapBtn = {
+        planes: `toggle-planes`,
+        allOctants: `toggle-all-octants`,
+        projections: `toggle-proj`
+      };
+      const btn = document.getElementById(mapBtn[layerKey]);
+      if (btn) btn.classList.toggle(`is-active`, appState.layers[layerKey]);
+
+      if (layerKey === `planes` && planesGroup) {
+        planesGroup.visible = appState.layers.planes;
+      } else if (layerKey === `allOctants`) {
+        update3DOctantHighlights();
+      } else if (layerKey === `projections`) {
+        update3DPoint();
+      }
+      persistAppState();
+    }
+
+    function toggleAutoRotate() {
+      appState.autoRotate = !appState.autoRotate;
+      const btn = document.getElementById(`toggle-autorotate`);
+      if (btn) {
+        btn.classList.toggle(`is-active`, appState.autoRotate);
+        btn.textContent = appState.autoRotate ? `Зогсоох` : `Эргүүлэх`;
+      }
+    }
+
+    function selectOctant(octantId, moveCamera) {
+      const oct = OCTANTS.find(o => o.id === octantId);
+      if (!oct) return;
+      appState.selectedOctant = oct.id;
+
+      // Move point M into selected octant keeping non-zero magnitudes
+      const mx = Math.max(1, Math.abs(appState.point.x) || 2);
+      const my = Math.max(1, Math.abs(appState.point.y) || 2.5);
+      const mz = Math.max(1, Math.abs(appState.point.z) || 2);
+      setPointCoords(oct.sx * mx, oct.sy * my, oct.sz * mz, false);
+
+      if (moveCamera) {
+        camState.targetTheta = oct.camTheta;
+        camState.targetPhi = oct.camPhi;
+      }
+
+      renderInspector();
+      renderOctantGrid();
+      renderTable();
+      update3DOctantHighlights();
+      persistAppState();
+    }
+
+    function syncCoordFromSlider(axis, val) {
+      const num = Math.max(-4, Math.min(4, parseFloat(val) || 0));
+      const inp = document.getElementById(`input-${axis}`);
+      if (inp) inp.value = num;
+      applySingleAxis(axis, num);
+    }
+
+    function syncCoordFromNumber(axis, val) {
+      let num = parseFloat(val);
+      if (isNaN(num)) num = 0;
+      num = Math.max(-4, Math.min(4, num));
+      const sld = document.getElementById(`slider-${axis}`);
+      if (sld) sld.value = num;
+      applySingleAxis(axis, num);
+    }
+
+    function applySingleAxis(axis, val) {
+      const next = Object.assign({}, appState.point);
+      next[axis] = val;
+      setPointCoords(next.x, next.y, next.z, true);
+    }
+
+    function applyPointPreset(x, y, z) {
+      setPointCoords(x, y, z, true);
+      const oct = getOctantByCoords(x, y, z);
+      if (oct) {
+        camState.targetTheta = oct.camTheta;
+        camState.targetPhi = oct.camPhi;
+      }
+    }
+
+    function setPointCoords(x, y, z, syncSelectedFromPoint) {
+      appState.point = { x: x, y: y, z: z };
+
+      [`x`, `y`, `z`].forEach(ax => {
+        const sld = document.getElementById(`slider-${ax}`);
+        const inp = document.getElementById(`input-${ax}`);
+        if (sld) sld.value = appState.point[ax];
+        if (inp) inp.value = appState.point[ax];
+      });
+
+      if (syncSelectedFromPoint) {
+        const oct = getOctantByCoords(x, y, z);
+        if (oct) {
+          appState.selectedOctant = oct.id;
+        }
+      }
+
+      renderInspector();
+      renderOctantGrid();
+      renderTable();
+      update3DPoint();
+      update3DOctantHighlights();
+      persistAppState();
+    }
+
+    function setSignFilter(axis, val) {
+      appState.filter[axis] = val;
+      const container = document.getElementById(`filter-${axis}`);
+      if (container) {
+        const btns = container.querySelectorAll(`.seg-btn`);
+        const mapIdx = { all: 0, '+': 1, '-': 2 };
+        btns.forEach((b, i) => b.classList.toggle(`is-active`, i === mapIdx[val]));
+      }
+      renderTable();
+      update3DOctantHighlights();
+    }
+
+    // =========================================================================
+    // 4. DOM Rendering Functions
+    // =========================================================================
+    function renderInspector() {
+      const oct = OCTANTS.find(o => o.id === appState.selectedOctant) || OCTANTS[0];
+
+      const romanEl = document.getElementById(`active-roman`);
+      const subEl = document.getElementById(`active-sub`);
+      const tripletEl = document.getElementById(`active-triplet`);
+      const ineqEl = document.getElementById(`active-inequalities`);
+      const descEl = document.getElementById(`active-spatial-desc`);
+
+      if (romanEl) romanEl.textContent = `${oct.roman} мөч`;
+      if (subEl) subEl.textContent = oct.shortName;
+      if (descEl) descEl.textContent = oct.desc;
+
+      if (tripletEl) {
+        const badges = oct.signs.map(s => {
+          const cls = s === `+` ? `sign-plus` : `sign-minus`;
+          return `<span class="sign-badge ${cls}">${s}</span>`;
+        }).join(`<span>,</span>`);
+        tripletEl.innerHTML = `<span>(</span>${badges}<span>)</span>`;
+      }
+
+      if (ineqEl) {
+        const axes = [
+          { lbl: `Ox тэнхлэг`, sym: `x`, sign: oct.signs[0] },
+          { lbl: `Oy тэнхлэг`, sym: `y`, sign: oct.signs[1] },
+          { lbl: `Oz тэнхлэг`, sym: `z`, sign: oct.signs[2] }
+        ];
+        ineqEl.innerHTML = axes.map(a => {
+          const isPos = a.sign === `+`;
+          const color = isPos ? `var(--positive)` : `var(--data-4)`;
+          const op = isPos ? `&gt;` : `&lt;`;
+          return `
+            <div class="ineq-tile">
+              <span class="ineq-axis">${a.lbl}</span>
+              <span class="ineq-val" style="color:${color};">${a.sym} ${op} 0</span>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      // Point coordinate sign tags
+      const { x, y, z } = appState.point;
+      const pointMap = { x: x, y: y, z: z };
+      [`x`, `y`, `z`].forEach(ax => {
+        const tag = document.getElementById(`tag-${ax}`);
+        if (!tag) return;
+        const v = pointMap[ax];
+        if (v > 0) {
+          tag.className = `coord-sign-tag sign-plus`;
+          tag.textContent = `${ax} > 0 (+)`;
+        } else if (v < 0) {
+          tag.className = `coord-sign-tag sign-minus`;
+          tag.textContent = `${ax} < 0 (-)`;
+        } else {
+          tag.className = `coord-sign-tag sign-zero`;
+          tag.textContent = `${ax} = 0`;
+        }
+      });
+
+      // Point status & plane notice
+      const statusTitle = document.getElementById(`point-status-title`);
+      const statusDetail = document.getElementById(`point-status-detail`);
+      const ptOct = getOctantByCoords(x, y, z);
+
+      if (statusTitle) {
+        if (ptOct) {
+          statusTitle.textContent = `M(${x}, ${y}, ${z}) → ${ptOct.roman} мөчид ${ptOct.triplet} оршино`;
+        } else {
+          const zeros = [];
+          if (x === 0) zeros.push(`x = 0`);
+          if (y === 0) zeros.push(`y = 0`);
+          if (z === 0) zeros.push(`z = 0`);
+          let loc = `координатын хавтгайд`;
+          if (zeros.length === 3) loc = `координатын эх O(0, 0, 0) цэгт`;
+          else if (zeros.length === 2) {
+            if (x !== 0) loc = `Ox тэнхлэг дээр`;
+            else if (y !== 0) loc = `Oy тэнхлэг дээр`;
+            else loc = `Oz тэнхлэг дээр`;
+          } else {
+            if (z === 0) loc = `xOy хавтгай дээр`;
+            else if (x === 0) loc = `yOz хавтгай дээр`;
+            else loc = `xOz хавтгай дээр`;
+          }
+          statusTitle.textContent = `M(${x}, ${y}, ${z}) → Аль ч мөчид орохгүй (${loc})`;
+        }
+      }
+
+      if (statusDetail) {
+        statusDetail.textContent = `Хавтгайн проекцууд: xOy → (${x}, ${y}, 0) · yOz → (0, ${y}, ${z}) · xOz → (${x}, 0, ${z})`;
+      }
+    }
+
+    function renderOctantGrid() {
+      const grid = document.getElementById(`octant-selector-grid`);
+      if (!grid) return;
+      grid.innerHTML = OCTANTS.map(oct => {
+        const activeCls = oct.id === appState.selectedOctant ? `is-active` : ``;
+        return `
+          <button type="button" class="octant-btn ${activeCls}" onclick="selectOctant(${oct.id}, true)" aria-pressed="${oct.id === appState.selectedOctant}">
+            <span class="octant-btn-roman">${oct.roman}</span>
+            <span class="octant-btn-signs">${oct.triplet}</span>
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById(`octant-table-body`);
+      if (!tbody) return;
+      const filtering = hasActiveFilter();
+
+      tbody.innerHTML = OCTANTS.map(oct => {
+        const isSelected = oct.id === appState.selectedOctant;
+        const matched = matchesFilter(oct);
+        const rowCls = [
+          isSelected ? `is-selected` : ``,
+          filtering && !matched ? `is-dimmed` : ``
+        ].filter(Boolean).join(` `);
+
+        const signCells = oct.signs.map(s => {
+          const cls = s === `+` ? `sign-plus` : `sign-minus`;
+          return `<td><span class="sign-badge ${cls}">${s}</span></td>`;
+        }).join(``);
+
+        return `
+          <tr class="${rowCls}" onclick="selectOctant(${oct.id}, true)">
+            <td><strong>${oct.roman} мөч</strong></td>
+            ${signCells}
+            <td class="mono-cell">${oct.triplet}</td>
+            <td class="mono-cell">${oct.condition}</td>
+            <td>${oct.shortName}</td>
+            <td class="mono-cell">${oct.example}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    // =========================================================================
+    // 5. Self-Check Practice Quiz
+    // =========================================================================
+    function generateQuizPoint() {
+      const vals = [-4, -3, -2, -1, 1, 2, 3, 4];
+      const pick = () => vals[Math.floor(Math.random() * vals.length)];
+      const x = pick();
+      const y = pick();
+      const z = pick();
+      const oct = getOctantByCoords(x, y, z);
+      return { x: x, y: y, z: z, octantId: oct.id };
+    }
+
+    function nextQuizQuestion() {
+      appState.quiz.current = generateQuizPoint();
+      appState.quiz.answered = false;
+      renderQuiz();
+    }
+
+    function answerQuiz(chosenId) {
+      if (!appState.quiz.current || appState.quiz.answered) return;
+      appState.quiz.answered = true;
+      appState.quiz.total += 1;
+
+      const q = appState.quiz.current;
+      const isRight = chosenId === q.octantId;
+      if (isRight) {
+        appState.quiz.correct += 1;
+        appState.quiz.streak += 1;
+      } else {
+        appState.quiz.streak = 0;
+      }
+
+      // Show the point in the 3D model!
+      setPointCoords(q.x, q.y, q.z, true);
+      const correctOct = OCTANTS.find(o => o.id === q.octantId);
+      if (correctOct) {
+        camState.targetTheta = correctOct.camTheta;
+        camState.targetPhi = correctOct.camPhi;
+      }
+
+      renderQuiz(chosenId);
+      persistAppState();
+    }
+
+    function renderQuiz(chosenId) {
+      const q = appState.quiz.current;
+      if (!q) return;
+
+      const ptEl = document.getElementById(`quiz-point`);
+      const optsEl = document.getElementById(`quiz-options`);
+      const fbEl = document.getElementById(`quiz-feedback`);
+      const scoreEl = document.getElementById(`quiz-score`);
+      const streakEl = document.getElementById(`quiz-streak`);
+
+      if (ptEl) ptEl.textContent = `P(${q.x}, ${q.y}, ${q.z})`;
+      if (scoreEl) scoreEl.textContent = `${appState.quiz.correct} / ${appState.quiz.total}`;
+      if (streakEl) streakEl.textContent = `${appState.quiz.streak}`;
+
+      if (optsEl) {
+        optsEl.innerHTML = OCTANTS.map(oct => {
+          let cls = `quiz-opt-btn`;
+          if (appState.quiz.answered) {
+            if (oct.id === q.octantId) cls += ` is-correct`;
+            else if (oct.id === chosenId) cls += ` is-wrong`;
+          }
+          const disabled = appState.quiz.answered ? `disabled` : ``;
+          return `<button type="button" class="${cls}" ${disabled} onclick="answerQuiz(${oct.id})">${oct.roman}</button>`;
+        }).join(``);
+      }
+
+      if (fbEl) {
+        const correctOct = OCTANTS.find(o => o.id === q.octantId);
+        if (!appState.quiz.answered) {
+          fbEl.className = `quiz-feedback`;
+          fbEl.textContent = `Дээрх I–VIII товчлуураас зөв мөчийг сонгоно уу.`;
+        } else if (chosenId === q.octantId) {
+          fbEl.className = `quiz-feedback is-correct`;
+          fbEl.textContent = `Зөв! P(${q.x}, ${q.y}, ${q.z}) нь ${correctOct.triplet} тэмдэгтэй тул ${correctOct.roman} мөчид оршино. 3D загвар дээр харагдаж байна.`;
+        } else {
+          fbEl.className = `quiz-feedback is-wrong`;
+          fbEl.textContent = `Буруу байна. x=${q.x}, y=${q.y}, z=${q.z} нь ${correctOct.triplet} тэмдэгтэй тул зөв хариулт нь ${correctOct.roman} мөч юм.`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. State Persistence (notebookAppApi) & Initialization
+    // =========================================================================
+    async function persistAppState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          selectedOctant: appState.selectedOctant,
+          point: appState.point,
+          layers: appState.layers,
+          quizStats: {
+            correct: appState.quiz.correct,
+            total: appState.quiz.total,
+            streak: appState.quiz.streak
+          }
+        });
+      } catch (_) {}
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.selectedOctant === `number` && saved.selectedOctant >= 1 && saved.selectedOctant <= 8) {
+              appState.selectedOctant = saved.selectedOctant;
+            }
+            if (saved.point && typeof saved.point.x === `number`) {
+              appState.point = {
+                x: Math.max(-4, Math.min(4, saved.point.x)),
+                y: Math.max(-4, Math.min(4, saved.point.y)),
+                z: Math.max(-4, Math.min(4, saved.point.z))
+              };
+            }
+            if (saved.layers) {
+              appState.layers.planes = saved.layers.planes !== false;
+              appState.layers.allOctants = saved.layers.allOctants !== false;
+              appState.layers.projections = saved.layers.projections !== false;
+            }
+            if (saved.quizStats) {
+              appState.quiz.correct = saved.quizStats.correct || 0;
+              appState.quiz.total = saved.quizStats.total || 0;
+              appState.quiz.streak = saved.quizStats.streak || 0;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // Sync UI controls from restored state
+      [`x`, `y`, `z`].forEach(ax => {
+        const sld = document.getElementById(`slider-${ax}`);
+        const inp = document.getElementById(`input-${ax}`);
+        if (sld) sld.value = appState.point[ax];
+        if (inp) inp.value = appState.point[ax];
+      });
+
+      const planesBtn = document.getElementById(`toggle-planes`);
+      const octBtn = document.getElementById(`toggle-all-octants`);
+      const projBtn = document.getElementById(`toggle-proj`);
+      if (planesBtn) planesBtn.classList.toggle(`is-active`, appState.layers.planes);
+      if (octBtn) octBtn.classList.toggle(`is-active`, appState.layers.allOctants);
+      if (projBtn) projBtn.classList.toggle(`is-active`, appState.layers.projections);
+
+      renderInspector();
+      renderOctantGrid();
+      renderTable();
+      nextQuizQuestion();
+      init3DScene();
+
+      if (planesGroup) planesGroup.visible = appState.layers.planes;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

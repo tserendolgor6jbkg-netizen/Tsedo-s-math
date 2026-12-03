@@ -13,7 +13,7 @@ services:
       - platform-data:/data
     expose:
       - "8000"
-    networks:
+    networks: 
       - backend
 
   caddy:

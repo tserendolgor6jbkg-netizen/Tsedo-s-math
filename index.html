@@ -18,7 +18,7 @@
         <a class="brand-link" href="#home" aria-label="Tsedo's math нүүр хуудас">
           <span class="brand-mark" id="brandMarkFallback">∑</span>
           <img class="brand-mark hidden" id="brandLogoImage" alt="Tsedo's math лого">
-          <span class="brand-name"><strong>Tsedo's math</strong><small>Математик · XII</small></span>
+          <span class="brand-name"><strong>Tsedo's math</strong><small id="brandStudyLabel">Математик · XII</small></span>
         </a>
         <button class="brand-logo-change hidden" id="changeLogoButton" type="button" aria-label="Лого зураг солих" title="Лого зураг солих">✎</button>
         <input id="logoImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -28,17 +28,20 @@
         <a class="nav-link active" href="#home"><i class="nav-icon" data-lucide="house" aria-hidden="true"></i>Нүүр</a>
         <a class="nav-link" href="#curriculum"><i class="nav-icon" data-lucide="map" aria-hidden="true"></i>Агуулгын зураглал</a>
         <a class="nav-link" href="#exercises"><i class="nav-icon" data-lucide="pencil" aria-hidden="true"></i>Дасгал ажил</a>
+        <a class="nav-link" href="#simulations"><i class="nav-icon" data-lucide="gamepad-2" aria-hidden="true"></i>Симуляц</a>
         <a class="nav-link" href="#learning"><i class="nav-icon" data-lucide="monitor" aria-hidden="true"></i>Цахим хичээл</a>
-        <a class="nav-link" href="#eesh"><i class="nav-icon" data-lucide="search" aria-hidden="true"></i>ЭЕШ-сорил</a>
-        <a class="nav-link" href="#tests"><i class="nav-icon" data-lucide="clock-3" aria-hidden="true"></i>Шалгалт, сорил</a>
+        <a class="nav-link" href="#ai"><i class="nav-icon" data-lucide="bot" aria-hidden="true"></i>AI математикийн туслах</a>
+        <a class="nav-link" href="#chat"><i class="nav-icon" data-lucide="message-circle" aria-hidden="true"></i>Багштай чат<span class="nav-badge hidden" id="chatBadge">0</span></a>
+        <a class="nav-link" href="#eesh"><i class="nav-icon" data-lucide="search" aria-hidden="true"></i>ЭЕШ-ын сорил</a>
+        <a class="nav-link" href="#tests"><i class="nav-icon" data-lucide="clock-3" aria-hidden="true"></i>Нэгжийн шалгалт</a>
         <a class="nav-link" href="#classroom"><i class="nav-icon" data-lucide="users" aria-hidden="true"></i>Миний анги</a>
-        <a class="nav-link" href="#assessment"><i class="nav-icon" data-lucide="circle-check" aria-hidden="true"></i>Шалгуурын зураглал</a>
         <a class="nav-link" href="#progress"><i class="nav-icon" data-lucide="trending-up" aria-hidden="true"></i>Миний ахиц</a>
       </nav>
       <div class="sidebar-label">ЛАВЛАХ</div>
       <nav class="side-nav" aria-label="Математикийн лавлах">
         <a class="nav-link" href="#formulaReference"><i class="nav-icon" data-lucide="sigma" aria-hidden="true"></i>Томьёоны лавлах</a>
         <a class="nav-link" href="#glossaryReference"><i class="nav-icon" data-lucide="book-open-text" aria-hidden="true"></i>Тайлбар толь</a>
+        <a class="nav-link" href="#assessment"><i class="nav-icon" data-lucide="circle-check" aria-hidden="true"></i>Шалгуурын зураглал</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-note">
@@ -71,7 +74,7 @@
         <button class="cover-image-change hidden" id="changeCoverButton" type="button" aria-label="Нүүр зургийг солих" title="Нүүр зургийг солих">Зураг солих</button>
         <input id="coverImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
         <div class="welcome-copy">
-          <div class="eyebrow"><span class="eyebrow-dot"></span> 12-Р АНГИ · МАТЕМАТИК</div>
+          <div class="eyebrow" id="welcomeStudyLabel"><span class="eyebrow-dot"></span> 12-Р АНГИ · МАТЕМАТИК</div>
           <h1>Сайн байна уу, <span id="welcomeName">Б. ЦЭРЭНДОЛГОР</span>! <span class="wave">✦</span></h1>
           <p>Өнөөдөр математикийн мэдлэгээ нэг алхмаар ахиулаарай.</p>
           <a class="primary-button" href="#curriculum">Агуулгаа үзэх <span>→</span></a>
@@ -85,6 +88,18 @@
           </div>
           <span class="welcome-photo-badge"><span>✦</span> Өдөр бүр нэг алхам</span>
         </div>
+      </section>
+
+      <section class="content-section study-picker-section" id="studyPicker" aria-labelledby="studyPickerTitle">
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">СУРАЛЦАХ ХҮРЭЭ</div><h2 id="studyPickerTitle">Анги, хичээлээ сонгох</h2><p>6–12-р ангийн сурагч өөрийн анги болон үзэх хичээлээ сонгоно.</p></div>
+          <span class="source-pill" id="selectionStatus">12-р анги · Математик</span>
+        </div>
+        <div class="study-picker-controls">
+          <label>Анги<select id="gradeSelect" aria-label="Анги сонгох"></select></label>
+          <label>Хичээл<select id="subjectSelect" aria-label="Хичээл сонгох"></select></label>
+        </div>
+        <div class="study-picker-message" id="studyPickerMessage" role="status"></div>
       </section>
 
       <section class="stats-grid" aria-label="Сургалтын тойм">
@@ -132,6 +147,16 @@
         <div class="exercise-list" id="exerciseList"><p class="empty-state">Дасгал ажиллахын тулд нэвтэрнэ үү.</p></div>
       </section>
 
+      <section class="content-section learning-section" id="simulations">
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">СИМУЛЯЦ</div><h2>Тоглоомон симуляц</h2><p>Сонгосон ангийн симуляцуудыг хуудсан дотроо шууд тоглоорой.</p></div>
+          <span class="table-count" id="simulationScope">12-р анги</span>
+        </div>
+        <div id="simulationPlayer"></div>
+        <div class="simulation-grid" id="simulationList"><p class="empty-state">Симуляц харахын тулд нэвтэрнэ үү.</p></div>
+        <div id="simulationFormHost"></div>
+      </section>
+
       <section class="content-section learning-section" id="learning">
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">ИНТЕРАКТИВ СУРГАЛТ</div><h2>Цахим хичээл ба математик лаборатори</h2><p>Баталгаатай хичээлээ судалж, алхамтай жишээ, томьёо, график, сорилоор бататга.</p></div>
@@ -142,10 +167,25 @@
         <section class="reference-bank" id="glossaryReference" aria-labelledby="glossaryReferenceTitle"></section>
       </section>
 
+      <section class="content-section learning-section" id="ai">
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">ХИЙМЭЛ ОЮУН · СУРГАЛТ</div><h2>AI математикийн туслах</h2><p>Бодлогын санаа, алхам, тайлбар асуугаарай. AI алдаа гаргаж болох тул чухал хариуг багшаасаа лавлаарай.</p></div>
+        </div>
+        <div id="aiPanel"><p class="empty-state">AI туслахыг ашиглахын тулд нэвтэрнэ үү.</p></div>
+      </section>
+
+      <section class="content-section learning-section" id="chat">
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">СУРГАЛТЫН ХАРИЛЦАА</div><h2>Багштай чат</h2><p>Нэг ангид хамт байгаа сурагч, багш хоёр хоорондоо зурвас солилцоно.</p></div>
+        </div>
+        <div id="chatPanel"><p class="empty-state">Чатлахын тулд нэвтэрнэ үү.</p></div>
+      </section>
+
       <section class="content-section learning-section" id="eesh">
         <div class="section-heading">
-          <div><div class="eyebrow muted-eyebrow">ОНЫ ШАЛГАЛТЫН БЭЛТГЭЛ</div><h2>ЭЕШ-сорил</h2><p>Оноор болон хувилбараар сонгож хугацаатай сорил ажилла. Хариу, оноо бүртгэлд хадгалагдана.</p></div>
+          <div><div class="eyebrow muted-eyebrow">ОНЫ ШАЛГАЛТЫН БЭЛТГЭЛ</div><h2>ЭЕШ-ын сорил</h2><p>Оноор болон хувилбараар сонгож хугацаатай сорил ажилла. Хариу, оноо бүртгэлд хадгалагдана.</p></div>
         </div>
+        <div id="eeshPdfContent"><p class="empty-state">PDF сорил өгөхийн тулд нэвтэрнэ үү.</p></div>
         <div id="eeshQuizContent"><p class="empty-state">ЭЕШ сорилыг ачаалж байна.</p></div>
       </section>
 
@@ -155,6 +195,7 @@
           <div class="test-controls"><select id="assessmentSelect" aria-label="Шалгалт сонгох"><option value="">Шалгалт сонгоно уу</option></select><button class="filter-button" id="startAssessment" type="button">Шалгалт эхлүүлэх</button></div>
         </div>
         <div class="assessment-work" id="assessmentWork"><p class="empty-state">Шалгалт эхлүүлэхийн тулд нэвтэрнэ үү.</p></div>
+        <div class="assessment-history" id="myAssessmentGrades"></div>
       </section>
 
       <section class="content-section learning-section" id="classroom">
@@ -227,8 +268,8 @@
       <form id="changePasswordForm" class="form-stack">
         <h3>Нууц үг солих</h3>
         <label for="currentPassword">Одоогийн нууц үг</label><input id="currentPassword" type="password" autocomplete="current-password" required maxlength="128">
-        <label for="newProfilePassword">Шинэ нууц үг</label><input id="newProfilePassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
-        <label for="confirmProfilePassword">Шинэ нууц үгээ давтан оруулна уу</label><input id="confirmProfilePassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        <label for="newProfilePassword">Шинэ нууц үг</label><input id="newProfilePassword" type="password" autocomplete="new-password" required minlength="4" maxlength="128">
+        <label for="confirmProfilePassword">Шинэ нууц үгээ давтан оруулна уу</label><input id="confirmProfilePassword" type="password" autocomplete="new-password" required minlength="4" maxlength="128">
         <button class="primary-button dialog-save" type="submit">Нууц үг солих</button>
       </form>
     </div>
@@ -239,13 +280,14 @@
       <div class="eyebrow muted-eyebrow">TSEDO'S MATH · БҮРТГЭЛ</div><h2 id="authTitle">Нэвтрэх</h2>
       <p id="authDescription">Имэйл болон нууц үгээ оруулна уу.</p>
       <form id="authForm" class="form-stack">
-        <label for="authEmail">Имэйл эсвэл утасны дугаар</label><input id="authEmail" type="text" inputmode="email" autocomplete="username" required maxlength="254" placeholder="name@example.com эсвэл 99112233">
+        <label for="authEmail">Имэйл эсвэл утасны дугаар</label><input id="authEmail" type="text" inputmode="email" autocomplete="username" required maxlength="254" placeholder="99112233 эсвэл name@example.com">
         <div id="registerFields" class="form-stack hidden">
           <label for="authName">Нэр</label><input id="authName" maxlength="80" autocomplete="name">
           <label for="authRole">Хэрэглэгчийн төрөл</label><select id="authRole"><option value="student">Сурагч</option><option value="teacher">Багш</option></select>
+          <label for="authGrade">Суралцах анги</label><select id="authGrade"><option value="10">10-р анги</option><option value="11">11-р анги</option><option value="12" selected>12-р анги</option></select>
           <div id="teacherCodeField" class="hidden"><label for="teacherCode">Багшийн урилгын код</label><input id="teacherCode" autocomplete="off"></div>
         </div>
-        <label for="authPassword">Нууц үг</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="12" maxlength="128">
+        <label for="authPassword">Нууц үг</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="4" maxlength="128"><small id="authPasswordHint" class="hidden">Утасны дугаараар бүртгүүлэх сурагч 4 оронтой тоо нууц үг ашиглана. Имэйлээр бүртгүүлэх бол 12-с дээш тэмдэгт.</small>
         <button class="primary-button dialog-save" id="authSubmit" type="submit">Нэвтрэх <span>→</span></button>
       </form>
       <div class="auth-links"><button id="toggleRegister" type="button">Шинээр бүртгүүлэх</button><button id="showReset" type="button">Нууц үг сэргээх</button></div>

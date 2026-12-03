@@ -1,0 +1,1026 @@
+{
+ "questions": [
+  {
+   "id": "x12-absolute-01",
+   "chapter_id": "absolute",
+   "topic": "Тооны модул",
+   "level": "basic",
+   "prompt": "|−13|+|5|-ын утгыг ол.",
+   "answer": "18",
+   "explanation": "|−13|=13, |5|=5 тул 13+5=18.",
+   "hint": "Модуль нь тооны абсолют утга.",
+   "points": 1,
+   "criteria": [
+    "1.1"
+   ]
+  },
+  {
+   "id": "x12-absolute-02",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэгшитгэл",
+   "level": "basic",
+   "prompt": "|x|=9 тэгшитгэлийн бүх шийдийг ол. Хоёр шийд байвал таслалаар тусгаарлан бич.",
+   "answer": "-9,9||9,-9",
+   "explanation": "|x|=9 ⇒ x=9 эсвэл x=−9.",
+   "hint": "Хоёр шийд гарна.",
+   "points": 1,
+   "criteria": [
+    "1.1"
+   ]
+  },
+  {
+   "id": "x12-absolute-03",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэнцэтгэл биш",
+   "level": "basic",
+   "prompt": "|x|<4 тэнцэтгэл бишийг бод. Шийдийг x-ийн завсраар бич.",
+   "answer": "-4<x<4",
+   "explanation": "|x|<a ⇒ −a<x<a.",
+   "hint": "−4-өөс 4 хүртэл.",
+   "points": 1,
+   "criteria": [
+    "1.1"
+   ]
+  },
+  {
+   "id": "x12-absolute-04",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэгшитгэл",
+   "level": "basic",
+   "prompt": "|x+3|=2 тэгшитгэлийг бод. Шийдүүдийг таслалаар бич.",
+   "answer": "-5,-1||-1,-5",
+   "explanation": "x+3=2 ⇒ x=−1; x+3=−2 ⇒ x=−5.",
+   "hint": "Хоёр тохиолдолд задал.",
+   "points": 1,
+   "criteria": [
+    "1.1"
+   ]
+  },
+  {
+   "id": "x12-absolute-05",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэнцэтгэл биш",
+   "level": "standard",
+   "prompt": "|x−5|≤3 тэнцэтгэл бишийг бод.",
+   "answer": "2≤x≤8",
+   "explanation": "−3≤x−5≤3 ⇒ 2≤x≤8.",
+   "hint": "Давхар тэнцэтгэл биш болго.",
+   "points": 2,
+   "criteria": [
+    "1.1",
+    "1.2"
+   ]
+  },
+  {
+   "id": "x12-absolute-06",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэгшитгэл",
+   "level": "standard",
+   "prompt": "|2x−1|=7 тэгшитгэлийг бод. Шийдүүдийг таслалаар бич.",
+   "answer": "-3,4||4,-3",
+   "explanation": "2x−1=7 ⇒ x=4; 2x−1=−7 ⇒ x=−3.",
+   "hint": "Хоёр тохиолдол.",
+   "points": 2,
+   "criteria": [
+    "1.1",
+    "1.2"
+   ]
+  },
+  {
+   "id": "x12-absolute-07",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэгшитгэл",
+   "level": "standard",
+   "prompt": "|x−1|=|x−7| тэгшитгэлийг бод.",
+   "answer": "4",
+   "explanation": "Тоон шулуун дээр 1 ба 7-оос тэнцүү зайтай цэг нь дунд нь: (1+7)/2=4.",
+   "hint": "Хоёр тооны дундаж.",
+   "points": 2,
+   "criteria": [
+    "1.1",
+    "1.2"
+   ]
+  },
+  {
+   "id": "x12-absolute-08",
+   "chapter_id": "absolute",
+   "topic": "Тооны модул",
+   "level": "standard",
+   "prompt": "Тоон шулуун дээр 3 цэгээс x хүртэлх зай 6 байх x-ийн утгуудыг ол. Таслалаар бич.",
+   "answer": "-3,9||9,-3",
+   "explanation": "|x−3|=6 ⇒ x=9 эсвэл x=−3.",
+   "hint": "Зай нь модуль.",
+   "points": 2,
+   "criteria": [
+    "1.1",
+    "1.2"
+   ]
+  },
+  {
+   "id": "x12-absolute-09",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэнцэтгэл биш",
+   "level": "advanced",
+   "prompt": "|2x−3|<5 тэнцэтгэл бишийн шийдийг ол.",
+   "answer": "-1<x<4",
+   "explanation": "−5<2x−3<5 ⇒ −2<2x<8 ⇒ −1<x<4.",
+   "hint": "Давхар тэнцэтгэл биш.",
+   "points": 3,
+   "criteria": [
+    "1.1",
+    "1.2"
+   ]
+  },
+  {
+   "id": "x12-absolute-10",
+   "chapter_id": "absolute",
+   "topic": "Модул агуулсан тэгшитгэл",
+   "level": "advanced",
+   "prompt": "|x−2|=2x+1 тэгшитгэлийг бод.",
+   "answer": "1/3",
+   "explanation": "x−2=2x+1 ⇒ x=−3 (баруун тал −5<0 тул таарахгүй); 2−x=2x+1 ⇒ x=1/3 (баруун тал 5/3>0 ✓).",
+   "hint": "Шийд бүрийг шалга.",
+   "points": 3,
+   "criteria": [
+    "1.1",
+    "1.2"
+   ]
+  },
+  {
+   "id": "x12-polynomials-01",
+   "chapter_id": "polynomials",
+   "topic": "Нэг ба олон гишүүнт",
+   "level": "basic",
+   "prompt": "5x²−2x+7+3x²+2x−4 илэрхийллийг хялбарчил.",
+   "answer": "8x^2+3",
+   "explanation": "5x²+3x²=8x², −2x+2x=0, 7−4=3.",
+   "hint": "Төстэй гишүүдийг нэгтгэ.",
+   "points": 1,
+   "criteria": [
+    "2.1"
+   ]
+  },
+  {
+   "id": "x12-polynomials-02",
+   "chapter_id": "polynomials",
+   "topic": "Безугийн теорем",
+   "level": "basic",
+   "prompt": "P(x)=x²+2x−3 бол P(2)-ийг ол.",
+   "answer": "5",
+   "explanation": "4+4−3=5.",
+   "hint": "x-ийн оронд 2 тавь.",
+   "points": 1,
+   "criteria": [
+    "2.1"
+   ]
+  },
+  {
+   "id": "x12-polynomials-03",
+   "chapter_id": "polynomials",
+   "topic": "Безугийн теорем",
+   "level": "basic",
+   "prompt": "x²−16 олон гишүүнтийг үржигдэхүүн болгон задал.",
+   "answer": "(x-4)(x+4)",
+   "explanation": "a²−b²=(a−b)(a+b).",
+   "hint": "Квадратуудын ялгавар.",
+   "points": 1,
+   "criteria": [
+    "2.1"
+   ]
+  },
+  {
+   "id": "x12-polynomials-04",
+   "chapter_id": "polynomials",
+   "topic": "Олон гишүүнтийг хуваах үйлдэл",
+   "level": "basic",
+   "prompt": "(x²+5x+6):(x+2) хуваалтын ногдвор олон гишүүнтийг ол.",
+   "answer": "x+3",
+   "explanation": "x²+5x+6=(x+2)(x+3).",
+   "hint": "Бутархайг үржигдэхүүнд задал.",
+   "points": 1,
+   "criteria": [
+    "2.1"
+   ]
+  },
+  {
+   "id": "x12-polynomials-05",
+   "chapter_id": "polynomials",
+   "topic": "Безугийн теорем",
+   "level": "standard",
+   "prompt": "P(x)=x³−2x²+3x−5 олон гишүүнтийг x−2-т хуваахад гарах үлдэгдлийг ол.",
+   "answer": "1",
+   "explanation": "Безугийн теорем: P(2)=8−8+6−5=1.",
+   "hint": "P(2)-ыг ол.",
+   "points": 2,
+   "criteria": [
+    "2.1",
+    "2.2"
+   ]
+  },
+  {
+   "id": "x12-polynomials-06",
+   "chapter_id": "polynomials",
+   "topic": "Безугийн теорем",
+   "level": "standard",
+   "prompt": "x³−6x²+11x−6=0 тэгшитгэлийн бүх бодит шийдийг ол. Өсөх дарааллаар таслалаар бич.",
+   "answer": "1,2,3",
+   "explanation": "x=1 шийд; (x−1)(x²−5x+6)=(x−1)(x−2)(x−3).",
+   "hint": "Бүхэл хуваагчдыг шалга.",
+   "points": 2,
+   "criteria": [
+    "2.1",
+    "2.2"
+   ]
+  },
+  {
+   "id": "x12-polynomials-07",
+   "chapter_id": "polynomials",
+   "topic": "Олон гишүүнтийг хуваах үйлдэл",
+   "level": "standard",
+   "prompt": "(x³+3x²−4x−12):(x+3) хуваалтын ногдворыг ол.",
+   "answer": "x^2-4",
+   "explanation": "x³+3x²−4x−12=x²(x+3)−4(x+3)=(x+3)(x²−4).",
+   "hint": "Бүлэглэж үржигдэхүүн гарга.",
+   "points": 2,
+   "criteria": [
+    "2.1",
+    "2.2"
+   ]
+  },
+  {
+   "id": "x12-polynomials-08",
+   "chapter_id": "polynomials",
+   "topic": "Рационал илэрхийллийг олон гишүүнт болон алгебрын хялбар бутархайн нийлбэр болгон задлах",
+   "level": "standard",
+   "prompt": "5/((x−1)(x+4))=A/(x−1)+B/(x+4) бол A-г ол.",
+   "answer": "1",
+   "explanation": "x=1 үед A=5/(1+4)=1.",
+   "hint": "x=1 орлуул.",
+   "points": 2,
+   "criteria": [
+    "2.1",
+    "2.2"
+   ]
+  },
+  {
+   "id": "x12-polynomials-09",
+   "chapter_id": "polynomials",
+   "topic": "Безугийн теорем",
+   "level": "advanced",
+   "prompt": "x³+kx²−4x+4 олон гишүүнт x−2-т хуваагддаг байхын тулд k-г ол.",
+   "answer": "-1",
+   "explanation": "P(2)=8+4k−8+4=0 ⇒ 4k=−4 ⇒ k=−1.",
+   "hint": "P(2)=0.",
+   "points": 3,
+   "criteria": [
+    "2.1",
+    "2.2"
+   ]
+  },
+  {
+   "id": "x12-polynomials-10",
+   "chapter_id": "polynomials",
+   "topic": "Безугийн теорем",
+   "level": "advanced",
+   "prompt": "x³+ax+b олон гишүүнт x−1 ба x−2-т хуваагддаг бол a+b-г ол.",
+   "answer": "-1",
+   "explanation": "P(1)=1+a+b=0, P(2)=8+2a+b=0 ⇒ a=−7, b=6 ⇒ a+b=−1.",
+   "hint": "Хоёр тэгшитгэл зохио.",
+   "points": 3,
+   "criteria": [
+    "2.1",
+    "2.2"
+   ]
+  },
+  {
+   "id": "x12-functions-01",
+   "chapter_id": "functions",
+   "topic": "Тооны логарифм",
+   "level": "basic",
+   "prompt": "log₅25-ын утгыг ол.",
+   "answer": "2",
+   "explanation": "5²=25.",
+   "hint": "Зэргийн илтгэгчийг ол.",
+   "points": 1,
+   "criteria": [
+    "3.1"
+   ]
+  },
+  {
+   "id": "x12-functions-02",
+   "chapter_id": "functions",
+   "topic": "Тооны логарифм",
+   "level": "basic",
+   "prompt": "log₁₀1000-ийн утгыг ол.",
+   "answer": "3",
+   "explanation": "10³=1000.",
+   "hint": "10 хэдийн зэрэгт 1000 вэ?",
+   "points": 1,
+   "criteria": [
+    "3.1"
+   ]
+  },
+  {
+   "id": "x12-functions-03",
+   "chapter_id": "functions",
+   "topic": "Логарифм функц",
+   "level": "basic",
+   "prompt": "y=log₂x функцийн график Ox тэнхлэгийг огтлох цэгийн абсциссыг ол.",
+   "answer": "1",
+   "explanation": "log₂x=0 ⇒ x=1.",
+   "hint": "y=0 тавь.",
+   "points": 1,
+   "criteria": [
+    "3.1"
+   ]
+  },
+  {
+   "id": "x12-functions-04",
+   "chapter_id": "functions",
+   "topic": "Хялбар илтгэгч тэгшитгэл, тэнцэтгэл биш",
+   "level": "basic",
+   "prompt": "2ˣ=64 тэгшитгэлийг бод.",
+   "answer": "6",
+   "explanation": "2⁶=64.",
+   "hint": "64=2⁶.",
+   "points": 1,
+   "criteria": [
+    "3.1"
+   ]
+  },
+  {
+   "id": "x12-functions-05",
+   "chapter_id": "functions",
+   "topic": "Логарифмын чанар",
+   "level": "standard",
+   "prompt": "log₂12−log₂3-ийн утгыг ол.",
+   "answer": "2",
+   "explanation": "log₂(12/3)=log₂4=2.",
+   "hint": "Ялгавар нь ногдворын логарифм.",
+   "points": 2,
+   "criteria": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  {
+   "id": "x12-functions-06",
+   "chapter_id": "functions",
+   "topic": "Хялбар илтгэгч тэгшитгэл, тэнцэтгэл биш",
+   "level": "standard",
+   "prompt": "3^(x−1)=27 тэгшитгэлийг бод.",
+   "answer": "4",
+   "explanation": "27=3³ ⇒ x−1=3 ⇒ x=4.",
+   "hint": "Суурийг тэгшит.",
+   "points": 2,
+   "criteria": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  {
+   "id": "x12-functions-07",
+   "chapter_id": "functions",
+   "topic": "Рационал функц",
+   "level": "standard",
+   "prompt": "y=3/(x+2)−1 функцийн босоо асимптотыг ол.",
+   "answer": "x=-2",
+   "explanation": "Хуваагч 0 болох x=−2.",
+   "hint": "x+2=0.",
+   "points": 2,
+   "criteria": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  {
+   "id": "x12-functions-08",
+   "chapter_id": "functions",
+   "topic": "Тооны логарифм",
+   "level": "standard",
+   "prompt": "log₄x=3 тэгшитгэлийг бод.",
+   "answer": "64",
+   "explanation": "x=4³=64.",
+   "hint": "Логарифмын тодорхойлолт.",
+   "points": 2,
+   "criteria": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  {
+   "id": "x12-functions-09",
+   "chapter_id": "functions",
+   "topic": "Логарифмын чанар",
+   "level": "advanced",
+   "prompt": "log₃(x+2)+log₃x=1 тэгшитгэлийг бод.",
+   "answer": "1",
+   "explanation": "x(x+2)=3 ⇒ x²+2x−3=0 ⇒ x=1 эсвэл x=−3. x>0 тул x=1.",
+   "hint": "Тодорхойлогдох мужийг шалга.",
+   "points": 3,
+   "criteria": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  {
+   "id": "x12-functions-10",
+   "chapter_id": "functions",
+   "topic": "Рационал функц",
+   "level": "advanced",
+   "prompt": "y=(2x+3)/(x−1) функцийн хэвтээ асимптотыг ол.",
+   "answer": "y=2",
+   "explanation": "x→∞ үед y→2/1=2.",
+   "hint": "Ахиу коэффициентүүдийн харьцаа.",
+   "points": 3,
+   "criteria": [
+    "3.1",
+    "3.2"
+   ]
+  },
+  {
+   "id": "x12-derivatives-01",
+   "chapter_id": "derivatives",
+   "topic": "y=ln x функцийн уламжлал",
+   "level": "basic",
+   "prompt": "y=ln x функцийн x=2 цэг дэх уламжлалын утгыг ол.",
+   "answer": "1/2",
+   "explanation": "y′=1/x ⇒ y′(2)=1/2.",
+   "hint": "(ln x)′=1/x.",
+   "points": 1,
+   "criteria": [
+    "9.1"
+   ]
+  },
+  {
+   "id": "x12-derivatives-02",
+   "chapter_id": "derivatives",
+   "topic": "y=eˣ функцийн уламжлал",
+   "level": "basic",
+   "prompt": "y=3eˣ функцийн уламжлалыг ол.",
+   "answer": "3e^x",
+   "explanation": "(3eˣ)′=3eˣ.",
+   "hint": "(eˣ)′=eˣ.",
+   "points": 1,
+   "criteria": [
+    "9.1"
+   ]
+  },
+  {
+   "id": "x12-derivatives-03",
+   "chapter_id": "derivatives",
+   "topic": "y=sin x ба y=cos x функцийн уламжлал",
+   "level": "basic",
+   "prompt": "y=sin x функцийн x=0 цэг дэх уламжлалын утгыг ол.",
+   "answer": "1",
+   "explanation": "y′=cos x ⇒ cos0=1.",
+   "hint": "(sin x)′=cos x.",
+   "points": 1,
+   "criteria": [
+    "9.1"
+   ]
+  },
+  {
+   "id": "x12-derivatives-04",
+   "chapter_id": "derivatives",
+   "topic": "y=sin x ба y=cos x функцийн уламжлал",
+   "level": "basic",
+   "prompt": "y=−2cos x функцийн уламжлалыг ол.",
+   "answer": "2sin x",
+   "explanation": "(−2cos x)′=−2·(−sin x)=2sin x.",
+   "hint": "(cos x)′=−sin x.",
+   "points": 1,
+   "criteria": [
+    "9.1"
+   ]
+  },
+  {
+   "id": "x12-derivatives-05",
+   "chapter_id": "derivatives",
+   "topic": "Үржвэр функцийн уламжлал",
+   "level": "standard",
+   "prompt": "y=x·eˣ функцийн x=0 цэг дэх уламжлалын утгыг ол.",
+   "answer": "1",
+   "explanation": "y′=eˣ+xeˣ ⇒ y′(0)=1+0=1.",
+   "hint": "(uv)′=u′v+uv′.",
+   "points": 2,
+   "criteria": [
+    "9.1",
+    "9.2"
+   ]
+  },
+  {
+   "id": "x12-derivatives-06",
+   "chapter_id": "derivatives",
+   "topic": "Ноогдвор функцийн уламжлал",
+   "level": "standard",
+   "prompt": "y=x/(x+1) функцийн x=0 цэг дэх уламжлалын утгыг ол.",
+   "answer": "1",
+   "explanation": "y′=1/(x+1)² ⇒ y′(0)=1.",
+   "hint": "(u/v)′=(u′v−uv′)/v².",
+   "points": 2,
+   "criteria": [
+    "9.1",
+    "9.2"
+   ]
+  },
+  {
+   "id": "x12-derivatives-07",
+   "chapter_id": "derivatives",
+   "topic": "Давхар функцийн уламжлал",
+   "level": "standard",
+   "prompt": "y=(3x−2)⁴ функцийн x=1 цэг дэх уламжлалын утгыг ол.",
+   "answer": "12",
+   "explanation": "y′=4(3x−2)³·3 ⇒ y′(1)=12·1=12.",
+   "hint": "Давхар функцийн дүрэм.",
+   "points": 2,
+   "criteria": [
+    "9.1",
+    "9.2"
+   ]
+  },
+  {
+   "id": "x12-derivatives-08",
+   "chapter_id": "derivatives",
+   "topic": "y=tg x функцийн уламжлал",
+   "level": "standard",
+   "prompt": "y=tg x функцийн x=π/4 цэг дэх уламжлалын утгыг ол.",
+   "answer": "2",
+   "explanation": "y′=1/cos²x ⇒ 1/(1/2)=2.",
+   "hint": "(tg x)′=1/cos²x.",
+   "points": 2,
+   "criteria": [
+    "9.1",
+    "9.2"
+   ]
+  },
+  {
+   "id": "x12-derivatives-09",
+   "chapter_id": "derivatives",
+   "topic": "Үржвэр функцийн уламжлал",
+   "level": "advanced",
+   "prompt": "y=x²sin x функцийн x=π цэг дэх уламжлалын утгыг ол.",
+   "answer": "-π^2||-pi^2||-π²",
+   "explanation": "y′=2x sin x+x²cos x ⇒ 2π·0+π²·(−1)=−π².",
+   "hint": "Үржвэрийн уламжлал.",
+   "points": 3,
+   "criteria": [
+    "9.1",
+    "9.2"
+   ]
+  },
+  {
+   "id": "x12-derivatives-10",
+   "chapter_id": "derivatives",
+   "topic": "Давхар функцийн уламжлал",
+   "level": "advanced",
+   "prompt": "y=e^(2x+1) функцийн x=0 цэг дэх уламжлалын утгыг ол.",
+   "answer": "2e",
+   "explanation": "y′=2e^(2x+1) ⇒ y′(0)=2e.",
+   "hint": "Давхар функц.",
+   "points": 3,
+   "criteria": [
+    "9.1",
+    "9.2"
+   ]
+  },
+  {
+   "id": "x12-integrals-01",
+   "chapter_id": "integrals",
+   "topic": "Илтгэгч, тригонометр, рационал функцийн интеграл",
+   "level": "basic",
+   "prompt": "∫3x² dx-ийг ол.",
+   "answer": "x^3+C",
+   "explanation": "∫3x²dx=x³+C.",
+   "hint": "xⁿ-ийн эх функц.",
+   "points": 1,
+   "criteria": [
+    "10.1"
+   ]
+  },
+  {
+   "id": "x12-integrals-02",
+   "chapter_id": "integrals",
+   "topic": "Илтгэгч, тригонометр, рационал функцийн интеграл",
+   "level": "basic",
+   "prompt": "∫₀³ 2x dx-ийн утгыг ол.",
+   "answer": "9",
+   "explanation": "[x²]₀³=9.",
+   "hint": "Эх функцийг олж хязгаарыг орлуул.",
+   "points": 1,
+   "criteria": [
+    "10.1"
+   ]
+  },
+  {
+   "id": "x12-integrals-03",
+   "chapter_id": "integrals",
+   "topic": "Илтгэгч, тригонометр, рационал функцийн интеграл",
+   "level": "basic",
+   "prompt": "∫(cos x+2) dx-ийг ол.",
+   "answer": "sin x+2x+C",
+   "explanation": "∫cos x dx=sin x, ∫2dx=2x.",
+   "hint": "Гишүүн тус бүрийг интегралч.",
+   "points": 1,
+   "criteria": [
+    "10.1"
+   ]
+  },
+  {
+   "id": "x12-integrals-04",
+   "chapter_id": "integrals",
+   "topic": "Илтгэгч, тригонометр, рационал функцийн интеграл",
+   "level": "basic",
+   "prompt": "∫₀¹ eˣ dx-ийн утгыг ол.",
+   "answer": "e-1",
+   "explanation": "[eˣ]₀¹=e−1.",
+   "hint": "eˣ-ийн эх функц eˣ.",
+   "points": 1,
+   "criteria": [
+    "10.1"
+   ]
+  },
+  {
+   "id": "x12-integrals-05",
+   "chapter_id": "integrals",
+   "topic": "f′(x)/f(x) хэлбэрийн интеграл",
+   "level": "standard",
+   "prompt": "∫3x²/(x³+2) dx-ийг ол.",
+   "answer": "ln(x^3+2)+C",
+   "explanation": "Хуваарийн уламжлал нь 3x² (тоологч): ln|x³+2|+C.",
+   "hint": "f′/f хэлбэр.",
+   "points": 2,
+   "criteria": [
+    "10.1",
+    "10.2"
+   ]
+  },
+  {
+   "id": "x12-integrals-06",
+   "chapter_id": "integrals",
+   "topic": "∫f′(x)/f(x)dx = ln|f(x)| + C томьёогоор тодорхой интеграл бодох",
+   "level": "standard",
+   "prompt": "∫₀¹ 2x/(x²+1) dx-ийн утгыг ол.",
+   "answer": "ln 2||ln2",
+   "explanation": "[ln(x²+1)]₀¹=ln2−ln1=ln2.",
+   "hint": "f′/f томьёо.",
+   "points": 2,
+   "criteria": [
+    "10.1",
+    "10.2"
+   ]
+  },
+  {
+   "id": "x12-integrals-07",
+   "chapter_id": "integrals",
+   "topic": "Орлуулах аргаар тодорхой болон тодорхой бус интегралыг хялбар интегралд шилжүүлэх",
+   "level": "standard",
+   "prompt": "∫(4x−3)² dx-ийг ол.",
+   "answer": "(4x-3)^3/12+C",
+   "explanation": "u=4x−3, du=4dx ⇒ u³/12+C.",
+   "hint": "Орлуулга u=4x−3.",
+   "points": 2,
+   "criteria": [
+    "10.1",
+    "10.2"
+   ]
+  },
+  {
+   "id": "x12-integrals-08",
+   "chapter_id": "integrals",
+   "topic": "Илтгэгч, тригонометр, рационал функцийн интеграл",
+   "level": "standard",
+   "prompt": "∫₁ᵉ (1/x) dx-ийн утгыг ол.",
+   "answer": "1",
+   "explanation": "[ln x]₁ᵉ=1−0=1.",
+   "hint": "1/x-ийн эх функц ln x.",
+   "points": 2,
+   "criteria": [
+    "10.1",
+    "10.2"
+   ]
+  },
+  {
+   "id": "x12-integrals-09",
+   "chapter_id": "integrals",
+   "topic": "Орлуулах аргаар тодорхой болон тодорхой бус интегралыг хялбар интегралд шилжүүлэх",
+   "level": "advanced",
+   "prompt": "∫x·e^(x²) dx-ийг ол.",
+   "answer": "e^(x^2)/2+C",
+   "explanation": "u=x², du=2xdx ⇒ ½eᵘ+C.",
+   "hint": "Орлуулга u=x².",
+   "points": 3,
+   "criteria": [
+    "10.1",
+    "10.2"
+   ]
+  },
+  {
+   "id": "x12-integrals-10",
+   "chapter_id": "integrals",
+   "topic": "Рационал функцийн интеграл",
+   "level": "advanced",
+   "prompt": "∫₂³ 1/(x(x−1)) dx-ийн утгыг ол.",
+   "answer": "ln(4/3)||2ln2-ln3",
+   "explanation": "1/(x(x−1))=1/(x−1)−1/x ⇒ [ln|(x−1)/x|]₂³=ln(2/3)−ln(1/2)=ln(4/3).",
+   "hint": "Энгийн бутархайд задал.",
+   "points": 3,
+   "criteria": [
+    "10.1",
+    "10.2"
+   ]
+  },
+  {
+   "id": "x12-probability-01",
+   "chapter_id": "probability",
+   "topic": "Дискрет санамсаргүй хувьсагч",
+   "level": "basic",
+   "prompt": "0.1, 0.4, p, 0.2 нь дискрет хувьсагчийн бүх утгын магадлал бол p-г ол.",
+   "answer": "0.3||3/10",
+   "explanation": "Нийлбэр 1: 0.1+0.4+0.2+p=1 ⇒ p=0.3.",
+   "hint": "Магадлалын нийлбэр 1.",
+   "points": 1,
+   "criteria": [
+    "12.1"
+   ]
+  },
+  {
+   "id": "x12-probability-02",
+   "chapter_id": "probability",
+   "topic": "Дискрет санамсаргүй хувьсагч",
+   "level": "basic",
+   "prompt": "X~B(10,0.3) бол E(X)-ийг ол.",
+   "answer": "3",
+   "explanation": "E(X)=np=10·0.3=3.",
+   "hint": "E(X)=np.",
+   "points": 1,
+   "criteria": [
+    "12.1"
+   ]
+  },
+  {
+   "id": "x12-probability-03",
+   "chapter_id": "probability",
+   "topic": "Математик дундаж",
+   "level": "basic",
+   "prompt": "X=1,2,3 утгуудын магадлал 0.5, 0.3, 0.2 бол E(X)-ийг ол.",
+   "answer": "1.7||17/10",
+   "explanation": "1·0.5+2·0.3+3·0.2=1.7.",
+   "hint": "E(X)=Σxp.",
+   "points": 1,
+   "criteria": [
+    "12.1"
+   ]
+  },
+  {
+   "id": "x12-probability-04",
+   "chapter_id": "probability",
+   "topic": "Дискрет санамсаргүй хувьсагч",
+   "level": "basic",
+   "prompt": "X нь шоо орхиход буусан нүдний тоо бол P(X>4)-ийг ол.",
+   "answer": "1/3",
+   "explanation": "X=5,6 ⇒ 2/6=1/3.",
+   "hint": "Тохиромжтой үр дүнг тоол.",
+   "points": 1,
+   "criteria": [
+    "12.1"
+   ]
+  },
+  {
+   "id": "x12-probability-05",
+   "chapter_id": "probability",
+   "topic": "Математик дундаж",
+   "level": "standard",
+   "prompt": "X=0,2,4 утгуудын магадлал 0.1, 0.6, 0.3 бол E(X)-ийг ол.",
+   "answer": "2.4||12/5",
+   "explanation": "0+2·0.6+4·0.3=1.2+1.2=2.4.",
+   "hint": "E(X)=Σxp.",
+   "points": 2,
+   "criteria": [
+    "12.1",
+    "12.2"
+   ]
+  },
+  {
+   "id": "x12-probability-06",
+   "chapter_id": "probability",
+   "topic": "Дисперс",
+   "level": "standard",
+   "prompt": "X=0,1 утгуудын магадлал 0.4, 0.6 бол D(X)-ийг ол.",
+   "answer": "0.24||6/25",
+   "explanation": "E(X)=0.6, E(X²)=0.6 ⇒ D=0.6−0.36=0.24.",
+   "hint": "D=E(X²)−E(X)².",
+   "points": 2,
+   "criteria": [
+    "12.1",
+    "12.2"
+   ]
+  },
+  {
+   "id": "x12-probability-07",
+   "chapter_id": "probability",
+   "topic": "Дискрет санамсаргүй хувьсагч",
+   "level": "standard",
+   "prompt": "X~B(3,0.5) үед P(X=2)-ыг ол.",
+   "answer": "0.375||3/8",
+   "explanation": "C(3,2)·0.5³=3/8=0.375.",
+   "hint": "Биномын томьёо.",
+   "points": 2,
+   "criteria": [
+    "12.1",
+    "12.2"
+   ]
+  },
+  {
+   "id": "x12-probability-08",
+   "chapter_id": "probability",
+   "topic": "Дисперс",
+   "level": "standard",
+   "prompt": "X~B(10,0.3) бол D(X)-ийг ол.",
+   "answer": "2.1||21/10",
+   "explanation": "D=np(1−p)=10·0.3·0.7=2.1.",
+   "hint": "D=np(1−p).",
+   "points": 2,
+   "criteria": [
+    "12.1",
+    "12.2"
+   ]
+  },
+  {
+   "id": "x12-probability-09",
+   "chapter_id": "probability",
+   "topic": "Дисперс",
+   "level": "advanced",
+   "prompt": "X~N(50,8²) үед X=66-ийн z оноог ол.",
+   "answer": "2",
+   "explanation": "z=(66−50)/8=2.",
+   "hint": "z=(x−μ)/σ.",
+   "points": 3,
+   "criteria": [
+    "12.1",
+    "12.2"
+   ]
+  },
+  {
+   "id": "x12-probability-10",
+   "chapter_id": "probability",
+   "topic": "Математик дундаж",
+   "level": "advanced",
+   "prompt": "X=1,2,3 утгуудын магадлал 0.2, 0.5, 0.3 бол E(2X+1)-ийг ол.",
+   "answer": "5.2||26/5",
+   "explanation": "E(X)=0.2+1.0+0.9=2.1 ⇒ E(2X+1)=2·2.1+1=5.2.",
+   "hint": "E(aX+b)=aE(X)+b.",
+   "points": 3,
+   "criteria": [
+    "12.1",
+    "12.2"
+   ]
+  },
+  {
+   "id": "x12-complex-01",
+   "chapter_id": "complex",
+   "topic": "Комплекс тоо, бодит ба хуурмаг хэсэг",
+   "level": "basic",
+   "prompt": "z=−2+5i үед Re(z)-ийг ол.",
+   "answer": "-2",
+   "explanation": "Бодит хэсэг −2.",
+   "hint": "z=a+bi-д a нь бодит хэсэг.",
+   "points": 1,
+   "criteria": [
+    "14.1"
+   ]
+  },
+  {
+   "id": "x12-complex-02",
+   "chapter_id": "complex",
+   "topic": "Комплекс тооны нэмэх үйлдэл",
+   "level": "basic",
+   "prompt": "(3+2i)+(1−4i)-ийг a+bi хэлбэрт бич.",
+   "answer": "4-2i",
+   "explanation": "(3+1)+(2−4)i=4−2i.",
+   "hint": "Бодит, хуурмаг хэсгийг тусад нь нэм.",
+   "points": 1,
+   "criteria": [
+    "14.1"
+   ]
+  },
+  {
+   "id": "x12-complex-03",
+   "chapter_id": "complex",
+   "topic": "Комплекс тооны үржүүлэх үйлдэл",
+   "level": "basic",
+   "prompt": "(2+i)(1−i)-ийг a+bi хэлбэрт бич.",
+   "answer": "3-i",
+   "explanation": "2−2i+i−i²=2−i+1=3−i.",
+   "hint": "i²=−1.",
+   "points": 1,
+   "criteria": [
+    "14.1"
+   ]
+  },
+  {
+   "id": "x12-complex-04",
+   "chapter_id": "complex",
+   "topic": "Хоёр комплекс тооны тэнцүүгийн тодорхойлолт",
+   "level": "basic",
+   "prompt": "x+3i=5+yi бол x,y-г ол.",
+   "answer": "x=5,y=3",
+   "explanation": "Бодит хэсгүүд, хуурмаг хэсгүүд тэнцүү: x=5, y=3.",
+   "hint": "Хэсэг хэсгээр нь тэнцүүл.",
+   "points": 1,
+   "criteria": [
+    "14.1"
+   ]
+  },
+  {
+   "id": "x12-complex-05",
+   "chapter_id": "complex",
+   "topic": "Комплекс тооны хуваах үйлдэл",
+   "level": "standard",
+   "prompt": "(2+i)/(1−i)-ийг a+bi хэлбэрт бич.",
+   "answer": "1/2+3i/2",
+   "explanation": "(2+i)(1+i)/2=(2+2i+i−1)/2=(1+3i)/2.",
+   "hint": "Хуваарийн хосмогоор үржүүл.",
+   "points": 2,
+   "criteria": [
+    "14.1",
+    "14.2"
+   ]
+  },
+  {
+   "id": "x12-complex-06",
+   "chapter_id": "complex",
+   "topic": "Комплекс тооны модул ба хосмог",
+   "level": "standard",
+   "prompt": "|3−4i|-ийг ол.",
+   "answer": "5",
+   "explanation": "√(9+16)=5.",
+   "hint": "|a+bi|=√(a²+b²).",
+   "points": 2,
+   "criteria": [
+    "14.1",
+    "14.2"
+   ]
+  },
+  {
+   "id": "x12-complex-07",
+   "chapter_id": "complex",
+   "topic": "Бодит коэффициенттэй квадрат тэгшитгэлийн комплекс язгуур",
+   "level": "standard",
+   "prompt": "x²−2x+5=0 тэгшитгэлийн комплекс язгууруудыг таслалаар бич.",
+   "answer": "1+2i,1-2i||1-2i,1+2i",
+   "explanation": "D=4−20=−16, √D=4i ⇒ x=(2±4i)/2=1±2i.",
+   "hint": "D<0 үед √D=i√|D|.",
+   "points": 2,
+   "criteria": [
+    "14.1",
+    "14.2"
+   ]
+  },
+  {
+   "id": "x12-complex-08",
+   "chapter_id": "complex",
+   "topic": "Комплекс тооны модул ба хосмог",
+   "level": "standard",
+   "prompt": "z=2+3i тооны хосмогийг ол.",
+   "answer": "2-3i",
+   "explanation": "Хуурмаг хэсгийн тэмдгийг солино.",
+   "hint": "z̄=a−bi.",
+   "points": 2,
+   "criteria": [
+    "14.1",
+    "14.2"
+   ]
+  },
+  {
+   "id": "x12-complex-09",
+   "chapter_id": "complex",
+   "topic": "Комплекс тооны геометр дүрслэл",
+   "level": "advanced",
+   "prompt": "z=−1+i тооны аргументыг (радианаар, 0≤φ<2π) ол.",
+   "answer": "3π/4||3pi/4",
+   "explanation": "Хоёрдугаар мөчид, tgφ=−1 ⇒ φ=3π/4.",
+   "hint": "Дүрслэх цэг II мөчид.",
+   "points": 3,
+   "criteria": [
+    "14.1",
+    "14.2"
+   ]
+  },
+  {
+   "id": "x12-complex-10",
+   "chapter_id": "complex",
+   "topic": "Бодит коэффициенттэй квадрат тэгшитгэлийн комплекс язгуур",
+   "level": "advanced",
+   "prompt": "x²+4x+13=0 тэгшитгэлийн язгууруудын модулийг ол.",
+   "answer": "√13||sqrt(13)",
+   "explanation": "x=−2±3i ⇒ |x|=√(4+9)=√13.",
+   "hint": "Язгуурыг ол, дараа нь модуль.",
+   "points": 3,
+   "criteria": [
+    "14.1",
+    "14.2"
+   ]
+  }
+ ]
+}

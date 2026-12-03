@@ -2,3 +2,10 @@ instance/
 __pycache__/
 *.py[cod]
 .env
+
+# Сурах бичгийн хуулбар, OCR (түгээхийг хориглосон, git-д орохгүй)
+data/curriculum/
+data/ocr/
+# Python орчин
+venv/
+.venv/

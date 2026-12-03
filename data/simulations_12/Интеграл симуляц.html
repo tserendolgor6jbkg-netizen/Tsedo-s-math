@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>∫ Интеграл симуляц — Математик 12</title>
+<style>:root{
+  --blue:#2D6BFF; --blue-d:#1B47C2; --pink:#FF3E9A; --pink-d:#C81F72; --yellow:#FFC21A; --yellow-d:#B98600;
+  --purple:#8B5CF6; --ink:#1B2140; --muted:#5B6488; --bg:#F3F6FF; --card:#FFFFFF; --line:#DCE3FA;
+  --ok:#14A870; --bad:#E5484D; --r:18px; --shadow:0 6px 24px rgba(36,58,140,.12);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 600px at 0% 0%,#E3ECFF 0,transparent 60%),radial-gradient(900px 500px at 100% 0%,#FFE3F1 0,transparent 55%),radial-gradient(900px 500px at 50% 100%,#FFF4CF 0,transparent 60%),var(--bg);color:var(--ink);}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+input,select{font:inherit}
+math{font-size:1.08em}
+.hidden{display:none!important}
+
+/* --- header --- */
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:.2px}
+.logo .int{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--pink));color:#fff;font-size:1.6rem;box-shadow:var(--shadow)}
+.logo small{display:block;font-weight:600;font-size:.72rem;color:var(--muted)}
+.hdr-sp{flex:1}
+.chip{background:#fff;border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-weight:700;color:var(--ink);box-shadow:0 2px 8px rgba(36,58,140,.06)}
+.hbtn{background:#fff;border:1px solid var(--line);padding:8px 12px;font-weight:700;color:var(--ink)}
+.hbtn:hover{border-color:var(--blue);color:var(--blue)}
+
+/* --- main layout --- */
+main{display:grid;grid-template-columns:minmax(340px,1fr) minmax(360px,1.12fr);gap:14px;padding:0 16px 10px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid #E8EDFF}
+#prob{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ptop{display:flex;gap:10px;align-items:flex-start}
+.story{font-weight:800;font-size:1.12rem}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#EEF3FF;color:var(--blue-d)}
+.tag.p{background:#FFE6F2;color:var(--pink-d)} .tag.y{background:#FFF3CC;color:#8A6400}
+.timer{margin-left:auto;position:relative;width:74px;height:74px;flex:none}
+.timer svg{transform:rotate(-90deg)}
+.timer .t{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:1.3rem}
+.timer.warn .t{color:var(--bad);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.15)}}
+.qtext{font-size:1.02rem;line-height:1.5}
+.qmath{font-size:1.5rem;text-align:center;padding:10px 6px;background:linear-gradient(90deg,#F3F7FF,#FFF5FA);border-radius:14px;overflow-x:auto}
+.qmath math{font-size:1.25em}
+.note{font-size:.85rem;color:var(--muted)}
+.teams-in{display:flex;flex-direction:column;gap:8px}
+.tin{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;border:2px solid transparent;background:#F7F9FF}
+.tin.focus{border-color:var(--tc);background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--tc) 18%,transparent)}
+.tin .nm{font-weight:800;color:var(--tc);min-width:86px;font-size:.92rem}
+.tin input{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:1.02rem;min-width:0}
+.tin .pair{display:flex;gap:6px;align-items:center}
+.tin .pair input{width:50%}
+.tin .st{font-size:1.3rem;min-width:28px;text-align:center}
+.tin .pv{grid-column:2/4;font-size:.86rem;color:var(--muted);min-height:1.1em;overflow-x:auto;white-space:nowrap}
+.tin .msg{grid-column:1/4;font-size:.84rem;font-weight:600}
+.tin.ok{background:#E9FBF3}.tin.ok .msg{color:var(--ok)}
+.tin.bad{background:#FFF0F0}.tin.bad .msg{color:var(--bad)}
+.keypad{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.keypad button{background:#EEF3FF;color:var(--blue-d);padding:9px 4px;font-weight:800;font-size:.98rem}
+.keypad button.s{background:#FFE6F2;color:var(--pink-d)}
+.keypad button.y{background:#FFF3CC;color:#7A5900}
+.keypad button:active{transform:scale(.95)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.big{padding:12px 18px;font-weight:800;font-size:1.05rem;color:#fff;background:linear-gradient(135deg,var(--blue),#5B8CFF);box-shadow:0 6px 16px rgba(45,107,255,.35)}
+.big.pink{background:linear-gradient(135deg,var(--pink),#FF77B8);box-shadow:0 6px 16px rgba(255,62,154,.35)}
+.big.yel{background:linear-gradient(135deg,#FFB800,var(--yellow));color:#3D2B00;box-shadow:0 6px 16px rgba(255,184,0,.35)}
+.big.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.big:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:.8rem;color:var(--muted)}
+
+/* --- solution --- */
+.sol{border-radius:14px;padding:12px 14px;background:linear-gradient(135deg,#F0FFF8,#F2F7FF);border:1px solid #CDEFDF}
+.sol h4{margin:0 0 6px}
+.sol ol{margin:4px 0 0 20px;padding:0}
+.sol li{margin:4px 0;line-height:1.6}
+.fact{margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#F5EEFF,#FFEFF7);border:1px dashed #C9A7FF;font-size:.92rem}
+
+/* --- stage --- */
+#stage{align-self:start;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:#F1F4FF;color:var(--muted);padding:8px 12px;font-weight:800;font-size:.9rem}
+.tab.on{background:var(--ink);color:#fff}
+.cv-wrap{position:relative;border-radius:14px;overflow:hidden;background:#FBFCFF;border:1px solid var(--line)}
+canvas#cv{display:block;width:100%;height:360px;touch-action:none}
+.cv-badge{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.92);border-radius:10px;padding:6px 10px;font-weight:800;font-size:.95rem;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.cv-legend{position:absolute;right:10px;top:10px;background:rgba(255,255,255,.92);border-radius:10px;padding:6px 10px;font-size:.82rem;line-height:1.5}
+.lab{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{font-weight:700;font-size:.9rem}
+.row input[type=text],.row input[type=number]{padding:8px 10px;border-radius:10px;border:1px solid var(--line);min-width:0}
+.row input[type=range]{flex:1;min-width:120px;accent-color:var(--pink)}
+.pill{background:#F1F4FF;padding:6px 10px;border-radius:999px;font-weight:700;font-size:.85rem;color:var(--ink)}
+.pill.on{background:var(--blue);color:#fff}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat div{background:#F6F8FF;border-radius:12px;padding:8px 10px;text-align:center}
+.stat b{display:block;font-size:1.15rem}
+.stat span{font-size:.78rem;color:var(--muted);font-weight:700}
+
+/* --- robot --- */
+.robot{display:flex;gap:10px;align-items:center}
+.robot svg{width:64px;height:64px;flex:none}
+.bubble{position:relative;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;font-weight:700;font-size:.92rem;max-width:100%}
+.bubble:before{content:"";position:absolute;left:-9px;top:16px;border:8px solid transparent;border-right-color:var(--ink);border-left:0}
+.robot .eye{transition:all .2s}
+.robot.think .eye.r{transform:translateY(-2px)}
+.robot.bounce svg{animation:bounce .6s}
+@keyframes bounce{30%{transform:translateY(-8px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+
+/* --- scoreboard --- */
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:0 16px 16px}
+.team{--tc:var(--blue);position:relative;padding:12px 14px;border-radius:var(--r);background:#fff;box-shadow:var(--shadow);border-top:6px solid var(--tc);overflow:hidden}
+.team .tn{font-weight:800;color:var(--tc)}
+.team .sc{font-size:2.1rem;font-weight:900;line-height:1.1}
+.team .ls{font-size:.82rem;color:var(--muted);font-weight:600;min-height:1.2em}
+.team .crown{position:absolute;right:10px;top:8px;font-size:1.4rem}
+.team.flash{animation:flash .9s}
+.team.shake{animation:shake .6s}
+@keyframes flash{30%{box-shadow:0 0 0 6px var(--tc)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* --- modals --- */
+.ov{position:fixed;inset:0;background:rgba(18,24,58,.55);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:14px}
+.modal{background:#fff;border-radius:22px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{margin:0 0 6px}
+.modal h3{margin:14px 0 6px}
+.close{float:right;background:#F1F4FF;width:36px;height:36px;font-size:1.1rem}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;gap:6px;flex-wrap:wrap}
+.opt button{background:#F1F4FF;padding:8px 12px;font-weight:800;color:var(--ink)}
+.opt button.on{background:var(--blue);color:#fff}
+.opt.chk button.on{background:var(--pink)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.names input{padding:9px 11px;border-radius:10px;border:2px solid var(--tc);font-weight:700}
+.ftable{width:100%;border-collapse:collapse}
+.ftable td{padding:7px 8px;border-bottom:1px solid #EEF1FB;vertical-align:middle}
+.ftable td:first-child{font-weight:700;color:var(--muted);font-size:.88rem;width:34%}
+.rules li{margin:6px 0;line-height:1.5}
+.dice-faces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.dice-faces div{background:#F6F8FF;border-radius:12px;padding:8px;font-weight:700;font-size:.9rem}
+
+/* --- dice --- */
+.dice-modal{text-align:center;max-width:520px}
+.scene{width:130px;height:130px;margin:26px auto 22px;perspective:600px}
+.cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.cube.spin{animation:spin .5s linear infinite}
+@keyframes spin{from{transform:rotateX(0) rotateY(0)}to{transform:rotateX(360deg) rotateY(720deg)}}
+.face{position:absolute;inset:0;background:linear-gradient(135deg,#fff,#EEF3FF);border:3px solid var(--ink);border-radius:20px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14px}
+.pip{width:20px;height:20px;border-radius:50%;background:var(--pink);place-self:center}
+.f1{transform:rotateY(0) translateZ(65px)}.f2{transform:rotateY(90deg) translateZ(65px)}.f3{transform:rotateX(90deg) translateZ(65px)}
+.f4{transform:rotateX(-90deg) translateZ(65px)}.f5{transform:rotateY(-90deg) translateZ(65px)}.f6{transform:rotateY(180deg) translateZ(65px)}
+.effect{font-size:1.4rem;font-weight:900;margin:8px 0}
+.realpad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}
+.realpad button{font-size:1.4rem;font-weight:900;padding:14px 0;background:#F1F4FF}
+.targets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.targets button{color:#fff;padding:10px 14px;font-weight:800}
+.boom{position:fixed;inset:0;pointer-events:none;z-index:80}
+body.quake{animation:shake .5s}
+
+/* --- end --- */
+.podium{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:14px;font-weight:800;color:#fff}
+
+@media (max-width:900px){
+  main{grid-template-columns:1fr}
+  canvas#cv{height:280px}
+  .keypad{grid-template-columns:repeat(6,1fr)}
+  .setup-grid,.names{grid-template-columns:1fr}
+  .logo small{display:none}
+}
+@media (max-width:480px){
+  header{padding:8px 10px} main{padding:0 8px 8px} #board{padding:0 8px 12px;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}
+  .team{padding:8px 10px}.team .sc{font-size:1.6rem}.team .tn{font-size:.85rem}
+  .qmath{font-size:1.2rem}
+  .tin{grid-template-columns:1fr auto}.tin .nm{grid-column:1/3}.tin .pv{grid-column:1/3}
+  .keypad button{padding:10px 2px;font-size:.9rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="int">∫</span><div>Интеграл симуляц<small>Математик 12 · х.125–160 · багийн тоглоом</small></div></div>
+  <span class="chip" id="round">Бодлого 0/0</span>
+  <div class="hdr-sp"></div>
+  <button class="hbtn" id="bSound" title="Дуу асаах/унтраах" aria-label="Дуу">🔊</button>
+  <button class="hbtn" id="bRules">📖 Дүрэм</button>
+  <button class="hbtn" id="bForm">📐 Томьёо</button>
+  <button class="hbtn" id="bNew">⚙️ Шинэ тоглоом</button>
+</header>
+<main>
+  <section class="card" id="prob"><div class="note">Тохиргоог хийгээд тоглоомоо эхлүүлнэ үү.</div></section>
+  <section class="card" id="stage">
+    <div id="robotSlot"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="cv-wrap"><canvas id="cv" aria-label="Функцийн график"></canvas><div class="cv-badge hidden" id="cvBadge"></div><div class="cv-legend hidden" id="cvLeg"></div></div>
+    <div id="labBox"></div>
+  </section>
+</main>
+<section id="board"></section>
+<script>/* ===== Интеграл тоглоом — цөм: задлагч, тооцоолол, шалгагч, шоо, тоглоомын явц =====
+   Энэ файл хөтөч болон Node дээр адилхан ажиллана. */
+(function (root) {
+  "use strict";
+  const M = {};
+
+  // ---------------------------------------------------------------- tokenizer
+  const FUNCS = {
+    sin: Math.sin, cos: Math.cos, tg: Math.tan, tan: Math.tan,
+    ctg: (x) => 1 / Math.tan(x), cot: (x) => 1 / Math.tan(x),
+    sec: (x) => 1 / Math.cos(x), cosec: (x) => 1 / Math.sin(x), csc: (x) => 1 / Math.sin(x),
+    ln: Math.log, log: Math.log, lg: Math.log10, exp: Math.exp,
+    sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs,
+    arcsin: Math.asin, arccos: Math.acos, arctg: Math.atan, arctan: Math.atan,
+    arcctg: (x) => Math.PI / 2 - Math.atan(x),
+  };
+  const FNAMES = Object.keys(FUNCS).sort((a, b) => b.length - a.length);
+  const CONSTS = { pi: Math.PI, e: Math.E };
+
+  function tokenize(src) {
+    let s = String(src)
+      .replace(/[−–—]/g, "-").replace(/[·×∙⋅]/g, "*").replace(/÷/g, "/")
+      .replace(/π/g, " pi ").replace(/√/g, " sqrt ").replace(/∛/g, " cbrt ")
+      .replace(/²/g, "^2").replace(/³/g, "^3").replace(/⁴/g, "^4")
+      .replace(/\s*\+\s*[cC]\s*$/, "") // "+ C" төгсгөлд
+      .replace(/[{\[]/g, "(").replace(/[}\]]/g, ")");
+    const out = [];
+    let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (/[0-9.]/.test(c) || (c === "," && /[0-9]/.test(s[i - 1] || "") && /[0-9]/.test(s[i + 1] || ""))) {
+        let j = i, num = "";
+        while (j < s.length && (/[0-9.]/.test(s[j]) || (s[j] === "," && /[0-9]/.test(s[j - 1] || "") && /[0-9]/.test(s[j + 1] || "")))) {
+          num += s[j] === "," ? "." : s[j]; j++;
+        }
+        if ((num.match(/\./g) || []).length > 1 || num === ".") throw new Error("Тооны бичлэг буруу: " + num);
+        out.push({ t: "num", v: parseFloat(num) }); i = j; continue;
+      }
+      if (/[a-zA-Z]/.test(c)) {
+        let j = i; while (j < s.length && /[a-zA-Z]/.test(s[j])) j++;
+        let w = s.slice(i, j); i = j;
+        // split letters into known names / single letters
+        let k = 0;
+        while (k < w.length) {
+          const rest = w.slice(k).toLowerCase();
+          const fn = FNAMES.find((n) => rest.startsWith(n));
+          if (fn) { out.push({ t: "fn", v: fn }); k += fn.length; continue; }
+          if (rest.startsWith("pi")) { out.push({ t: "const", v: "pi" }); k += 2; continue; }
+          const ch = w[k];
+          if (ch === "e") out.push({ t: "const", v: "e" });
+          else out.push({ t: "var", v: ch });
+          k++;
+        }
+        continue;
+      }
+      if ("+-*/^()|".includes(c)) { out.push({ t: c }); i++; continue; }
+      if (c === "∫") throw new Error("∫ тэмдэг хариунд орохгүй. Эх функц эсвэл тоог бичнэ үү.");
+      if (c === ";") throw new Error("Нэг утга бичнэ үү.");
+      throw new Error("Танигдахгүй тэмдэгт: " + c);
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- parser
+  function parse(src) {
+    const toks = tokenize(src);
+    if (!toks.length) throw new Error("Хариу хоосон байна.");
+    let p = 0, absDepth = 0;
+    const peek = () => toks[p];
+    const eat = (t) => { const k = toks[p]; if (!k || k.t !== t) throw new Error("Хаалт эсвэл тэмдэг дутуу байна."); p++; return k; };
+    const startsFactor = (k) => k && (k.t === "num" || k.t === "var" || k.t === "const" || k.t === "fn" || k.t === "(" || (k.t === "|" && absDepth === 0));
+
+    function expr() {
+      let n = term();
+      while (peek() && (peek().t === "+" || peek().t === "-")) {
+        const op = toks[p++].t; n = { k: "bin", op, a: n, b: term() };
+      }
+      return n;
+    }
+    function term() {
+      let n = unary();
+      for (;;) {
+        const k = peek();
+        if (k && (k.t === "*" || k.t === "/")) { p++; n = { k: "bin", op: k.t, a: n, b: unary() }; }
+        else if (startsFactor(k)) { n = { k: "bin", op: "*", a: n, b: power(), imp: true }; }
+        else break;
+      }
+      return n;
+    }
+    function unary() {
+      const k = peek();
+      if (k && k.t === "-") { p++; return { k: "neg", a: unary() }; }
+      if (k && k.t === "+") { p++; return unary(); }
+      return power();
+    }
+    function power() {
+      const base = primary();
+      if (peek() && peek().t === "^") {
+        p++;
+        let ex;
+        // e^2x  ->  e^(2x) ;  e^-3x -> e^(-3x)
+        if (base.k === "const" && base.v === "e") {
+          let neg = false;
+          if (peek() && peek().t === "-") { neg = true; p++; }
+          if (peek() && peek().t === "num" && toks[p + 1] && (toks[p + 1].t === "var") ) {
+            ex = chain();
+          } else ex = neg ? null : unaryExp();
+          if (neg) ex = { k: "neg", a: ex || unaryExp() };
+        } else ex = unaryExp();
+        return { k: "pow", a: base, b: ex };
+      }
+      return base;
+    }
+    function unaryExp() {
+      const k = peek();
+      if (k && k.t === "-") { p++; return { k: "neg", a: unaryExp() }; }
+      if (k && k.t === "+") { p++; return unaryExp(); }
+      return power();
+    }
+    // implicit chain without + or - (used for "sin 3x", "e^2x")
+    function chain() {
+      let n = power();
+      while (peek() && (peek().t === "var" || peek().t === "const")) {
+        n = { k: "bin", op: "*", a: n, b: power(), imp: true };
+      }
+      return n;
+    }
+    function primary() {
+      const k = peek();
+      if (!k) throw new Error("Илэрхийлэл дутуу байна.");
+      if (k.t === "num") { p++; return { k: "num", v: k.v }; }
+      if (k.t === "const") { p++; return { k: "const", v: k.v }; }
+      if (k.t === "var") { p++; return { k: "var", v: k.v }; }
+      if (k.t === "(") { p++; const n = expr(); eat(")"); return { k: "paren", a: n }; }
+      if (k.t === "|") { p++; absDepth++; const n = expr(); eat("|"); absDepth--; return { k: "call", f: "abs", a: n }; }
+      if (k.t === "fn") {
+        p++;
+        let fpow = null;
+        if (peek() && peek().t === "^") { p++; fpow = unaryExp(); }
+        let arg;
+        if (peek() && peek().t === "(") { p++; arg = expr(); eat(")"); }
+        else if (peek() && peek().t === "|") { arg = primary(); }
+        else {
+          // аргумент хаалтгүй: sin 3x, ln x
+          arg = chain();
+        }
+        let n = { k: "call", f: k.v, a: arg };
+        if (fpow) n = { k: "pow", a: n, b: fpow };
+        return n;
+      }
+      throw new Error("Илэрхийлэл буруу байна.");
+    }
+    const tree = expr();
+    if (p < toks.length) throw new Error("Илэрхийлэл буруу байна (" + (toks[p].t === "num" ? toks[p].v : toks[p].v || toks[p].t) + ").");
+    return tree;
+  }
+  M.parse = parse;
+
+  function evalNode(n, env) {
+    switch (n.k) {
+      case "num": return n.v;
+      case "const": return CONSTS[n.v];
+      case "var":
+        if (n.v === "C" || n.v === "c") return 0;
+        if (env && n.v in env) return env[n.v];
+        throw new Error("Хувьсагч «" + n.v + "» энд хэрэглэгдэхгүй.");
+      case "paren": return evalNode(n.a, env);
+      case "neg": return -evalNode(n.a, env);
+      case "pow": {
+        const a = evalNode(n.a, env), b = evalNode(n.b, env);
+        if (a < 0 && !Number.isInteger(b)) {
+          // сондгой хуваарьтай бутархай зэрэг: (-8)^(1/3) = -2
+          for (const q of [3, 5, 7, 9]) {
+            const pq = b * q;
+            if (Math.abs(pq - Math.round(pq)) < 1e-9) {
+              const r = Math.round(pq);
+              const v = Math.pow(-a, b);
+              return r % 2 === 0 ? v : -v;
+            }
+          }
+          return NaN;
+        }
+        return Math.pow(a, b);
+      }
+      case "call": return FUNCS[n.f](evalNode(n.a, env));
+      case "bin": {
+        const a = evalNode(n.a, env), b = evalNode(n.b, env);
+        if (n.op === "+") return a + b;
+        if (n.op === "-") return a - b;
+        if (n.op === "*") return a * b;
+        return a / b;
+      }
+    }
+    throw new Error("?");
+  }
+  M.evalNode = evalNode;
+  M.vars = function vars(n, acc = new Set()) {
+    if (!n) return acc;
+    if (n.k === "var" && n.v !== "C" && n.v !== "c") acc.add(n.v);
+    for (const key of ["a", "b"]) if (n[key]) vars(n[key], acc);
+    return acc;
+  };
+  M.compile = function (src, varName = "x", params = {}) {
+    const tree = parse(src);
+    return (x) => { const env = Object.assign({}, params); env[varName] = x; try { return evalNode(tree, env); } catch (e) { return NaN; } };
+  };
+  M.value = function (src, params = {}) { return evalNode(parse(src), params); };
+
+  // ---------------------------------------------------------------- MathML
+  const FN_LABEL = { tg: "tg", tan: "tg", ctg: "ctg", cot: "ctg", sec: "sec", cosec: "cosec", csc: "cosec", ln: "ln", log: "ln", lg: "lg", exp: "exp", arcsin: "arcsin", arccos: "arccos", arctg: "arctg", arctan: "arctg", arcctg: "arcctg", sin: "sin", cos: "cos" };
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  function numML(v) {
+    let s = String(+v.toFixed(10));
+    return `<mn>${s}</mn>`;
+  }
+  function prec(n) {
+    if (n.k === "bin") return n.op === "+" || n.op === "-" ? 1 : 2;
+    if (n.k === "neg") return 1.5;
+    if (n.k === "pow") return 4;
+    return 5;
+  }
+  function wrap(ml) { const st = /<mfrac|<munderover|<msqrt|<mroot/.test(ml) ? ' stretchy="true"' : ""; return `<mrow><mo${st}>(</mo>${ml}<mo${st}>)</mo></mrow>`; }
+  function simpleArg(n) { // sin x, sin 3x, ln x — хаалтгүй бичиж болох аргумент
+    if (n.k === "var" || n.k === "num" || n.k === "const") return true;
+    if (n.k === "bin" && n.op === "*" && n.imp && n.a.k === "num" && (n.b.k === "var")) return true;
+    return false;
+  }
+  function ml(n, ctx) {
+    switch (n.k) {
+      case "num": return numML(n.v);
+      case "const": return n.v === "pi" ? "<mi>π</mi>" : "<mi>e</mi>";
+      case "var": return `<mi>${esc(n.v)}</mi>`;
+      case "paren": {
+        // хуваалтын хүртвэр/хуваарь доторх хаалтыг хасна
+        if (ctx === "frac" || ctx === "sup" || ctx === "root") return ml(n.a, ctx);
+        return wrap(ml(n.a));
+      }
+      case "neg": {
+        const inner = prec(n.a) <= 1.5 ? wrap(ml(n.a)) : ml(n.a);
+        return `<mrow><mo>−</mo>${inner}</mrow>`;
+      }
+      case "pow": {
+        // sqrt-ийг зэргээр
+        let base = n.a;
+        if (base.k === "call" && !(base.f === "abs" || base.f === "sqrt" || base.f === "cbrt")) {
+          // sin^2 x
+          return `<mrow><msup><mi>${FN_LABEL[base.f] || base.f}</mi>${ml(n.b, "sup")}</msup><mo>&#x2061;</mo>${argML(base.a)}</mrow>`;
+        }
+        let bml = ml(base);
+        if (base.k === "bin" || base.k === "neg" || base.k === "pow" || (base.k === "num" && base.v < 0)) bml = wrap(ml(base.k === "paren" ? base.a : base));
+        if (base.k === "paren") bml = wrap(ml(base.a));
+        return `<msup>${bml}${ml(n.b, "sup")}</msup>`;
+      }
+      case "call": {
+        if (n.f === "sqrt") return `<msqrt>${ml(n.a, "root")}</msqrt>`;
+        if (n.f === "cbrt") return `<mroot>${ml(n.a, "root")}<mn>3</mn></mroot>`;
+        if (n.f === "abs") return `<mrow><mo>|</mo>${ml(n.a, "root")}<mo>|</mo></mrow>`;
+        if (n.f === "exp") return `<msup><mi>e</mi>${ml(n.a, "sup")}</msup>`;
+        return `<mrow><mi>${FN_LABEL[n.f] || n.f}</mi><mo>&#x2061;</mo>${argML(n.a)}</mrow>`;
+      }
+      case "bin": {
+        const P = prec(n);
+        if (n.op === "/") {
+          if (n.a.k === "neg") return `<mrow><mo>−</mo><mfrac>${ml(n.a.a, "frac")}${ml(n.b, "frac")}</mfrac></mrow>`;
+          return `<mfrac>${ml(n.a, "frac")}${ml(n.b, "frac")}</mfrac>`;
+        }
+        if (n.op === "*" && n.a.k === "neg") return `<mrow><mo>−</mo>${ml({ k: "bin", op: "*", a: n.a.a, b: n.b, imp: n.imp })}</mrow>`;
+        const L = n.a, R = n.b;
+        let lm = ml(L), rm = ml(R);
+        if (prec(L) < P) lm = wrap(ml(L.k === "paren" ? L.a : L));
+        if (n.op === "-" && (R.k === "bin" && (R.op === "+" || R.op === "-"))) rm = wrap(rm);
+        if (P === 2 && (prec(R) < 2 || R.k === "neg")) rm = wrap(ml(R.k === "paren" ? R.a : R));
+        if (n.op === "*") {
+          const needDot = (R.k === "num") || (L.k === "num" && R.k === "bin" && R.op === "*" && R.a.k === "num") ||
+            (R.k === "pow" && R.a.k === "num");
+          return `<mrow>${lm}${needDot ? "<mo>·</mo>" : ""}${rm}</mrow>`;
+        }
+        if (n.op === "+" && R.k === "neg") return `<mrow>${lm}<mo>−</mo>${prec(R.a) <= 1.5 ? wrap(ml(R.a)) : ml(R.a)}</mrow>`;
+        return `<mrow>${lm}<mo>${n.op === "-" ? "−" : "+"}</mo>${rm}</mrow>`;
+      }
+    }
+    return "";
+  }
+  function argML(a) {
+    if (simpleArg(a)) return ml(a);
+    if (a.k === "call" && a.f === "abs") return ml(a);
+    if (a.k === "paren") return wrap(ml(a.a));
+    if (a.k === "bin" && a.op === "/") return wrap(ml(a));
+    return wrap(ml(a));
+  }
+  M.toML = function (src) { try { return ml(parse(src)); } catch (e) { return `<mtext>${esc(src)}</mtext>`; } };
+  M.math = function (inner, display) { inner = String(inner).replace(/<mo>([()|])<\/mo>/g, '<mo stretchy="false">$1</mo>'); return `<math${display ? ' display="block"' : ""}>${inner}</math>`; };
+  M.integralML = function (f, v = "x", a = null, b = null) {
+    const fm = M.toML(f);
+    const head = a === null ? "<mo>∫</mo>" : `<munderover><mo>∫</mo>${M.toML(a)}${M.toML(b)}</munderover>`;
+    return `<mrow>${head}<mrow>${fm}</mrow><mspace width="0.15em"/><mi>d</mi><mi>${v}</mi></mrow>`;
+  };
+  // "Текст {{x^2}} текст" -> HTML
+  M.richText = function (s) {
+    return String(s).replace(/\{\{(.+?)\}\}/g, (_, e) => M.math(M.toML(e))).replace(/\[\[(.+?)\]\]/g, (_, e) => M.math(e));
+  };
+
+  // ---------------------------------------------------------------- numerics
+  M.simpson = function (f, a, b, n = 2000) {
+    if (n % 2) n++;
+    const h = (b - a) / n;
+    let s = f(a) + f(b);
+    for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(a + i * h);
+    return (s * h) / 3;
+  };
+  // Төгсгөлийн 1/√ хэлбэрийн онцгойрлыг арилгасан Симпсон (x = a + (b-a)(1-(1-s)^2))
+  M.simpsonSingular = function (f, a, b, end = "b", n = 4000) {
+    // төгсгөлийн цэгт хязгаарыг маш ойрын цэгээр авна
+    const safe = (g) => (s) => { let v = g(s); for (const d of [1e-7, 1e-6, 1e-5]) { if (isFinite(v)) break; v = g(s < 0.5 ? s + d : s - d); } return v; };
+    if (end === "b") return M.simpson(safe((s) => { const w = 1 - s; return f(a + (b - a) * (1 - w * w)) * 2 * (b - a) * w; }), 0, 1, n);
+    return M.simpson(safe((s) => f(a + (b - a) * s * s) * 2 * (b - a) * s), 0, 1, n);
+  };
+  M.derivative = function (F, x) {
+    const h = 1e-5 * Math.max(1, Math.abs(x));
+    return (F(x + h) - F(x - h)) / (2 * h);
+  };
+  M.riemann = function (f, a, b, n, kind = "left") {
+    const h = (b - a) / n; let s = 0;
+    for (let i = 0; i < n; i++) {
+      const x0 = a + i * h, x1 = x0 + h;
+      if (kind === "left") s += f(x0) * h;
+      else if (kind === "right") s += f(x1) * h;
+      else if (kind === "mid") s += f((x0 + x1) / 2) * h;
+      else s += ((f(x0) + f(x1)) / 2) * h;
+    }
+    return s;
+  };
+
+  // ---------------------------------------------------------------- problem helpers
+  M.samplePoints = function (pr) {
+    if (pr._pts) return pr._pts;
+    const f = M.compile(pr.f, pr.v || "x", pr.params || {});
+    const F = pr.F ? M.compile(pr.F, pr.v || "x", pr.params || {}) : () => 0;
+    const cand = [];
+    if (pr.dom) { const [lo, hi] = pr.dom; for (let i = 0; i < 24; i++) cand.push(lo + ((hi - lo) * (i + 0.5)) / 24 + 0.0013 * Math.sin(7 * i)); }
+    else for (let i = 0; i < 48; i++) cand.push(-4.7 + 0.2 * i + 0.0137 * Math.sin(3 * i));
+    const pts = [];
+    for (const x of cand) {
+      const fx = f(x);
+      if (!isFinite(fx) || Math.abs(fx) > 1e4) continue;
+      const h = 1e-5 * Math.max(1, Math.abs(x));
+      if (!isFinite(F(x - h)) || !isFinite(F(x + h))) continue;
+      // онцгой цэгээс хол байх
+      let ok = true;
+      for (const d of [0.02, -0.02]) if (!isFinite(f(x + d)) || Math.abs(f(x + d)) > 1e4) ok = false;
+      if (ok) pts.push(x);
+    }
+    pr._pts = pts;
+    return pts;
+  };
+
+  // нэг утгатай хариуны хүлцэл
+  function decimalsOf(str) {
+    const m = String(str).trim().match(/^[-−]?\d+[.,](\d+)$/);
+    return m ? m[1].length : -1;
+  }
+  M.tolFor = function (str, target, acc) {
+    let tol = 1e-6 * Math.max(1, Math.abs(target));
+    const d = decimalsOf(str);
+    if (d >= 2) tol = Math.max(tol, 0.5 * Math.pow(10, -d) + 1e-12);
+    if (acc) tol = Math.max(tol, acc);
+    return tol;
+  };
+
+  // ---------------------------------------------------------------- checkers
+  // буцаах: {ok, msg}
+  M.checkAnti = function (pr, ans) {
+    let G;
+    try {
+      const tree = parse(ans);
+      const allowed = new Set([pr.v || "x", ...Object.keys(pr.params || {})]);
+      for (const v of M.vars(tree)) if (!allowed.has(v)) return { ok: false, msg: `«${v}» хувьсагч хэрэггүй. ${pr.v || "x"}-ээр бичнэ үү.` };
+      G = (x) => { const env = Object.assign({}, pr.params || {}); env[pr.v || "x"] = x; try { return evalNode(tree, env); } catch (e) { return NaN; } };
+    } catch (e) { return { ok: false, msg: e.message }; }
+    const f = M.compile(pr.f, pr.v || "x", pr.params || {});
+    const pts = M.samplePoints(pr);
+    let valid = 0, bad = 0;
+    for (const x of pts) {
+      const d = M.derivative(G, x);
+      if (!isFinite(d)) continue;
+      valid++;
+      const fx = f(x);
+      if (Math.abs(d - fx) > 1e-4 * Math.max(1, Math.abs(fx))) bad++;
+    }
+    if (valid < Math.min(5, pts.length)) return { ok: false, msg: "Функц тодорхойлогдох мужид утгагүй байна." };
+    if (bad) return { ok: false, msg: "Уламжлал нь интегралын доорх функцтэй таарахгүй байна." };
+    const note = valid < pts.length ? " (Модулийн тэмдэг |…| бичвэл бүрэн зөв.)" : "";
+    return { ok: true, msg: "Уламжлал нь доорх функцтэй таарч байна." + note };
+  };
+  M.targetValue = function (pr) {
+    if (pr._val !== undefined) return pr._val;
+    pr._val = M.value(pr.x, pr.params || {});
+    return pr._val;
+  };
+  M.checkValue = function (pr, ans, target, acc) {
+    let v;
+    try {
+      const tree = parse(ans);
+      const vs = [...M.vars(tree)];
+      if (vs.length) return { ok: false, msg: "Хариу нь тоо байх ёстой (хувьсагчгүй)." };
+      v = evalNode(tree, {});
+    } catch (e) { return { ok: false, msg: e.message }; }
+    if (!isFinite(v)) return { ok: false, msg: "Тоон утга гарахгүй байна." };
+    const tol = M.tolFor(ans, target, acc);
+    return Math.abs(v - target) <= tol ? { ok: true, msg: "Утга таарч байна." } : { ok: false, msg: "Утга таарахгүй байна." };
+  };
+  M.splitList = function (ans) {
+    return String(ans).split(/;|\bба\b|\band\b/).map((s) => s.trim()).filter(Boolean);
+  };
+  M.checkList = function (pr, ans) {
+    const parts = M.splitList(ans);
+    const roots = pr.roots.map((r) => M.value(r));
+    if (parts.length !== roots.length) return { ok: false, msg: `${roots.length} утга байх ёстой (цэгтэй таслалаар «;» тусгаарла).` };
+    const used = new Set();
+    for (const p of parts) {
+      let v;
+      try { v = M.value(p); } catch (e) { return { ok: false, msg: e.message }; }
+      const k = roots.findIndex((r, i) => !used.has(i) && Math.abs(r - v) <= M.tolFor(p, r, pr.acc));
+      if (k < 0) return { ok: false, msg: "Утгуудын нэг нь таарахгүй байна." };
+      used.add(k);
+    }
+    return { ok: true, msg: "Бүх утга таарч байна." };
+  };
+  M.checkIVP = function (pr, ans) {
+    const r = M.checkAnti(pr, ans);
+    if (!r.ok) return r;
+    const G = M.compile(ans, pr.v || "x");
+    const y = G(M.value(pr.x0));
+    if (!isFinite(y) || Math.abs(y - M.value(pr.y0)) > 1e-5 * Math.max(1, Math.abs(M.value(pr.y0))))
+      return { ok: false, msg: "Эх функц зөв, гэхдээ өгсөн цэгийг дайрахгүй байна (C-г ол)." };
+    return { ok: true, msg: "Уламжлал ба анхны нөхцөл хоёулаа биелж байна." };
+  };
+  M.checkFields = function (pr, answers) {
+    for (const fd of pr.fields) {
+      const a = answers[fd.name];
+      if (a === undefined || String(a).trim() === "") return { ok: false, msg: `${fd.name}-г бичнэ үү.` };
+      const r = M.checkValue(pr, a, M.value(fd.value), pr.acc);
+      if (!r.ok) return { ok: false, msg: `${fd.name}: ${r.msg}` };
+    }
+    return { ok: true, msg: "Бүх утга таарч байна." };
+  };
+  M.check = function (pr, ans) {
+    if (pr.t === "anti") return M.checkAnti(pr, ans);
+    if (pr.t === "ivp") return M.checkIVP(pr, ans);
+    if (pr.t === "eq") return M.checkList(pr, ans);
+    if (pr.t === "par") return M.checkFields(pr, ans || {});
+    return M.checkValue(pr, ans, M.targetValue(pr), pr.acc);
+  };
+
+  // ---------------------------------------------------------------- dice
+  M.DICE = {
+    1: { label: "−17 оноо", icon: "📉" },
+    2: { label: "+17 оноо", icon: "📈" },
+    3: { label: "Өөр багтай оноо солих", icon: "🔄", needsTarget: true },
+    4: { label: "Оноо 0 — дэлбэрэлт!", icon: "💥" },
+    5: { label: "Оноо ×2", icon: "✖️2" },
+    6: { label: "Өөр багаас 17 оноо авах", icon: "🧲", needsTarget: true },
+  };
+  M.applyDice = function (scores, i, face, target) {
+    const s = scores.slice();
+    if (M.DICE[face].needsTarget && (target === undefined || target === null || target === i || target < 0 || target >= s.length)) throw new Error("Өөр баг сонгох шаардлагатай");
+    switch (face) {
+      case 1: s[i] -= 17; break;
+      case 2: s[i] += 17; break;
+      case 3: { const t = s[i]; s[i] = s[target]; s[target] = t; break; }
+      case 4: s[i] = 0; break;
+      case 5: s[i] *= 2; break;
+      case 6: s[target] -= 17; s[i] += 17; break;
+      default: throw new Error("Шооны утга 1–6 байна");
+    }
+    return s;
+  };
+  M.rollFace = function (rng = Math.random) { return 1 + Math.floor(rng() * 6); };
+
+  // ---------------------------------------------------------------- game engine
+  M.createGame = function (opts) {
+    const n = opts.teams.length;
+    if (n < 2 || n > 4) throw new Error("2–4 баг байна");
+    const rng = opts.rng || Math.random;
+    const pool = opts.problems.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const g = {
+      teams: opts.teams.slice(), scores: new Array(n).fill(0), base: opts.basePoints ?? 10,
+      rounds: Math.min(opts.rounds || 10, pool.length), queue: pool, round: 0, phase: "idle",
+      problem: null, results: null, rollQueue: [], log: [], rng,
+    };
+    g.next = function () {
+      if (g.round >= g.rounds) { g.phase = "over"; return null; }
+      g.problem = g.queue[g.round++];
+      g.phase = "question"; g.results = null; g.rollQueue = [];
+      return g.problem;
+    };
+    g.submit = function (answers) {
+      if (g.phase !== "question") throw new Error("Одоо хариу авах үе биш");
+      g.results = g.teams.map((_, i) => {
+        const a = answers[i];
+        const empty = a === undefined || a === null || (typeof a === "string" && a.trim() === "") || (typeof a === "object" && !Object.values(a).some((v) => String(v).trim()));
+        if (empty) return { ok: false, msg: "Хариу өгөөгүй." };
+        try { return M.check(g.problem, a); } catch (e) { return { ok: false, msg: e.message }; }
+      });
+      g.results.forEach((r, i) => { if (r.ok) g.scores[i] += g.base; });
+      g.rollQueue = g.results.map((r, i) => (r.ok ? i : -1)).filter((i) => i >= 0);
+      g.phase = g.rollQueue.length ? "rolling" : "reveal";
+      return g.results;
+    };
+    g.currentRoller = () => (g.phase === "rolling" ? g.rollQueue[0] : null);
+    g.roll = function (face, target) {
+      if (g.phase !== "rolling") throw new Error("Шоо хаях үе биш");
+      const i = g.rollQueue[0];
+      const before = g.scores.slice();
+      g.scores = M.applyDice(g.scores, i, face, target);
+      g.log.push({ round: g.round, team: i, face, target, before, after: g.scores.slice() });
+      g.rollQueue.shift();
+      if (!g.rollQueue.length) g.phase = "reveal";
+      return g.scores;
+    };
+    g.winners = function () {
+      const mx = Math.max(...g.scores);
+      return g.scores.map((s, i) => (s === mx ? i : -1)).filter((i) => i >= 0);
+    };
+    return g;
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = M;
+  else root.IntegralCore = M;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>/* ===== Бодлогын сан: Математик 12 (сурах бичиг), хуудас 125–160, «Интеграл» бүлэг =====
+   Бичиглэл: p — хуудас, e — дасгалын дугаар, s — дэд бодлого.
+   t: anti (эх функц), ivp (анхны нөхцөлтэй эх функц), def (тодорхой интеграл),
+      area (муруйн доорх талбай), between (муруй хоорондын талбай), vol (эргэлтийн биеийн эзлэхүүн),
+      eq (интегралтай тэгшитгэл), par (параметр олох).
+   F — эх функц (шалгалт/бодолтод), x — яг хариу. Бүх тоон хариуг код тооцоолж шалгана. */
+(function (root) {
+  "use strict";
+  const P = [];
+  const add = (o) => { o.id = `${o.p}-${o.e}${o.s ? "-" + o.s : ""}`; P.push(o); };
+  const A = (p, e, s, f, F, o = {}) => add(Object.assign({ p, e, s, t: "anti", f, F }, o));
+  const D = (p, e, s, f, a, b, F, x, o = {}) => add(Object.assign({ p, e, s, t: "def", f, a, b, F, x }, o));
+  const S = (p, e, s, f, a, b, F, x, o = {}) => add(Object.assign({ p, e, s, t: "area", f, a, b, F, x }, o));
+
+  // ---------------- §1 e^x-ийн интеграл (х.127–128)
+  A(127, "1", "а", "e^(4x)", "1/4 e^(4x)");
+  A(127, "1", "б", "e^(5x-2)", "1/5 e^(5x-2)");
+  A(127, "1", "в", "7e^(-3x)", "-7/3 e^(-3x)");
+  A(127, "1", "г", "e^(3+x/2)", "2e^(3+x/2)");
+  A(127, "1", "д", "e^(9-2x)", "-1/2 e^(9-2x)");
+  A(127, "1", "е", "1/3*e*e^(2x-7)", "1/6 e^(2x-6)");
+  A(127, "1", "ё", "e^(2x)+3/e^(4x)", "1/2 e^(2x) - 3/4 e^(-4x)");
+  A(127, "1", "ж", "4e^x-9/e^(2x)", "4e^x + 9/2 e^(-2x)");
+  A(127, "1", "з", "0.8e^(2x)+4/e^(4x)", "0.4e^(2x) - e^(-4x)");
+  D(128, "2", "а", "e^(2x)", "0", "2", "1/2 e^(2x)", "(e^4-1)/2");
+  D(128, "2", "б", "e^(5x-2)", "0", "1", "1/5 e^(5x-2)", "(e^3-e^(-2))/5");
+  D(128, "2", "в", "6e^(-x)", "-1", "ln2", "-6e^(-x)", "6e-3");
+  D(128, "2", "г", "3e^(x/2)", "0", "1", "6e^(x/2)", "6(sqrt(e)-1)");
+  D(128, "2", "д", "2e^(9-4x)", "1", "3", "-1/2 e^(9-4x)", "(e^5-e^(-3))/2");
+  D(128, "2", "е", "4e^(x-5)", "-1", "0", "4e^(x-5)", "4(e^(-5)-e^(-6))");
+  D(128, "2", "ё", "e^(2x)+1/e^(2x)", "0", "ln3", "1/2 e^(2x) - 1/2 e^(-2x)", "40/9");
+  D(128, "2", "ж", "(e^x-1/e^x)^2", "ln2", "ln3", "1/2 e^(2x) - 2x - 1/2 e^(-2x)", "185/72 - 2ln(3/2)");
+  D(128, "2", "з", "e^(2x)-3/e^(3x)", "0", "1", "1/2 e^(2x) + e^(-3x)", "e^2/2 + e^(-3) - 3/2");
+  S(128, "3", "", "e^x", "0", "ln3", "e^x", "2");
+
+  // ---------------- §2 1/x-ийн интеграл (х.130–131)
+  A(130, "4", "а", "1/(2x)", "1/2 ln|x|");
+  A(130, "4", "б", "2/x", "2ln|x|");
+  A(130, "4", "в", "3/(4x)", "3/4 ln|x|");
+  A(130, "4", "г", "2/(3x-2)", "2/3 ln|3x-2|");
+  A(130, "4", "д", "1/(2x+1)", "1/2 ln|2x+1|");
+  A(130, "4", "е", "3/(5-2x)", "-3/2 ln|5-2x|");
+  A(130, "4", "ё", "1/(3x-2) - 2/(5-4x)", "1/3 ln|3x-2| + 1/2 ln|5-4x|");
+  A(130, "4", "ж", "1/(5x^5) - 2/(1-x)", "-1/(20x^4) + 2ln|1-x|");
+  A(130, "4", "з", "4/(x-3)^3 + 3/(2x+1)", "-2/(x-3)^2 + 3/2 ln|2x+1|");
+  D(130, "5", "а", "1/(x+3)", "1", "2", "ln|x+3|", "ln(5/4)");
+  D(130, "5", "б", "1/(2x-1)", "1", "2", "1/2 ln|2x-1|", "1/2 ln3");
+  D(130, "5", "в", "1/(2-x)", "0", "1", "-ln|2-x|", "ln2");
+  D(130, "5", "г", "2/(x-3)", "4", "5", "2ln|x-3|", "2ln2");
+  D(130, "5", "д", "1/(2x-3)", "2", "5", "1/2 ln|2x-3|", "1/2 ln7");
+  D(130, "5", "е", "(x^3+x)/x^2", "1", "e", "x^2/2 + ln|x|", "(e^2+1)/2");
+  D(130, "5", "ё", "e/(e x-7)", "1", "2", "ln|e x-7|", "ln((7-2e)/(7-e))");
+  D(130, "5", "ж", "2+1/(x-1)", "-1", "0", "2x + ln|x-1|", "2 - ln2");
+  D(130, "5", "з", "(x^3-x)/(e x^2)", "1", "e", "(x^2/2 - ln|x|)/e", "(e^2-3)/(2e)");
+  A(130, "6", "а", "(x-1)^2+3e^(1-2x)", "(x-1)^3/3 - 3/2 e^(1-2x)");
+  A(130, "6", "б", "(e^(2x)+e^x-7)/e^x", "e^x + x + 7e^(-x)");
+  A(130, "6", "в", "2/x+3e^x", "2ln|x| + 3e^x");
+  A(131, "6", "г", "(4x^3-7x+5)/(4x^2)", "x^2/2 - 7/4 ln|x| - 5/(4x)");
+  A(131, "6", "д", "(1-2x)/(2x+1)", "ln|2x+1| - x");
+  A(131, "6", "е", "5sqrt(e^(4x-1)) - 2/(3x-5)", "5/2 sqrt(e^(4x-1)) - 2/3 ln|3x-5|");
+  A(131, "6", "ё", "e^(2x)+1/(3x+1)", "1/2 e^(2x) + 1/3 ln|3x+1|");
+  A(131, "6", "ж", "sqrt(e^(3x)) - 2/(1-x)", "2/3 sqrt(e^(3x)) + 2ln|1-x|");
+  A(131, "6", "з", "e^(2x)(e^(2x)-2e^(-2x))", "1/4 e^(4x) - 2x");
+  S(131, "7", "а", "1/x", "3", "6", "ln|x|", "ln2");
+  S(131, "7", "б", "1/x", "4", "8", "ln|x|", "ln2");
+  S(131, "7", "в", "1/x", "1/2", "1", "ln|x|", "ln2");
+  S(131, "7", "г", "1/x", "a", "2a", "ln|x|", "ln2", { params: { a: 1.7 }, note: "a > 0 (хариу a-аас хамаарахгүй)" });
+  D(131, "8", "", "6/(2x-7)", "6", "16", "3ln|2x-7|", "ln125", { q: "Тэнцэтгэлийг батлахын тулд интегралын утгыг ол." });
+  S(131, "9", "а", "1/(x+2)", "-1", "0", "ln|x+2|", "ln2");
+  S(131, "9", "б", "1/(2x-1)", "2", "5", "1/2 ln|2x-1|", "1/2 ln3");
+  S(131, "9", "в", "1/(-x-1)", "-3", "-2", "-ln|x+1|", "ln2");
+  S(131, "9", "г", "2+1/(x-1)", "2", "6", "2x + ln|x-1|", "8 + ln5");
+  S(131, "10", "", "3/(2x-1)", "1", "4", "3/2 ln|2x-1|", "3/2 ln7", { acc: 0.001 });
+  add({ p: 131, e: "11", s: "", t: "ivp", f: "8/(4x-3)", F: "2ln|4x-3| + 2", x0: "1", y0: "2", q: "dy/dx = 8/(4x−3) ба муруй (1; 2) цэгийг дайрна. y-г ол." });
+
+  // ---------------- §3 тригонометр функцийн интеграл (х.134–135)
+  A(134, "12", "а", "sin(7x)", "-1/7 cos(7x)");
+  A(134, "12", "б", "3cos(2x)", "3/2 sin(2x)");
+  A(134, "12", "в", "3/(4cos^2(5x))", "3/20 tg(5x)");
+  A(134, "12", "г", "4sec^2(3x)", "4/3 tg(3x)");
+  A(134, "12", "д", "3sin(1-2x)", "3/2 cos(1-2x)");
+  A(134, "12", "е", "5cos(3x-pi/2)", "5/3 sin(3x-pi/2)");
+  A(134, "12", "ё", "cos(3x)+10sin(5x)", "1/3 sin(3x) - 2cos(5x)");
+  A(134, "12", "ж", "4sin(2x)-3cos(2x)", "-2cos(2x) - 3/2 sin(2x)");
+  A(134, "12", "з", "1/2 cosec^2(2x)", "-1/4 ctg(2x)");
+  D(134, "13", "а", "sin(3x)", "0", "pi/6", "-1/3 cos(3x)", "1/3");
+  D(134, "13", "б", "cos(2x-pi/2)", "pi/4", "pi/6", "1/2 sin(2x-pi/2)", "-1/4");
+  D(134, "13", "в", "sin(2x-pi/2)", "0", "pi/2", "-1/2 cos(2x-pi/2)", "0");
+  D(134, "13", "г", "sec^2(2x)", "0", "pi/8", "1/2 tg(2x)", "1/2");
+  D(134, "13", "е", "sin(pi/2-x)", "0", "pi/2", "cos(pi/2-x)", "1");
+  D(134, "13", "ё", "cosec^2(x/2)", "pi/2", "pi", "-2ctg(x/2)", "2");
+  D(134, "13", "ж", "4-3cos(2x)", "0", "pi", "4x - 3/2 sin(2x)", "4pi");
+  D(134, "13", "з", "2sec^2(3x/2)", "0", "pi/6", "4/3 tg(3x/2)", "4/3");
+  A(134, "14", "а", "sin(3x)+3cos(x)-sin(x/2)", "-1/3 cos(3x) + 3sin(x) + 2cos(x/2)");
+  A(134, "14", "б", "e^(2x)/3 - sec^2(2x)", "1/6 e^(2x) - 1/2 tg(2x)");
+  A(134, "14", "в", "2/x+3e^x-sin(pi/2-x)", "2ln|x| + 3e^x - sin(x)");
+  A(134, "14", "г", "sin(2x-pi/6)+e^(1-2x)", "-1/2 cos(2x-pi/6) - 1/2 e^(1-2x)");
+  A(134, "14", "д", "1/sin^2(x/3) + 5/(2x-1)", "-3ctg(x/3) + 5/2 ln|2x-1|");
+  A(134, "14", "е", "5cos(3x-pi/2) - 2/(3x-5)", "5/3 sin(3x-pi/2) - 2/3 ln|3x-5|");
+  add({ p: 134, e: "15", s: "а", t: "ivp", f: "sin(2x)+3x^2", F: "-1/2 cos(2x) + x^3 + 5/2", x0: "0", y0: "2" });
+  add({ p: 134, e: "15", s: "б", t: "ivp", f: "1+x+cos(2x)", F: "x + x^2/2 + 1/2 sin(2x) + 1", x0: "0", y0: "1" });
+  add({ p: 134, e: "16", s: "", t: "ivp", f: "3-cos(2-x)", F: "3x + sin(2-x)", x0: "2", y0: "6", q: "f(x) = 3 − cos(2 − x) функцийн M(2; 6) цэгийг дайрах эх функцийг ол." });
+  add({ p: 134, e: "17", s: "а", t: "eq", G: "ln|t|", g: "1/t", lo: "2", rhs: "2", roots: ["2e^2"], q: "Тэгшитгэлийг бод." });
+  add({ p: 134, e: "17", s: "б", t: "eq", G: "1/2 e^(2t)", g: "e^(2t)", lo: "0", rhs: "1", roots: ["ln3/2"], q: "Тэгшитгэлийг бод." });
+  add({ p: 134, e: "17", s: "в", t: "eq", G: "2/3 sin(3t)", g: "2cos(3t)", lo: "0", rhs: "0", roots: ["pi/3", "2pi/3", "pi"], dom: [0, Math.PI], q: "Тэгшитгэлийг ]0; π] завсарт бод." });
+  S(135, "18", "", "cos(2x)", "-pi/4", "pi/4", "1/2 sin(2x)", "1");
+  S(135, "19", "", "sin(x)", "0", "pi", "-cos(x)", "2");
+  S(135, "20", "", "cos(2x)", "pi/6", "pi/4", "1/2 sin(2x)", "1/2 - sqrt(3)/4", { acc: 0.001 });
+
+  // ---------------- §4 рационал функцийн интеграл (х.138–139)
+  A(138, "21", "а", "2/(x(x+2))", "ln|x| - ln|x+2|");
+  A(138, "21", "б", "2x/((x-1)(x+2))", "2/3 ln|x-1| + 4/3 ln|x+2|");
+  A(138, "21", "в", "(x-3)/((x-1)(x+2))", "-2/3 ln|x-1| + 5/3 ln|x+2|");
+  A(138, "21", "г", "(1-x)/((x-2)(x-3))", "ln|x-2| - 2ln|x-3|");
+  A(138, "21", "д", "(x+3)/((x-3)(x+2))", "6/5 ln|x-3| - 1/5 ln|x+2|");
+  A(138, "21", "е", "(x-1)/(x^2+2x)", "-1/2 ln|x| + 3/2 ln|x+2|");
+  A(139, "21", "ё", "3x/(x^2-4)", "3/2 ln|x^2-4|");
+  A(139, "21", "ж", "2/(x^2-1)", "ln|x-1| - ln|x+1|");
+  A(139, "21", "з", "5/((x^2-4)x)", "-5/4 ln|x| + 5/8 ln|x^2-4|");
+  A(139, "21", "и", "(2x+3)/(x-1)^2", "2ln|x-1| - 5/(x-1)");
+  A(139, "21", "к", "x/(x-3)^2", "ln|x-3| - 3/(x-3)");
+  A(139, "21", "л", "(-3x^2+x+19)/((x-4)(x+1)(x-2))", "-5/2 ln|x-4| + ln|x+1| - 3/2 ln|x-2|");
+  A(139, "22", "а", "x/(x^2-4x-5)", "5/6 ln|x-5| + 1/6 ln|x+1|");
+  A(139, "22", "б", "2/(x^2+x-6)", "2/5 ln|x-2| - 2/5 ln|x+3|");
+  A(139, "22", "в", "(2x-3)/(x^2-3x+2)", "ln|x^2-3x+2|");
+  A(139, "22", "г", "(x-1)/(x^2-5x+6)", "2ln|x-3| - ln|x-2|");
+  A(139, "22", "д", "(x+3)/(2x^2-3x+1)", "4ln|x-1| - 7/2 ln|2x-1|");
+  A(139, "22", "е", "(2x-3)/(x^3-x^2)", "ln|x| - 3/x - ln|x-1|");
+  A(139, "23", "а", "x/(x+5)", "x - 5ln|x+5|");
+  A(139, "23", "б", "x/(2x+3)", "x/2 - 3/4 ln|2x+3|");
+  A(139, "23", "в", "(2+x)/(2-x)", "-x - 4ln|2-x|");
+  A(139, "23", "г", "(3x-1)/(x-2)", "3x + 5ln|x-2|");
+  A(139, "23", "д", "(x+1)/(2x+1)", "x/2 + 1/4 ln|2x+1|");
+  A(139, "23", "е", "(1+x)^2/(x^2+1)", "x + ln(x^2+1)");
+  A(139, "23", "ё", "(2x^2-11)/(x^2+x-6)", "2x - 3/5 ln|x-2| - 7/5 ln|x+3|");
+  A(139, "23", "ж", "4x^3/(x^2-1)", "2x^2 + 2ln|x^2-1|");
+  A(139, "23", "з", "x^2/(x^2-4)", "x + ln|x-2| - ln|x+2|");
+  D(139, "24", "а", "x/((2x-1)(x+1))", "1", "2", "1/6 ln|2x-1| + 1/3 ln|x+1|", "1/2 ln3 - 1/3 ln2");
+  D(139, "24", "б", "2x/((x-3)(x+1))", "0", "1", "3/2 ln|x-3| + 1/2 ln|x+1|", "2ln2 - 3/2 ln3");
+  D(139, "24", "в", "x/(x^2-4)", "3", "4", "1/2 ln|x^2-4|", "1/2 ln(12/5)");
+  D(139, "24", "г", "(x+1)/(x(x+4))", "1", "2", "1/4 ln|x| + 3/4 ln|x+4|", "1/4 ln2 + 3/4 ln(6/5)");
+  D(139, "24", "д", "x/(x^2-4x-5)", "0", "1", "5/6 ln|x-5| + 1/6 ln|x+1|", "5/6 ln(4/5) + 1/6 ln2");
+  D(139, "24", "е", "5/(x^2+x-6)", "-1", "1", "ln|x-2| - ln|x+3|", "-ln6");
+  D(139, "24", "ё", "(2x^2-11)/(x^2+x-6)", "0", "1", "2x - 3/5 ln|x-2| - 7/5 ln|x+3|", "2 - 11/5 ln2 + 7/5 ln3");
+  D(139, "24", "ж", "4/(x^2-4)", "-1", "1", "ln|x-2| - ln|x+2|", "-2ln3");
+  D(139, "24", "з", "4x/(x^2-5x+6)", "0", "1", "12ln|x-3| - 8ln|x-2|", "20ln2 - 12ln3");
+  add({ p: 139, e: "25", s: "", t: "ivp", f: "5/(x^2-x-6)", F: "ln|x-3| - ln|x+2|", x0: "2", y0: "-ln4", q: "f′(x) = 5/(x² − x − 6), f(2) = −ln 4 бол f(x)-г ол." });
+
+  // ---------------- §5 f′/f хэлбэрийн интеграл (х.142–148)
+  A(142, "27", "а", "4/x", "4ln|x|");
+  A(142, "27", "б", "3/(3x-4)", "ln|3x-4|");
+  A(142, "27", "в", "3*2x/(x^2-5)", "3ln|x^2-5|");
+  A(142, "27", "г", "6x^2/(2x^3-1)", "ln|2x^3-1|");
+  A(142, "27", "д", "5(4x+1)/(2x^2+x+1)", "5ln(2x^2+x+1)");
+  A(142, "27", "е", "8x^2/(2x^3+1)", "4/3 ln|2x^3+1|");
+  A(142, "27", "ё", "(x-4)/(x^2-8x+17)", "1/2 ln(x^2-8x+17)");
+  A(142, "27", "ж", "(x-1/2)/(x^2-x+1)", "1/2 ln(x^2-x+1)");
+  A(142, "27", "з", "(3x+1)/(x^2+2/3 x)", "3/2 ln|x^2+2/3 x|");
+  A(142, "27", "и", "(8x+2)/(2x^2+x-5)", "2ln|2x^2+x-5|");
+  A(142, "27", "к", "(3y^2+2y)/(y^3+y^2)", "ln|y^3+y^2|", { v: "y" });
+  A(142, "27", "л", "3t^3/(4t^4)", "3/4 ln|t|", { v: "t" });
+  A(142, "28", "а", "(3x^2+17x+5)/(x^2+5x)", "3x + ln|x^2+5x|");
+  A(142, "28", "б", "(3x^2-4x-2)/(x^2-2x)", "3x + ln|x^2-2x|");
+  A(142, "28", "в", "(x^4+x^3+3x^2+2x)/(x^3+x^2)", "x^2/2 + ln|x^3+x^2|");
+  A(142, "28", "г", "(x^3+x)/(x^2-1)", "x^2/2 + ln|x^2-1|");
+  A(142, "28", "д", "(x+1)^2/(x^2+1)", "x + ln(x^2+1)");
+  A(142, "28", "е", "(x^2+2x-4)/(x^2-4)", "x + ln|x^2-4|");
+  A(142, "29", "I", "2x/(x^2+4)", "ln(x^2+4)");
+  A(142, "29", "II", "(x-1)/(x^2-2x)", "1/2 ln|x^2-2x|");
+  A(142, "29", "III", "x/x^2 + 1/(2x)", "3/2 ln|x|");
+  A(142, "29", "IV", "(x+4)/(x^2+8x)", "1/2 ln|x^2+8x|");
+  A(143, "31", "", "(cos(x)-sin(x))/(sin(x)+cos(x))", "ln|sin(x)+cos(x)|", { q: "Сурагчийн бодолтод алдаа байна. Зөв эх функцийг ол." });
+  A(143, "32", "", "5x/(2x^2-2)", "5/4 ln|x^2-1|");
+  A(143, "33", "а", "(e^x-e^(-x))/(e^x+e^(-x))", "ln(e^x+e^(-x))");
+  A(143, "33", "б", "tg(x)", "-ln|cos(x)|");
+  A(143, "33", "в", "ctg(x)", "ln|sin(x)|");
+  A(143, "33", "г", "tg(2x)", "-1/2 ln|cos(2x)|");
+  A(143, "34", "а", "cos(x)/(2+sin(x))", "ln(2+sin(x))");
+  A(143, "34", "б", "x^2/(x^3+5)", "1/3 ln|x^3+5|");
+  A(143, "34", "в", "3e^x/(6+e^x)", "3ln(6+e^x)");
+  A(143, "34", "г", "3e^(2x)/(7-e^(2x))", "-3/2 ln|7-e^(2x)|");
+  A(144, "36", "а", "cos(x)/(sin(x)+1)", "ln|sin(x)+1|");
+  A(144, "36", "б", "cos^2(x)/ctg(x)", "1/2 sin^2(x)");
+  A(144, "36", "в", "(e^x+2e^(-2x))/(e^x-e^(-2x))", "ln|e^x-e^(-2x)|");
+  A(144, "36", "г", "tg(3x)", "-1/3 ln|cos(3x)|");
+  D(147, "37", "а", "2x/(x^2+1)", "0", "1", "ln(x^2+1)", "ln2");
+  D(147, "37", "б", "3/(3x-1)", "1", "2", "ln|3x-1|", "ln(5/2)");
+  D(147, "37", "в", "(x+1)/(x^2+2x)", "1", "3", "1/2 ln|x^2+2x|", "1/2 ln5");
+  D(147, "37", "г", "6x^2/(2x^3-1)", "1", "2", "ln|2x^3-1|", "ln15");
+  D(148, "38", "а", "(4x+1)/(2x^2+x+1)", "-1", "1", "ln(2x^2+x+1)", "ln2", { acc: 0.01 });
+  D(148, "38", "б", "(x-4)/(x^2-8x+17)", "4", "5", "1/2 ln(x^2-8x+17)", "1/2 ln2", { acc: 0.01 });
+  D(148, "38", "в", "(x-1/2)/(x^2-x+1)", "0", "1/2", "1/2 ln(x^2-x+1)", "1/2 ln(3/4)", { acc: 0.01 });
+  D(148, "38", "г", "12x^2/(2x^3+1)", "1", "2", "2ln(2x^3+1)", "2ln(17/3)", { acc: 0.01 });
+  D(148, "39", "а", "cos(x)/(3+sin(x))", "0", "pi", "ln(3+sin(x))", "0");
+  D(148, "39", "б", "2e^(2x)/(7+e^(2x))", "0", "1", "ln(7+e^(2x))", "ln((7+e^2)/8)");
+  D(148, "39", "в", "2sin(x)cos(x)/cos^2(x)", "pi/4", "pi/3", "-2ln|cos(x)|", "ln2");
+  D(148, "39", "г", "4e^(2x)/(1+e^(2x))", "1", "2", "2ln(1+e^(2x))", "2ln((1+e^4)/(1+e^2))");
+  S(148, "40", "", "tg(x)", "pi/6", "pi/3", "-ln|cos(x)|", "1/2 ln3", { acc: 0.001 });
+  S(148, "41", "б", "2x/(x^2-4)", "3", "4", "ln|x^2-4|", "ln(12/5)");
+  S(148, "41", "в", "2x/(x^2-4)", "0", "1", "ln|x^2-4|", "ln(4/3)", { note: "муруй, x = 1 шулуун, Ox ба Oy тэнхлэгээр хүрээлэгдсэн" });
+  add({ p: 148, e: "42", s: "", t: "eq", G: "ln(t^2+4)", g: "2t/(t^2+4)", lo: "0", rhs: "3", roots: ["2sqrt(e^3-1)"], acc: 0.01, unk: "k", dom: [0, 50], q: "k > 0 бол k-г 0,01 нарийвчлалтай ол." });
+
+  // ---------------- §6 орлуулгын арга (х.152–157)
+  A(152, "43", "а", "sin(x)cos(x)/(1+sin^2(x))", "1/2 ln(1+sin^2(x))", { h: "u = sin x" });
+  A(152, "43", "б", "1/(1+sqrt(x))", "2sqrt(x) - 2ln(1+sqrt(x))", { h: "u = √x", dom: [0.05, 9] });
+  A(152, "43", "в", "(4x+7)^8", "(4x+7)^9/36", { h: "u = 4x + 7", dom: [-3, 1] });
+  A(152, "43", "г", "x/(1-x^2)", "-1/2 ln|1-x^2|", { h: "u = 1 − x²" });
+  A(152, "43", "д", "x sqrt(x-4)", "2/5 (x-4)^(5/2) + 8/3 (x-4)^(3/2)", { h: "u = √(x − 4)", dom: [4.05, 10] });
+  A(152, "43", "е", "x(1+2x)^8", "(1+2x)^10/40 - (1+2x)^9/36", { h: "u = 1 + 2x", dom: [-1.5, 1] });
+  A(152, "43", "ё", "(x+1)/(2x+1)^2", "1/4 ln|2x+1| - 1/(4(2x+1))", { h: "u = 2x + 1" });
+  A(152, "43", "ж", "x^3/(x+2)^2", "(x+2)^2/2 - 6(x+2) + 12ln|x+2| + 8/(x+2)", { h: "u = x + 2" });
+  A(152, "44", "а", "sqrt(6x-12)", "(6x-12)^(3/2)/9", { dom: [2.05, 8] });
+  A(152, "44", "б", "1/cbrt(4x+3)", "3/8 cbrt((4x+3)^2)");
+  A(152, "44", "в", "x/sqrt(1+x)", "2/3 (1+x)^(3/2) - 2sqrt(1+x)", { dom: [-0.95, 6] });
+  A(152, "44", "г", "(4x+2)/(x-2)^3", "-4/(x-2) - 5/(x-2)^2");
+  A(152, "45", "а", "x^3(1-5x^2)^10", "(1-5x^2)^12/600 - (1-5x^2)^11/550", { dom: [-0.9, 0.9] });
+  A(152, "45", "б", "1/(sqrt(x)+cbrt(x))", "2sqrt(x) - 3cbrt(x) + 6x^(1/6) - 6ln(1+x^(1/6))", { h: "u = ⁶√x", dom: [0.05, 9] });
+  A(152, "45", "в", "x/sqrt(1-2x)", "(1-2x)^(3/2)/6 - sqrt(1-2x)/2", { dom: [-4, 0.45] });
+  A(152, "45", "г", "sqrt(1+3tg(x))/cos^2(x)", "2/9 (1+3tg(x))^(3/2)", { h: "u = 1 + 3 tg x", dom: [-0.3, 1.5] });
+  A(152, "46", "а", "1/(x^2(1+1/x)^2)", "x/(x+1)", { h: "u = 1 + 1/x" });
+  A(152, "46", "б", "x/(1+x^2)", "1/2 ln(1+x^2)");
+  A(152, "46", "в", "x^2/sqrt(1-x^6)", "1/3 arcsin(x^3)", { dom: [-0.95, 0.95] });
+  A(152, "47", "а", "1/(x-sqrt(x))", "2ln|sqrt(x)-1|", { dom: [0.05, 9] });
+  A(152, "47", "б", "sqrt(cos(x))sin(x)", "-2/3 cos(x)^(3/2)", { dom: [-1.5, 1.5] });
+  A(152, "47", "в", "x^(1/2)/(x^(3/4)-1)", "4/3 x^(3/4) + 4/3 ln|x^(3/4)-1|", { h: "u = ⁴√x", dom: [0.05, 9] });
+  A(152, "47", "г", "sin^3(x)/(2+cos(x))", "cos^2(x)/2 - 2cos(x) + 3ln(2+cos(x))", { h: "u = cos x" });
+  A(152, "47", "д", "e^(sqrt(2x-1))/sqrt(2x-1)", "e^(sqrt(2x-1))", { dom: [0.55, 6] });
+  A(152, "47", "е", "x^3(1-2x^4)^3", "-(1-2x^4)^4/32", { dom: [-1.3, 1.3] });
+  A(152, "47", "ё", "sin(2-3x)", "1/3 cos(2-3x)");
+  A(152, "47", "ж", "1/((x+1)sqrt(x))", "2arctg(sqrt(x))", { dom: [0.05, 9] });
+  D(155, "48", "а", "1/sqrt(5x-1)", "1", "2", "2/5 sqrt(5x-1)", "2/5");
+  D(155, "48", "б", "(2x^3+1)^4 x^2", "0", "1", "(2x^3+1)^5/30", "121/15");
+  D(155, "48", "в", "1/(3x+1)^4", "1", "2", "-1/(9(3x+1)^3)", "1/9*(1/64-1/343)");
+  D(155, "48", "г", "sqrt(3x-1)", "1", "3", "2/9 (3x-1)^(3/2)", "28sqrt(2)/9");
+  D(155, "49", "а", "x/sqrt(x^2-1)", "2", "3", "sqrt(x^2-1)", "2sqrt(2) - sqrt(3)");
+  D(155, "49", "б", "sqrt(e^x-1)", "0", "ln2", "2sqrt(e^x-1) - 2arctg(sqrt(e^x-1))", "2 - pi/2");
+  D(156, "50", "а", "sqrt(cos(x))sin(x)", "0", "pi/2", "-2/3 cos(x)^(3/2)", "2/3");
+  D(156, "50", "б", "1/(x^2(1-1/x)^2)", "2", "3", "-1/(x-1)", "1/2");
+  D(156, "50", "в", "x(x^2-2)^15", "1", "sqrt(2)", "(x^2-2)^16/32", "-1/32");
+  D(156, "50", "г", "x^2 sqrt(x^3+5)", "-1", "3", "2/9 (x^3+5)^(3/2)", "(256sqrt(2)-16)/9");
+  D(156, "50", "д", "1/sin^2(pi/6+x/3)", "-2pi", "-pi", "-3ctg(pi/6+x/3)", "3sqrt(3)");
+  D(156, "50", "е", "x/sqrt(1-2x)", "0", "-4", "(1-2x)^(3/2)/6 - sqrt(1-2x)/2", "10/3");
+  D(156, "50", "ё", "2x(x^2-1)^3", "1", "2", "(x^2-1)^4/4", "81/4");
+  D(156, "50", "ж", "4x(x^2+1)^2", "1", "3", "2/3 (x^2+1)^3", "1984/3");
+  D(156, "50", "з", "3x^2 sqrt(x^3+1)", "-1", "1", "2/3 (x^3+1)^(3/2)", "4sqrt(2)/3", { sing: "a" });
+  D(156, "51", "а", "(1-2x)^3", "-1/2", "1/2", "-(1-2x)^4/8", "2");
+  D(156, "51", "б", "cbrt(2-x/3)", "3", "-18", "-9/4 cbrt((2-x/3)^4)", "-135/4");
+  D(156, "51", "в", "(x+1)/(2x-1)^3", "1", "2", "-1/(4(2x-1)) - 3/(8(2x-1)^2)", "1/2");
+  D(156, "51", "г", "x/sqrt(2-x/2)", "0", "2", "8/3 (2-x/2)^(3/2) - 16sqrt(2-x/2)", "(32sqrt(2)-40)/3");
+  D(156, "51", "д", "(5-x)/sqrt(1+x/4)", "0", "28", "72sqrt(1+x/4) - 32/3 (1+x/4)^(3/2)", "-(80sqrt(2)+184)/3");
+  D(156, "51", "е", "(x-2)(3x-1)^(1/5)", "1/3", "5/3", "5/99 (3x-1)^(11/5) - 25/54 (3x-1)^(6/5)", "5/99*4^(11/5) - 25/54*4^(6/5)", { acc: 0.01, sing: "a" });
+  D(156, "52", "а", "x(x^2+1)^(3/2)", "0", "1", "1/5 (x^2+1)^(5/2)", "(4sqrt(2)-1)/5");
+  D(156, "52", "б", "x/sqrt(x^4-1)", "1", "sqrt(2)", "1/2 ln(x^2+sqrt(x^4-1))", "1/2 ln(2+sqrt(3))", { sing: "a" });
+  D(156, "52", "в", "1/((x-4)sqrt(x))", "9", "16", "1/2 ln|(sqrt(x)-2)/(sqrt(x)+2)|", "1/2 ln(5/3)");
+  D(156, "53", "в", "1/(sqrt(x-3)sqrt(5-x))", "4", "5", "arcsin(x-4)", "pi/2", { sing: "b" });
+  D(156, "54", "", "(2x-1)(x^2-x)^3", "1", "3", "(x^2-x)^4/4", "324", { q: "Сурагчийн бодолтын алдааг олоод зөв утгыг ол." });
+  D(157, "55", "", "12x^2(x^3-1)^3", "1", "2", "(x^3-1)^4", "2401");
+  D(157, "56", "а", "ln(x)^2/x", "1", "e", "ln(x)^3/3", "1/3");
+  D(157, "56", "б", "sin(x)cos^3(x)", "0", "pi/3", "-cos^4(x)/4", "15/64");
+  D(157, "56", "в", "4x/sqrt(1-x^4)", "0", "1", "2arcsin(x^2)", "pi", { sing: "b" });
+  D(157, "56", "г", "sqrt(4-x^2)", "0", "1/2", "x/2 sqrt(4-x^2) + 2arcsin(x/2)", "sqrt(15)/8 + 2arcsin(1/4)");
+  D(157, "57", "", "x^2 2^(x^3)", "0", "1", "2^(x^3)/(3ln2)", "1/(3ln2)");
+
+  // ---------------- Бүлгийн нэмэлт даалгавар (х.157–160)
+  A(157, "Н1", "а", "5e^x - 2sqrt(e^(4x))", "5e^x - e^(2x)");
+  A(157, "Н1", "б", "4e^(8x-2)+5/(2x^3)", "1/2 e^(8x-2) - 5/(4x^2)");
+  A(157, "Н1", "в", "9e^(-3x)+7x^6", "-3e^(-3x) + x^7", { dom: [-2, 2] });
+  A(157, "Н1", "г", "e^(3+x/2)+2/(3x-1)", "2e^(3+x/2) + 2/3 ln|3x-1|");
+  A(157, "Н1", "д", "e^(9-2x) - 5/(2-10x)", "-1/2 e^(9-2x) + 1/2 ln|2-10x|");
+  A(157, "Н1", "е", "3/(1-2x)+4e*e^(2x-7)", "-3/2 ln|1-2x| + 2e^(2x-6)");
+  A(157, "Н1", "ё", "e^(2x)+2e/e^(4x) - 3/(2x)", "1/2 e^(2x) - 1/2 e^(1-4x) - 3/2 ln|x|");
+  A(157, "Н1", "ж", "(e^(3x)-e^x-2)/e^x + 2", "1/2 e^(2x) + x + 2e^(-x)");
+  A(157, "Н1", "з", "0.8sqrt(e^(2x-1)) - 6/(3x-5)", "0.8sqrt(e^(2x-1)) - 2ln|3x-5|");
+  A(157, "Н1", "и", "-sin(2x-1)+4cos(2x/3)", "1/2 cos(2x-1) + 6sin(2x/3)");
+  A(157, "Н1", "й", "e^(2x-3)/5 + sin(2x-pi/6)", "e^(2x-3)/10 - 1/2 cos(2x-pi/6)");
+  A(157, "Н1", "к", "2/(x-1)+3e^(6x)-sin(pi/2-x)", "2ln|x-1| + 1/2 e^(6x) - sin(x)", { dom: [-3, 2] });
+  A(157, "Н2", "а", "2/x - e^(-x)", "2ln|x| + e^(-x)");
+  A(157, "Н2", "б", "sin(x/3+pi/2)", "-3cos(x/3+pi/2)");
+  A(157, "Н2", "в", "3e^(-2x)+3/(3x-2)", "-3/2 e^(-2x) + ln|3x-2|");
+  A(157, "Н2", "г", "-3/sin^2(pi-3x)", "-ctg(pi-3x)");
+  A(157, "Н2", "д", "(1+2x)/(2x-1)", "x + ln|2x-1|");
+  A(157, "Н2", "е", "cos(2x-pi/6)+7e^(1-2x)", "1/2 sin(2x-pi/6) - 7/2 e^(1-2x)");
+  A(157, "Н2", "ё", "(x^3-4x^2+3)/(4x^2)", "x^2/8 - x - 3/(4x)");
+  A(157, "Н2", "ж", "(2x-1)^3 - 4e^(1-2x)", "(2x-1)^4/8 + 2e^(1-2x)");
+  A(157, "Н2", "з", "2e^(3x)(e^(3x)-3e^(-3x))", "1/3 e^(6x) - 6x", { dom: [-2, 2] });
+  A(157, "Н2", "и", "(1-3x)^2 + 6/(1-3x)", "-(1-3x)^3/9 - 2ln|1-3x|");
+  A(157, "Н2", "й", "(2e^(2x)-e^x-1)/e^x", "2e^x - x + e^(-x)");
+  A(157, "Н2", "к", "sqrt(e^(-3x)) - sec^2(x/2)", "-2/3 sqrt(e^(-3x)) - 2tg(x/2)");
+  D(157, "Н3", "а", "2cos(x)", "0", "pi/2", "2sin(x)", "2");
+  D(157, "Н3", "б", "sin(2x)", "0", "pi/4", "-1/2 cos(2x)", "1/2");
+  D(157, "Н3", "в", "sin(3x+pi/6)", "pi/6", "pi/3", "-1/3 cos(3x+pi/6)", "(sqrt(3)-1)/6");
+  D(158, "Н3", "г", "2/x - e^(-x)", "1", "2", "2ln|x| + e^(-x)", "2ln2 + e^(-2) - e^(-1)");
+  D(158, "Н3", "д", "sin(x/2-pi/2)", "0", "pi", "-2cos(x/2-pi/2)", "-2");
+  D(158, "Н3", "е", "9/(3x-4)", "2", "4", "3ln|3x-4|", "6ln2");
+  D(158, "Н3", "ё", "(x^3+x-1)/x^2", "1", "e", "x^2/2 + ln|x| + 1/x", "e^2/2 + 1/e - 1/2");
+  D(158, "Н3", "з", "(1+4x)^3/3 + cos(pi x)", "0", "1", "(1+4x)^4/48 + sin(pi x)/pi", "13");
+  A(158, "Н4", "а", "4/((x+2)(x-2))", "ln|x-2| - ln|x+2|");
+  A(158, "Н4", "б", "6/((x-2)(x+1))", "2ln|x-2| - 2ln|x+1|");
+  A(158, "Н4", "в", "x/((x-3)(2x+1))", "3/7 ln|x-3| + 1/14 ln|2x+1|");
+  A(158, "Н4", "г", "8/((2x-1)(x+2))", "8/5 ln|2x-1| - 8/5 ln|x+2|");
+  A(158, "Н4", "д", "(7x-23)/((x-2)(x-5))", "3ln|x-2| + 4ln|x-5|");
+  A(158, "Н4", "е", "(29-3x)/((x-3)(x+2))", "4ln|x-3| - 7ln|x+2|");
+  A(158, "Н4", "ё", "(4x+12)/(x^2-3x)", "8ln|x-3| - 4ln|x|");
+  A(158, "Н4", "ж", "(4x+12)/(4x^2-9)", "3/2 ln|2x-3| - 1/2 ln|2x+3|");
+  A(158, "Н4", "з", "(-x+13)/(x^2-x-6)", "2ln|x-3| - 3ln|x+2|");
+  A(158, "Н4", "и", "(-2x+23)/(x^2-3x-4)", "3ln|x-4| - 5ln|x+1|");
+  A(158, "Н4", "й", "10x/(2x^2-3x+1)", "10ln|x-1| - 5ln|2x-1|");
+  A(158, "Н4", "к", "(x+11)/(2x^2-x-10)", "3/2 ln|2x-5| - ln|x+2|");
+  D(158, "Н5", "а", "(x^2-5x+2)/(x-3)", "0", "1", "x^2/2 - 2x - 4ln|x-3|", "4ln(3/2) - 3/2");
+  D(158, "Н5", "б", "(x^2+2x-6)/(x+1)", "0", "1", "x^2/2 + x - 7ln|x+1|", "3/2 - 7ln2");
+  D(158, "Н5", "в", "(2x^2+3x-1)/(x-2)", "0", "1", "x^2 + 7x + 13ln|x-2|", "8 - 13ln2");
+  D(158, "Н5", "д", "(6x^2-x-2)/(3x+1)", "0", "1", "x^2 - x - 1/3 ln|3x+1|", "-2/3 ln2");
+  D(158, "Н5", "е", "(x^4-x^3+3x-2)/(x-3)", "0", "1", "x^4/4 + 2x^3/3 + 3x^2 + 21x + 61ln|x-3|", "299/12 - 61ln(3/2)");
+  add({ p: 158, e: "Н6", s: "а", t: "ivp", f: "4e^(4x-2)+5/x", F: "e^(4x-2) + 5ln|x| - e^2", x0: "1", y0: "0" });
+  add({ p: 158, e: "Н6", s: "б", t: "ivp", f: "1/(2x-1)+cos(2x)", F: "1/2 ln|2x-1| + 1/2 sin(2x) + 1", x0: "0", y0: "1" });
+  add({ p: 158, e: "Н7", s: "а", t: "eq", G: "1/2 ln|2t+1|", g: "1/(2t+1)", lo: "2", rhs: "ln5", roots: ["62"], dom: [0, 200], q: "Тэгшитгэлийг бод." });
+  add({ p: 158, e: "Н7", s: "б", t: "eq", G: "1/2 e^(1+2t)", g: "e^(1+2t)", lo: "0", rhs: "0", roots: ["0"], q: "Тэгшитгэлийг бод." });
+  add({ p: 158, e: "Н7", s: "в", t: "eq", G: "2sin(2t)", g: "4cos(2t)", lo: "0", rhs: "1", roots: ["pi/12", "5pi/12"], dom: [0, Math.PI], q: "Тэгшитгэлийг ]0; π] завсарт бод." });
+  S(158, "Н8", "а", "1/(x+1)", "0", "1", "ln|x+1|", "ln2");
+  S(158, "Н8", "б", "1/(1-2x)", "1", "2", "-1/2 ln|1-2x|", "1/2 ln3");
+  S(158, "Н8", "в", "e^(2x)", "0", "ln2", "1/2 e^(2x)", "3/2");
+  S(158, "Н8", "г", "2+e^x", "0", "1", "2x + e^x", "1 + e");
+  S(158, "Н8", "д", "sin(x)", "0", "pi", "-cos(x)", "2");
+  S(158, "Н8", "е", "cos(x)", "0", "pi/2", "sin(x)", "1");
+  add({ p: 158, e: "Н8", s: "ё", t: "between", f: "2cos(x)", f2: "1", a: "-pi/3", b: "pi/3", F: "2sin(x) - x", x: "2sqrt(3) - 2pi/3" });
+  add({ p: 158, e: "Н8", s: "ж", t: "between", f: "sin(x)", f2: "1/2", a: "pi/6", b: "5pi/6", F: "-cos(x) - x/2", x: "sqrt(3) - pi/3" });
+  S(159, "Н9", "", "cos(x)", "0", "pi", "sin(x)", "2", { note: "[0; π] завсарт cos x тэмдгээ сольдог — хоёр хэсгийн талбайг нэмнэ" });
+  S(159, "Н10", "а", "e^(2x)", "1/2", "1", "1/2 e^(2x)", "(e^2-e)/2", { acc: 0.001 });
+  S(159, "Н10", "б", "1/(2x+1)", "0", "1", "1/2 ln|2x+1|", "1/2 ln3", { acc: 0.001 });
+  S(159, "Н10", "в", "sin(3x)", "pi/6", "pi/3", "-1/3 cos(3x)", "1/3", { acc: 0.001 });
+  A(159, "Н11", "а", "1/sqrt(1-9x^2)", "1/3 arcsin(3x)", { dom: [-0.32, 0.32] });
+  A(159, "Н11", "б", "x sqrt(3-2x^2)", "-1/6 (3-2x^2)^(3/2)", { dom: [-1.2, 1.2] });
+  A(159, "Н11", "в", "1/(3-e^(-x))", "1/3 ln|3e^x-1|");
+  A(159, "Н11", "г", "x/cbrt(4+x)", "3/5 cbrt((4+x)^5) - 6cbrt((4+x)^2)");
+  A(159, "Н11", "д", "(1-x^2)^(-3/2)", "x/sqrt(1-x^2)", { dom: [-0.95, 0.95] });
+  A(159, "Н11", "е", "1/(2-sqrt(x))", "-2sqrt(x) - 4ln|2-sqrt(x)|", { h: "u = √x", dom: [0.05, 9] });
+  A(159, "Н11", "ё", "1/(e^x-e^(-x))", "1/2 ln|(e^x-1)/(e^x+1)|", { h: "u = eˣ" });
+  A(159, "Н11", "ж", "e^x/(1+e^(2x))", "arctg(e^x)", { h: "u = eˣ" });
+  A(159, "Н12", "а", "ln(x)^3/x", "ln(x)^4/4", { dom: [0.2, 9] });
+  A(159, "Н12", "б", "e^x/(10-6e^x)", "-1/6 ln|10-6e^x|");
+  A(159, "Н12", "в", "x sqrt(x+1)", "2/5 (x+1)^(5/2) - 2/3 (x+1)^(3/2)", { dom: [-0.95, 6] });
+  A(159, "Н12", "г", "sqrt(x)/(2(x-4))", "sqrt(x) + ln|(sqrt(x)-2)/(sqrt(x)+2)|", { h: "u = √x", dom: [0.05, 12] });
+  A(159, "Н12", "д", "3x/sqrt(2x-1)", "1/2 (2x-1)^(3/2) + 3/2 sqrt(2x-1)", { h: "u = √(2x − 1)", dom: [0.55, 8] });
+  A(159, "Н12", "е", "sin^3(4x)cos(4x)", "sin^4(4x)/16");
+  A(159, "Н12", "ё", "4x/sqrt(x^2+1)", "4sqrt(x^2+1)");
+  A(159, "Н12", "ж", "x(3x^2-1)^4", "(3x^2-1)^5/30", { dom: [-2, 2] });
+  A(159, "Н12", "з", "1/(x-2sqrt(x))", "2ln|sqrt(x)-2|", { h: "u = √x", dom: [0.05, 12] });
+  A(159, "Н12", "и", "1/(2sqrt(x)-3x)", "-2/3 ln|2-3sqrt(x)|", { h: "u = √x", dom: [0.05, 6] });
+  A(159, "Н12", "й", "sin(2pi/3 - x/2)", "2cos(2pi/3 - x/2)");
+  A(159, "Н12", "к", "e^x/(6-e^x)", "-ln|6-e^x|");
+  D(159, "Н13", "а", "8x/(4x^2+1)^2", "-1", "0", "-1/(4x^2+1)", "-4/5");
+  D(159, "Н13", "б", "-12x^2(4x^3-1)^3", "0", "1", "-(4x^3-1)^4/4", "-20");
+  D(159, "Н13", "в", "6x(x^2-1)^2", "-1", "2", "(x^2-1)^3", "27");
+  D(159, "Н13", "г", "24x/(4x^2+4)^2", "0", "1", "-3/(4x^2+4)", "3/8");
+  D(159, "Н13", "д", "-8x/(2x^2+3)^2", "-3", "0", "2/(2x^2+3)", "4/7");
+  D(159, "Н13", "е", "16x/(4x^2+4)^2", "0", "1", "-2/(4x^2+4)", "1/4");
+  D(159, "Н13", "ё", "18x^2(3x^3+3)^2", "-1", "0", "2/3 (3x^3+3)^3", "18");
+  D(159, "Н13", "ж", "-8x/(4x^2+2)^2", "0", "1", "1/(4x^2+2)", "-1/3");
+  D(159, "Н13", "з", "(x-1)(x^2-2x)^2", "-1", "0", "(x^2-2x)^3/6", "-9/2");
+  A(159, "Н14", "а", "e^(6x+1) + 1/2 sin(pi/6-3x) + 1/(3x)", "1/6 e^(6x+1) + 1/6 cos(pi/6-3x) + 1/3 ln|x|", { dom: [-3, 2] });
+  A(159, "Н14", "б", "cos(2x-pi/2) + 7e^(1-7x) - sec^2(x/2+pi)", "1/2 sin(2x-pi/2) - e^(1-7x) - 2tg(x/2+pi)", { dom: [-1.5, 3] });
+  D(160, "Н15", "а", "1/(x-4)", "5", "6", "ln|x-4|", "ln2");
+  D(160, "Н15", "б", "2/(x+1) - e^(-x)", "0", "1", "2ln|x+1| + e^(-x)", "2ln2 + e^(-1) - 1");
+  D(160, "Н15", "в", "sin(3x+pi/4)", "0", "pi/4", "-1/3 cos(3x+pi/4)", "(2+sqrt(2))/6");
+  add({ p: 160, e: "Н16", s: "", t: "ivp", f: "1/(2x-1)+cos(2x)", F: "1/2 ln|2x-1| + 1/2 sin(2x) + 1", x0: "0", y0: "1" });
+  add({ p: 160, e: "Н17", s: "", t: "eq", G: "1/3 e^(1+3t)", g: "e^(1+3t)", lo: "0", rhs: "1/3", roots: ["(ln(1+e)-1)/3"], q: "Тэгшитгэлийг бод." });
+  S(160, "Н18", "а", "cos(x)-1", "0", "pi/2", "sin(x) - x", "pi/2 - 1");
+  S(160, "Н18", "б", "e^(3x)", "0", "1", "1/3 e^(3x)", "(e^3-1)/3");
+  S(160, "Н19", "", "1/(2x+1)", "0", "1", "1/2 ln|2x+1|", "1/2 ln3", { acc: 0.001 });
+  add({ p: 160, e: "Н20", s: "", t: "par", f: "a sin(pi x/2)+b", fields: [{ name: "a", value: "4" }, { name: "b", value: "1/pi" }],
+    q: "f(x) = a·sin(πx/2) + b функцийн хувьд f′(4) = 2π ба ∫₀⁶ f(x)dx = 22/π бол a, b-г ол." });
+  A(160, "Н21", "а", "x e^(x^2)", "1/2 e^(x^2)", { dom: [-2, 2] });
+  A(160, "Н21", "б", "x(a x^2+b)^11", "(a x^2+b)^12/(24a)", { params: { a: 1.3, b: -0.7 }, dom: [-1.2, 1.2], note: "a ≠ 0; хариунд a, b үсгийг хэрэглэнэ" });
+  A(160, "Н21", "в", "sin(x)/(1+cos(x))^2", "1/(1+cos(x))", { dom: [-2.6, 2.6] });
+  A(160, "Н21", "г", "sqrt(1+cbrt(x))/cbrt(x^2)", "2(1+cbrt(x))^(3/2)", { h: "u = 1 + ∛x" });
+  A(160, "Н21", "д", "x^3/(x-1)^2", "(x-1)^2/2 + 3(x-1) + 3ln|x-1| - 1/(x-1)", { h: "u = x − 1" });
+  A(160, "Н21", "е", "x/cbrt(3x+1)", "1/15 cbrt((3x+1)^5) - 1/6 cbrt((3x+1)^2)", { h: "u = 3x + 1" });
+  A(160, "Н21", "ё", "sqrt(sin(x))cos(x)", "2/3 sin(x)^(3/2)", { dom: [0.05, 3.1] });
+  A(160, "Н21", "ж", "x/(1+x^2)", "1/2 ln(1+x^2)");
+  add({ p: 160, e: "Н22", s: "", t: "vol", f: "sqrt(1/(1+e^(-x)))", a: "0", b: "ln2", F: "pi ln(e^x+1)", x: "pi ln(3/2)",
+    q: "Муруйг Ox тэнхлэгийг тойруулан эргүүлэхэд үүсэх биеийн эзлэхүүнийг ол." });
+  D(160, "Н23", "", "(2x-2)ln(x)", "1", "5", "(x^2-2x)ln(x) - x^2/2 + 2x", "15ln5 - 4",
+    { q: "S = ∫₀² 4u³ ln(u² + 1) du интегралыг x = u² + 1 орлуулгаар доорх хэлбэрт оруулав. Утгыг ол." });
+
+  // ---------------- хасагдсан бодлогууд (тайлбарт)
+  const EXCLUDED = [
+    { id: "134-13-д", why: "∫₀^{π/2} dx/cos²2x — x = π/4 цэгт функц тодорхойлогдохгүй, интеграл сарнина" },
+    { id: "139-26", why: "y = 2/(x² − 1), x ∈ [0; 3] — x = 1 цэгт тасардаг, талбай төгсгөлгүй" },
+    { id: "158-Н3-ж", why: "∫₀¹ (1+3x)/(3x−1) dx — x = 1/3 цэгт тасардаг, сарнина" },
+    { id: "158-Н5-г", why: "∫₀¹ (2x²+3x+1)/(2x−1) dx — x = 1/2 цэгт тасардаг, сарнина" },
+    { id: "142-30, 143-35, 148-41а, 156-53а,б", why: "нөхөх/төсөл/график зурах/батлах — богино хариулттай биш" },
+  ];
+
+  // ---------------- нэр, түүх, арга
+  const STORIES = {
+    anti: ["🤖 Робот буцаах машины нууц код", "🔑 Түлхүүрийн хуулбар", "🧬 Алга болсон функц", "🕵️ Мөрдөгчийн ул мөр", "🛰️ Хиймэл дагуулын дохио"],
+    ivp: ["🧭 Аяллын эхлэл цэг", "🚂 Галт тэрэгний зам"],
+    def: ["🌉 Гүүрний ачаалал", "🚀 Пуужингийн туулсан зам", "⛽ Шатахууны зарцуулалт", "💧 Усан сангийн урсгал", "⚡ Цахилгааны хэрэглээ"],
+    area: ["🏞️ Нуурын талбай", "🌾 Тариан талбай", "🏔️ Уулын энгэр", "🎪 Наадмын талбай", "🏕️ Майхны дэвсгэр"],
+    between: ["🌊 Голын хоёр эрэг", "🛣️ Хоёр замын хоорондох зурвас"],
+    vol: ["🛢️ Савны эзлэхүүн"],
+    eq: ["🔐 Сейфийн код", "🗝️ Нууц хаалганы түлхүүр"],
+    par: ["⚙️ Машины тохиргоо"],
+  };
+  const METHOD = {
+    "1": "eᵏˣ⁺ᵇ-ийн эх функц: (1/k)·eᵏˣ⁺ᵇ", "2": "Ньютон–Лейбниц: F(b) − F(a)", "4": "1/(kx+b)-ийн эх функц: (1/k)·ln|kx+b|",
+    "6": "Эхлээд хялбарчилж, нэр бүрийг тусад нь интегралчил", "12": "sin, cos, sec²-ийн эх функцийн томьёо", "14": "Нэр бүрийг тусад нь интегралчил",
+    "21": "Энгийн бутархайд задлах", "22": "Хуваарийг үржигдэхүүн болгоод энгийн бутархайд задлах", "23": "Бүхэл хэсгийг ялгах",
+    "24": "Энгийн бутархайд задлаад Ньютон–Лейбниц", "27": "∫f′(x)/f(x)dx = ln|f(x)| + C", "28": "Бүхэл хэсгийг ялгаад f′/f хэлбэрт оруул",
+    "29": "∫f′/f = ln|f| + C", "33": "∫f′/f = ln|f| + C", "34": "∫f′/f = ln|f| + C", "36": "∫f′/f = ln|f| + C", "37": "∫f′/f = ln|f| + C",
+    "38": "∫f′/f = ln|f| + C", "39": "∫f′/f = ln|f| + C", "43": "Орлуулгын арга", "44": "Орлуулгын арга", "45": "Орлуулгын арга",
+    "46": "Орлуулгын арга", "47": "Орлуулгын арга", "48": "Орлуулгын арга, хилийг солих", "49": "Орлуулгын арга", "50": "Орлуулгын арга, хилийг солих",
+    "51": "Орлуулгын арга, хилийг солих", "52": "Орлуулгын арга", "53": "Орлуулгын арга", "54": "u = x² − x гэвэл хил 0 ба 6 болно",
+    "55": "u = x³ − 1", "56": "Орлуулгын арга", "57": "u = x³", "Н4": "Энгийн бутархайд задлах", "Н5": "Бүхэл хэсгийг ялгах",
+    "Н11": "Орлуулгын арга", "Н12": "Орлуулгын арга", "Н13": "Орлуулгын арга", "Н21": "Орлуулгын арга",
+  };
+  const TYPE_LABEL = { anti: "Эх функц", ivp: "Эх функц (нөхцөлтэй)", def: "Тодорхой интеграл", area: "Талбай", between: "Муруй хоорондын талбай", vol: "Эзлэхүүн", eq: "Интегралтай тэгшитгэл", par: "Параметр олох" };
+  const GROUP = { anti: "anti", ivp: "anti", def: "def", eq: "def", par: "def", area: "area", between: "area", vol: "area" };
+  function hash(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+  for (const pr of P) {
+    const list = STORIES[pr.t];
+    pr.story = list[hash(pr.id) % list.length];
+    pr.method = pr.h ? "Орлуулга: " + pr.h : METHOD[pr.e] || null;
+    pr.typeLabel = TYPE_LABEL[pr.t];
+    pr.group = GROUP[pr.t];
+    pr.label = `х.${pr.p}, ${/^Н/.test(pr.e) ? "нэмэлт " + pr.e : pr.e}${pr.s ? " " + pr.s : ""}`;
+  }
+
+  const out = { PROBLEMS: P, EXCLUDED, TYPE_LABEL };
+  if (typeof module !== "undefined" && module.exports) module.exports = out;
+  else root.IntegralBank = out;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>/* ===== Интеграл симуляц — дэлгэцийн логик ===== */
+(function () {
+  "use strict";
+  const M = window.IntegralCore, BANK = window.IntegralBank;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ML = (e) => M.math(M.toML(e));
+  const fmt = (v, d = 4) => { if (!isFinite(v)) return "—"; let s = (+v.toFixed(d)).toString(); return s.replace(".", ","); };
+  const TEAM_COLORS = ["#2D6BFF", "#FF3E9A", "#E0A100", "#8B5CF6"];
+  const TEAM_NAMES = ["Цэнхэр баг", "Ягаан баг", "Шар баг", "Нил ягаан баг"];
+
+  // ================================================================ SOUND
+  const Snd = (() => {
+    let ctx = null, muted = false;
+    const ac = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; };
+    function tone(freq, dur, type = "sine", vol = 0.18, when = 0, slideTo = null) {
+      if (muted) return; const c = ac(), t = c.currentTime + when;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function noise(dur, when = 0, vol = 0.3, f0 = 1200, f1 = 120, q = 0.7) {
+      if (muted) return; const c = ac(), t = c.currentTime + when;
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = c.createBufferSource(); s.buffer = buf;
+      const flt = c.createBiquadFilter(); flt.type = "lowpass"; flt.Q.value = q; flt.frequency.setValueAtTime(f0, t); flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(flt).connect(g).connect(c.destination); s.start(t); s.stop(t + dur);
+    }
+    return {
+      get muted() { return muted; }, toggle() { muted = !muted; return muted; }, unlock() { try { ac(); } catch (e) {} },
+      click() { tone(720, 0.05, "square", 0.06); },
+      key() { tone(980, 0.03, "square", 0.04); },
+      correct() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, "triangle", 0.2, i * 0.09)); },
+      wrong() { tone(220, 0.35, "sawtooth", 0.12, 0, 110); tone(160, 0.35, "square", 0.05, 0.05, 90); },
+      tick(urgent) { tone(urgent ? 1500 : 1100, 0.04, "square", urgent ? 0.09 : 0.06); },
+      timeup() { tone(880, 0.15, "square", 0.12); tone(660, 0.15, "square", 0.12, 0.16); tone(440, 0.3, "square", 0.12, 0.32); },
+      dice() { for (let i = 0; i < 12; i++) noise(0.05, i * (0.05 + i * 0.008), 0.25, 3500, 900, 2); },
+      explosion() { noise(1.4, 0, 0.9, 1600, 40, 0.5); tone(70, 0.9, "sine", 0.5, 0, 30); },
+      plus() { [784, 988, 1319].forEach((f, i) => tone(f, 0.12, "triangle", 0.16, i * 0.07)); },
+      minus() { tone(520, 0.25, "triangle", 0.16, 0, 260); },
+      swap() { tone(300, 0.35, "sine", 0.16, 0, 1200); tone(1200, 0.35, "sine", 0.1, 0.18, 300); },
+      double() { [523, 784, 1047, 1568, 2093].forEach((f, i) => tone(f, 0.1, "square", 0.07, i * 0.05)); },
+      steal() { tone(900, 0.12, "sawtooth", 0.09, 0, 400); tone(400, 0.25, "triangle", 0.14, 0.12, 800); },
+      victory() { const n = [523, 523, 523, 659, 784, 659, 784, 1047]; const d = [0.12, 0.12, 0.12, 0.3, 0.14, 0.14, 0.14, 0.6]; let t = 0; n.forEach((f, i) => { tone(f, d[i], "triangle", 0.22, t); tone(f / 2, d[i], "sine", 0.1, t); t += d[i] * 0.9; }); },
+      reveal() { tone(660, 0.1, "sine", 0.12); tone(990, 0.2, "sine", 0.12, 0.08); },
+    };
+  })();
+
+  // ================================================================ ROBOT
+  const MOUTH = { happy: "M24 44 Q32 52 40 44", sad: "M24 48 Q32 41 40 48", wow: "M28 46 Q32 53 36 46 Q32 40 28 46", think: "M25 46 L39 45", idle: "M25 45 Q32 49 39 45" };
+  function robotSVG() {
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="4" x2="32" y2="12" stroke="#1B2140" stroke-width="3"/><circle cx="32" cy="5" r="4" fill="#FF3E9A"/>
+      <rect x="8" y="12" width="48" height="44" rx="14" fill="#2D6BFF" stroke="#1B2140" stroke-width="3"/><rect x="14" y="20" width="36" height="30" rx="9" fill="#EAF1FF"/>
+      <circle class="eye l" cx="24" cy="32" r="4.5" fill="#1B2140"/><circle class="eye r" cx="40" cy="32" r="4.5" fill="#1B2140"/>
+      <circle cx="25.5" cy="30.5" r="1.4" fill="#fff"/><circle cx="41.5" cy="30.5" r="1.4" fill="#fff"/>
+      <path class="mouth" d="${MOUTH.idle}" stroke="#1B2140" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <rect x="2" y="28" width="6" height="12" rx="3" fill="#FFC21A" stroke="#1B2140" stroke-width="2"/><rect x="56" y="28" width="6" height="12" rx="3" fill="#FFC21A" stroke="#1B2140" stroke-width="2"/></svg>`;
+  }
+  function say(text, mood = "idle") {
+    for (const r of $$(".robot")) {
+      r.className = "robot " + mood; void r.offsetWidth; r.classList.add("bounce");
+      const m = r.querySelector(".mouth"); if (m) m.setAttribute("d", MOUTH[mood] || MOUTH.idle);
+      const b = r.querySelector(".bubble"); if (b) b.innerHTML = text;
+    }
+  }
+
+  // ================================================================ FACTS
+  const FACTS = [
+    "Ньютон–Лейбницийн томьёо: f нь [a; b] дээр тасралтгүй, F′ = f бол {{∫}} ₐᵇ f(x)dx = F(b) − F(a). Ингэснээр талбай олох бодлого эх функц олох бодлого болж хувирдаг.",
+    "∫ тэмдгийг Лейбниц 1675 онд анх хэрэглэжээ. Энэ нь латины summa (нийлбэр) гэдэг үгийн эхний S үсгийг сунгасан хэлбэр.",
+    "«Интеграл» гэдэг нэрийг Якоб Бернулли 1690 онд анх хэвлэлд хэрэглэсэн.",
+    "Архимед МЭӨ III зуунд параболын сегментийн талбай нь түүнд багтсан гурвалжны талбайн 4/3-тэй тэнцүү гэдгийг «шавхах аргаар» баталжээ — интегралын эх үүсвэр.",
+    "Бернхард Риман 1854 онд интегралыг тэгш өнцөгтүүдийн нийлбэрийн хязгаараар нарийн тодорхойлсон. Лабын «Риманы нийлбэр» яг үүнийг харуулна.",
+    "Симпсоны томьёо нэрээ Томас Симпсоноос (1743) авсан ч Кавальери, Кеплер нар түүнээс өмнө хэрэглэж байжээ. Энэ тоглоомын хариунуудыг яг энэ аргаар давхар шалгадаг.",
+    "∫₁ᵉ (1/x) dx = 1. Өөрөөр хэлбэл, e тоо нь y = 1/x муруйн доорх талбай 1 болох цэг юм.",
+    "y = e^(x²) функцийн эх функцийг энгийн (элементар) функцээр бичих боломжгүй гэдгийг Лиувилль баталсан. Ийм интегралыг тоон аргаар бодно.",
+    "Гауссын интеграл: −∞-ээс +∞ хүртэлх e^(−x²)-ийн интеграл √π-тэй тэнцүү. Магадлалын онолын хамгийн чухал томьёоны нэг.",
+    "Торричеллийн «Габриелийн бүрээ»: y = 1/x муруйг x ≥ 1 дээр Ox тэнхлэгийг тойруулан эргүүлэхэд эзлэхүүн нь төгсгөлөг (π), харин гадаргуугийн талбай нь төгсгөлгүй.",
+    "Бөмбөлгийн эзлэхүүн: V = π∫₋ᴿᴿ (R² − x²) dx = 4πR³/3. Эргэлтийн биеийн томьёогоор шууд гарна.",
+    "XVIII зууны монгол эрдэмтэн Шарав овогт Мянгат π тоо болон sin, cos функцийг хязгааргүй цуваагаар илэрхийлэх томьёонуудыг баталжээ.",
+    "Кавальерийн зарчим (1635): ижил өндөрт огтлолуудын талбай нь тэнцүү хоёр биеийн эзлэхүүн тэнцүү байна.",
+    "Тодорхой интеграл сөрөг байж болно — x тэнхлэгийн доорх хэсэг «хасах» талбай болж тооцогддог. Харин талбай үргэлж эерэг.",
+  ];
+
+  // ================================================================ STATE
+  const S = {
+    cfg: { nTeams: 3, names: TEAM_NAMES.slice(), time: 90, rounds: 10, base: 10, real: false,
+      types: { anti: true, def: true, area: true }, sections: { e: true, inv: true, trig: true, rat: true, fp: true, sub: true, extra: true } },
+    game: null, pr: null, timer: null, tLeft: 0, focus: 0, answers: [], results: null, tab: "graph",
+    lab: { f: "x^2", a: 0, b: 2, n: 8, kind: "left", guess: "", anim: null, machF: "", machf: "", machMsg: "" },
+    anim: null,
+  };
+  const SECTIONS = [
+    ["e", "eˣ (х.125–128)", (p) => p.p <= 128],
+    ["inv", "1/x (х.129–131)", (p) => p.p >= 129 && p.p <= 131],
+    ["trig", "Тригонометр (х.132–135)", (p) => p.p >= 132 && p.p <= 135],
+    ["rat", "Рационал (х.136–139)", (p) => p.p >= 136 && p.p <= 139],
+    ["fp", "f′/f (х.140–148)", (p) => p.p >= 140 && p.p <= 148],
+    ["sub", "Орлуулга (х.149–157)", (p) => p.p >= 149 && !/^Н/.test(p.e)],
+    ["extra", "Нэмэлт даалгавар (х.157–160)", (p) => /^Н/.test(p.e)],
+  ];
+  function pool() {
+    return BANK.PROBLEMS.filter((p) => S.cfg.types[p.group] && SECTIONS.some(([k, , fn]) => S.cfg.sections[k] && fn(p)));
+  }
+
+  // ================================================================ SETUP
+  function openSetup() {
+    stopTimer();
+    const c = S.cfg;
+    const html = `<div class="modal" role="dialog" aria-label="Тохиргоо">
+      <div class="robot">${robotSVG()}<div class="bubble">Сайн уу! Би Интеграл-бот. Багуудаа бүртгээд тоглоомоо эхлүүлье! 🚀</div></div>
+      <h2 style="margin-top:12px">⚙️ Тоглоомын тохиргоо</h2>
+      <div class="setup-grid">
+        <div><h3>Багийн тоо</h3><div class="opt" id="sN">${[2, 3, 4].map((n) => `<button data-v="${n}" class="${c.nTeams === n ? "on" : ""}">${n} баг</button>`).join("")}</div></div>
+        <div><h3>Нэг бодлогын хугацаа: <span id="sTv">${c.time}</span> сек</h3><div class="row"><input type="range" id="sT" min="60" max="120" step="10" value="${c.time}"></div></div>
+      </div>
+      <h3>Багийн нэрс</h3><div class="names" id="sNames"></div>
+      <div class="setup-grid">
+        <div><h3>Бодлогын тоо</h3><div class="opt" id="sR">${[5, 8, 10, 15, 20].map((n) => `<button data-v="${n}" class="${c.rounds === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
+        <div><h3>Шоо</h3><div class="opt" id="sD"><button data-v="0" class="${!c.real ? "on" : ""}">🎲 Дэлгэцийн шоо</button><button data-v="1" class="${c.real ? "on" : ""}">✋ Бодит шоо</button></div></div>
+      </div>
+      <h3>Бодлогын төрөл</h3><div class="opt chk" id="sTy">
+        <button data-k="anti" class="${c.types.anti ? "on" : ""}">🧬 Эх функц</button><button data-k="def" class="${c.types.def ? "on" : ""}">🌉 Тодорхой интеграл</button><button data-k="area" class="${c.types.area ? "on" : ""}">🏞️ Талбай ба эзлэхүүн</button></div>
+      <h3>Сэдэв (сурах бичгийн хуудас)</h3><div class="opt chk" id="sSe">${SECTIONS.map(([k, l]) => `<button data-k="${k}" class="${c.sections[k] ? "on" : ""}">${l}</button>`).join("")}</div>
+      <p class="note" id="sPool"></p>
+      <div class="actions" style="justify-content:flex-end"><button class="big ghost" id="sRules">📖 Дүрэм</button><button class="big pink" id="sGo">▶ Тоглоом эхлүүлэх</button></div>
+    </div>`;
+    const ov = overlay(html, false);
+    const names = () => {
+      $("#sNames", ov).innerHTML = Array.from({ length: c.nTeams }, (_, i) => `<input style="--tc:${TEAM_COLORS[i]}" data-i="${i}" value="${esc(c.names[i])}" maxlength="20" aria-label="${i + 1}-р багийн нэр">`).join("");
+      $$("#sNames input", ov).forEach((inp) => inp.addEventListener("input", () => (c.names[+inp.dataset.i] = inp.value)));
+    };
+    const upd = () => { const n = pool().length; $("#sPool", ov).textContent = `Сонгосон бодлогын сан: ${n} бодлого.`; $("#sGo", ov).disabled = n < 1; };
+    names(); upd();
+    const single = (id, fn) => $$(`#${id} button`, ov).forEach((b) => b.addEventListener("click", () => { Snd.click(); $$(`#${id} button`, ov).forEach((x) => x.classList.remove("on")); b.classList.add("on"); fn(+b.dataset.v); }));
+    single("sN", (v) => { c.nTeams = v; names(); });
+    single("sR", (v) => (c.rounds = v));
+    single("sD", (v) => (c.real = !!v));
+    const multi = (id, obj) => $$(`#${id} button`, ov).forEach((b) => b.addEventListener("click", () => { Snd.click(); obj[b.dataset.k] = !obj[b.dataset.k]; b.classList.toggle("on", obj[b.dataset.k]); upd(); }));
+    multi("sTy", c.types); multi("sSe", c.sections);
+    $("#sT", ov).addEventListener("input", (e) => { c.time = +e.target.value; $("#sTv", ov).textContent = c.time; });
+    $("#sRules", ov).addEventListener("click", () => { Snd.click(); openRules(); });
+    $("#sGo", ov).addEventListener("click", () => { Snd.unlock(); Snd.click(); closeOverlay(ov); startGame(); });
+  }
+
+  function startGame() {
+    const c = S.cfg;
+    const teams = Array.from({ length: c.nTeams }, (_, i) => (c.names[i] || "").trim() || TEAM_NAMES[i]);
+    S.game = M.createGame({ teams, problems: pool(), rounds: c.rounds, basePoints: c.base });
+    renderBoard();
+    nextProblem();
+  }
+
+  // ================================================================ PROBLEM
+  function promptHTML(pr) {
+    const lim = (e) => M.toML(e);
+    const v = pr.v || "x";
+    let q = "", m = "";
+    switch (pr.t) {
+      case "anti":
+        q = pr.q || "Тодорхойгүй интегралыг бод (эх функцийг ол):";
+        m = M.math(`<mrow>${M.integralML(pr.f, v)}<mo>=</mo><mo>?</mo></mrow>`, true); break;
+      case "ivp":
+        q = pr.q || `Нөхцөлийг хангах эх функц F(x)-г ол.`;
+        m = M.math(`<mrow><msup><mi>F</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>${M.toML(pr.f)}<mo>,</mo><mspace width="1em"/><mi>F</mi><mo>(</mo>${lim(pr.x0)}<mo>)</mo><mo>=</mo>${lim(pr.y0)}</mrow>`, true); break;
+      case "def":
+        q = pr.q || "Тодорхой интегралыг бод:";
+        m = M.math(`<mrow>${M.integralML(pr.f, v, pr.a, pr.b)}<mo>=</mo><mo>?</mo></mrow>`, true); break;
+      case "area":
+        q = `Дараах шугамуудаар хүрээлэгдсэн дүрсийн талбайг ол${pr.note ? " (" + pr.note + ")" : ""}:`;
+        m = M.math(`<mrow><mi>y</mi><mo>=</mo>${M.toML(pr.f)}<mo>,</mo><mspace width="0.6em"/><mi>y</mi><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo>${lim(pr.a)}<mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo>${lim(pr.b)}</mrow>`, true); break;
+      case "between":
+        q = "Хоёр муруйн хоорондох дүрсийн талбайг ол:";
+        m = M.math(`<mrow><mi>y</mi><mo>=</mo>${M.toML(pr.f)}<mo>,</mo><mspace width="0.6em"/><mi>y</mi><mo>=</mo>${M.toML(pr.f2)}<mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo>${lim(pr.a)}<mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo>${lim(pr.b)}</mrow>`, true); break;
+      case "vol":
+        q = pr.q; m = M.math(`<mrow><mi>y</mi><mo>=</mo>${M.toML(pr.f)}<mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo>${lim(pr.a)}<mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo>${lim(pr.b)}<mo>,</mo><mspace width="0.6em"/><mi>y</mi><mo>=</mo><mn>0</mn></mrow>`, true); break;
+      case "eq": {
+        const u = pr.unk || "x";
+        q = pr.q || "Тэгшитгэлийг бод:";
+        m = M.math(`<mrow><munderover><mo>∫</mo>${lim(pr.lo)}<mi>${u}</mi></munderover>${M.toML(pr.g)}<mspace width="0.15em"/><mi>d</mi><mi>t</mi><mo>=</mo>${lim(pr.rhs)}</mrow>`, true); break;
+      }
+      case "par":
+        q = pr.q; m = M.math(`<mrow><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>${M.toML(pr.f)}</mrow>`, true); break;
+    }
+    let extra = "";
+    if (pr.acc) extra += `<div class="note">🎯 Хариуг ${String(pr.acc).replace(".", ",")} нарийвчлалтай (аравтын бутархайгаар) бичиж болно.</div>`;
+    if (pr.t === "eq") extra += `<div class="note">✍️ ${pr.roots.length > 1 ? "Бүх шийдийг «;»-аар тусгаарлан бич. Жишээ: π/4; π/2" : (pr.unk || "x") + "-ийн утгыг бич."}</div>`;
+    if (pr.t === "anti" || pr.t === "ivp") extra += `<div class="note">✍️ ${pr.t === "anti" ? "+C бичихгүй байж болно." : "C-г олж орлуулсан эх функцийг бич."} ${pr.note ? pr.note : ""}</div>`;
+    return `<div class="qtext">${q}</div><div class="qmath">${m}</div>${extra}`;
+  }
+  function answerLabel(pr) {
+    if (pr.t === "anti" || pr.t === "ivp") return "F(" + (pr.v || "x") + ") =";
+    if (pr.t === "eq") return (pr.unk || "x") + " =";
+    if (pr.t === "area" || pr.t === "between") return "S =";
+    if (pr.t === "vol") return "V =";
+    return "=";
+  }
+
+  function nextProblem() {
+    closeAllOverlays();
+    const pr = S.game.next();
+    if (!pr) return endGame();
+    S.pr = pr; S.results = null; S.focus = 0; S.revealed = false; S.lab.inited = false; clearInterval(S.rPlay);
+    S.answers = S.game.teams.map(() => (pr.t === "par" ? { a: "", b: "" } : ""));
+    $("#round").textContent = `Бодлого ${S.game.round}/${S.game.rounds}`;
+    renderProblem();
+    S.tab = "graph"; renderTabs(); drawStage();
+    startTimer();
+    say(["Энэ бодлогыг хамтдаа шийдье! 💪", "Анхааралтай бодоорой 🤔", "Томьёогоо санаарай — 📐 товч байна!", "Цаг явж байна ⏱️ Амжилт!"][S.game.round % 4], "think");
+    renderBoard();
+  }
+
+  function renderProblem() {
+    const pr = S.pr, g = S.game;
+    const tags = `<span class="tag">${pr.typeLabel}</span><span class="tag p">📘 ${pr.label}</span>`;
+    const rows = g.teams.map((t, i) => {
+      const inp = pr.t === "par"
+        ? `<div class="pair"><input data-i="${i}" data-k="a" placeholder="a =" autocomplete="off" spellcheck="false"><input data-i="${i}" data-k="b" placeholder="b =" autocomplete="off" spellcheck="false"></div>`
+        : `<input data-i="${i}" placeholder="${answerLabel(pr)} …" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="${esc(t)} хариу">`;
+      return `<div class="tin" style="--tc:${TEAM_COLORS[i]}" data-row="${i}"><span class="nm">${esc(t)}</span>${inp}<span class="st"></span><div class="pv"></div><div class="msg"></div></div>`;
+    }).join("");
+    $("#prob").innerHTML = `
+      <div class="ptop"><div><div class="story">${pr.story}</div><div class="meta">${tags}</div></div>
+        <div class="timer" id="timer"><svg width="74" height="74"><circle cx="37" cy="37" r="31" stroke="#E6ECFF" stroke-width="8" fill="none"/><circle id="tArc" cx="37" cy="37" r="31" stroke="url(#tg)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="0"/><defs><linearGradient id="tg"><stop offset="0" stop-color="#2D6BFF"/><stop offset="1" stop-color="#FF3E9A"/></linearGradient></defs></svg><div class="t" id="tNum">${S.cfg.time}</div></div></div>
+      ${promptHTML(pr)}
+      <div class="teams-in" id="tins">${rows}</div>
+      <div class="keypad" id="kp">${KEYS.map((k) => `<button class="${k[2] || ""}" data-ins="${esc(k[1])}" title="${esc(k[3] || k[1])}">${k[0]}</button>`).join("")}</div>
+      <div class="hint">Жишээ бичлэг: <code>1/2 e^(4x)</code>, <code>-1/7 cos(7x)</code>, <code>ln|x-1|</code>, <code>2sqrt(x)</code>, <code>3ln2</code>, <code>π/4</code>, <code>0,693</code></div>
+      <div class="actions"><button class="big" id="bCheck">✅ Шалгах</button><button class="big ghost" id="bPause">⏸ Түр зогсоох</button><button class="big ghost" id="bSkip" title="Оноо өгөхгүйгээр алгасах">⏭ Алгасах</button></div>
+      <div id="solBox"></div>`;
+    $$("#tins input").forEach((inp) => {
+      inp.addEventListener("focus", () => setFocus(+inp.dataset.i, inp));
+      inp.addEventListener("input", () => onInput(inp));
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const all = $$("#tins input"); const k = all.indexOf(inp); if (k < all.length - 1) all[k + 1].focus(); else submit(); } });
+    });
+    $$("#kp button").forEach((b) => b.addEventListener("mousedown", (e) => e.preventDefault()));
+    $$("#kp button").forEach((b) => b.addEventListener("click", () => keypad(b.dataset.ins)));
+    $("#bCheck").addEventListener("click", () => { Snd.click(); submit(); });
+    $("#bPause").addEventListener("click", togglePause);
+    $("#bSkip").addEventListener("click", () => { Snd.click(); if (confirm("Энэ бодлогыг оноогүйгээр алгасах уу?")) { stopTimer(); S.game.submit({}); revealPhase(true); } });
+    const first = $("#tins input"); if (first && matchMedia("(min-width:900px)").matches) first.focus();
+    setFocus(0, first);
+  }
+  const KEYS = [
+    ["∫", "∫", "s", "Томьёоны хүснэгт"], ["xⁿ", "^", "", "зэрэг"], ["√", "sqrt(", "", "квадрат язгуур"], ["∛", "cbrt(", "", "куб язгуур"], ["ln", "ln(", "", "натурал логарифм"], ["eˣ", "e^(", "", "экспонент"], ["|x|", "||", "", "модуль"], ["π", "π", "y"],
+    ["sin", "sin(", ""], ["cos", "cos(", ""], ["tg", "tg(", ""], ["ctg", "ctg(", ""], ["(", "(", ""], [")", ")", ""], ["x", "x", "y"], ["⌫", "⌫", "s", "арилгах"],
+  ];
+  function setFocus(i, inp) {
+    S.focus = i; S.focusEl = inp;
+    $$(".tin").forEach((r) => r.classList.toggle("focus", +r.dataset.row === i));
+  }
+  function keypad(ins) {
+    Snd.key();
+    if (ins === "∫") return openFormulas();
+    const el = S.focusEl && document.body.contains(S.focusEl) ? S.focusEl : $("#tins input");
+    if (!el || el.disabled) return;
+    const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? el.value.length;
+    if (ins === "⌫") {
+      if (s !== e) el.value = el.value.slice(0, s) + el.value.slice(e), el.setSelectionRange(s, s);
+      else if (s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(s); el.setSelectionRange(s - 1, s - 1); }
+    } else {
+      el.value = el.value.slice(0, s) + ins + el.value.slice(e);
+      const pos = ins === "||" ? s + 1 : s + ins.length;
+      el.setSelectionRange(pos, pos);
+    }
+    if (matchMedia("(min-width:900px)").matches) el.focus();
+    onInput(el);
+  }
+  function onInput(inp) {
+    const i = +inp.dataset.i, pr = S.pr;
+    if (pr.t === "par") S.answers[i][inp.dataset.k] = inp.value; else S.answers[i] = inp.value;
+    const row = $(`.tin[data-row="${i}"]`), pv = $(".pv", row);
+    const txt = pr.t === "par" ? `a = ${S.answers[i].a || "…"}, b = ${S.answers[i].b || "…"}` : inp.value;
+    if (!inp.value.trim()) { pv.innerHTML = ""; return; }
+    if (pr.t === "par") { pv.innerHTML = ["a", "b"].map((k) => (S.answers[i][k] ? `${k} = ${ML(S.answers[i][k])}` : "")).filter(Boolean).join(" ; "); return; }
+    if (pr.t === "eq") { pv.innerHTML = "👁 " + M.splitList(txt).map((p) => ML(p)).join(" ; "); return; }
+    try { M.parse(txt); pv.innerHTML = "👁 " + ML(txt); } catch (e) { pv.innerHTML = `<span style="color:#C2410C">⚠ ${esc(e.message)}</span>`; }
+  }
+
+  // ================================================================ TIMER
+  function startTimer() {
+    stopTimer(); S.tLeft = S.cfg.time; S.paused = false; paintTimer();
+    S.timer = setInterval(() => {
+      if (S.paused) return;
+      S.tLeft--; paintTimer();
+      if (S.tLeft <= 10 && S.tLeft > 0) Snd.tick(S.tLeft <= 3);
+      if (S.tLeft <= 0) { stopTimer(); Snd.timeup(); say("Цаг дууслаа! ⏰ Хариунуудыг шалгая.", "wow"); setTimeout(submit, 700); }
+    }, 1000);
+  }
+  function stopTimer() { if (S.timer) clearInterval(S.timer); S.timer = null; }
+  function paintTimer() {
+    const n = $("#tNum"), a = $("#tArc"), w = $("#timer"); if (!n) return;
+    n.textContent = Math.max(0, S.tLeft); a.setAttribute("stroke-dashoffset", String(194.8 * (1 - S.tLeft / S.cfg.time)));
+    w.classList.toggle("warn", S.tLeft <= 10);
+  }
+  function togglePause() {
+    Snd.click(); if (!S.timer) return;
+    S.paused = !S.paused; $("#bPause").textContent = S.paused ? "▶ Үргэлжлүүлэх" : "⏸ Түр зогсоох";
+    say(S.paused ? "Түр завсарлалаа ☕" : "Үргэлжлүүлье! 🏃", "idle");
+  }
+
+  // ================================================================ SUBMIT → DICE → REVEAL
+  function submit() {
+    if (!S.game || S.game.phase !== "question") return;
+    stopTimer();
+    const res = S.game.submit(Object.assign({}, S.answers));
+    S.results = res;
+    $$("#tins input").forEach((x) => (x.disabled = true));
+    $("#bCheck").disabled = true; $("#bPause").disabled = true; $("#bSkip").disabled = true;
+    res.forEach((r, i) => {
+      const row = $(`.tin[data-row="${i}"]`);
+      row.classList.add(r.ok ? "ok" : "bad");
+      $(".st", row).textContent = r.ok ? "✅" : "❌";
+      $(".msg", row).textContent = (r.ok ? `+${S.game.base} оноо. ` : "") + r.msg;
+    });
+    const nOk = res.filter((r) => r.ok).length;
+    if (nOk) { Snd.correct(); say(nOk === res.length ? "Гайхалтай! Бүх баг зөв! 🎉" : `Зөв хариулсан ${nOk} баг шоо хаях эрхтэй! 🎲`, "happy"); }
+    else { Snd.wrong(); say("Энэ удаа хэн ч таарсангүй. Бодолтыг хамтдаа харъя 🧐", "sad"); }
+    renderBoard(res.map((r) => r.ok));
+    setTimeout(() => (S.game.phase === "rolling" ? openDice() : revealPhase()), nOk ? 1100 : 900);
+  }
+
+  function pipsHTML(n) {
+    const pos = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n];
+    return Array.from({ length: 9 }, (_, k) => (pos.includes(k + 1) ? `<span class="pip" style="grid-area:${Math.floor(k / 3) + 1}/${(k % 3) + 1}"></span>` : "")).join("");
+  }
+  const FACE_ROT = { 1: "rotateX(0deg) rotateY(0deg)", 2: "rotateY(-90deg)", 3: "rotateX(-90deg)", 4: "rotateX(90deg)", 5: "rotateY(90deg)", 6: "rotateY(180deg)" };
+  function openDice() {
+    const g = S.game, i = g.currentRoller();
+    const facesInfo = Object.entries(M.DICE).map(([k, d]) => `<div>${k} → ${d.icon} ${d.label}</div>`).join("");
+    const body = S.cfg.real
+      ? `<p>Бодит шоогоо хаяад гарсан тоог дарна уу:</p><div class="realpad">${[1, 2, 3, 4, 5, 6].map((n) => `<button data-f="${n}">${n}</button>`).join("")}</div>`
+      : `<div class="scene"><div class="cube" id="cube">${[1, 2, 3, 4, 5, 6].map((n) => `<div class="face f${n}">${pipsHTML(n)}</div>`).join("")}</div></div><button class="big pink" id="dRoll">🎲 Шоо хаях</button>`;
+    const ov = overlay(`<div class="modal dice-modal" role="dialog" aria-label="Шоо">
+      <h2 style="color:${TEAM_COLORS[i]}">${esc(g.teams[i])} шоо хаяна!</h2>
+      <div class="dice-faces">${facesInfo}</div>${body}<div id="dOut"></div></div>`, false);
+    if (S.cfg.real) $$(".realpad button", ov).forEach((b) => b.addEventListener("click", () => { Snd.click(); $(".realpad", ov).remove(); showEffect(ov, +b.dataset.f); }));
+    else $("#dRoll", ov).addEventListener("click", () => {
+      const btn = $("#dRoll", ov); btn.disabled = true; Snd.dice();
+      const cube = $("#cube", ov); cube.classList.add("spin");
+      const face = M.rollFace();
+      setTimeout(() => {
+        cube.classList.remove("spin");
+        cube.style.transform = `rotateX(${720}deg) rotateY(${720}deg) ` + FACE_ROT[face];
+        setTimeout(() => { btn.remove(); showEffect(ov, face); }, 1450);
+      }, 900);
+    });
+  }
+  function showEffect(ov, face) {
+    const g = S.game, i = g.currentRoller(), d = M.DICE[face];
+    const out = $("#dOut", ov);
+    out.innerHTML = `<div class="effect">${face} → ${d.icon} ${d.label}</div>`;
+    const apply = (target) => {
+      const before = g.scores.slice();
+      g.roll(face, target);
+      out.innerHTML = `<div class="effect">${face} → ${d.icon} ${d.label}</div><p>${effectText(face, i, target, before)}</p><button class="big" id="dNext">${g.phase === "rolling" ? "➡️ Дараагийн баг шоо хаяна" : "📖 Зөв хариу ба бодолт"}</button>`;
+      fx(face, i, target);
+      renderBoard(S.results && S.results.map((r) => r.ok), [i, target]);
+      $("#dNext", ov).addEventListener("click", () => { Snd.click(); closeOverlay(ov); if (g.phase === "rolling") openDice(); else revealPhase(); });
+    };
+    if (d.needsTarget) {
+      out.innerHTML += `<p>${face === 3 ? "Аль багтай оноогоо солих вэ?" : "Аль багаас 17 оноо авах вэ?"}</p><div class="targets">${g.teams.map((t, k) => (k === i ? "" : `<button data-t="${k}" style="background:${TEAM_COLORS[k]}">${esc(t)} (${g.scores[k]})</button>`)).join("")}</div>`;
+      $$(".targets button", out).forEach((b) => b.addEventListener("click", () => { Snd.click(); apply(+b.dataset.t); }));
+    } else setTimeout(() => apply(), 350);
+  }
+  function effectText(face, i, t, before) {
+    const g = S.game, n = (k) => `<b style="color:${TEAM_COLORS[k]}">${esc(g.teams[k])}</b>`;
+    switch (face) {
+      case 1: return `${n(i)}: ${before[i]} → ${g.scores[i]} (−17)`;
+      case 2: return `${n(i)}: ${before[i]} → ${g.scores[i]} (+17)`;
+      case 3: return `${n(i)} ба ${n(t)} оноогоо солилоо: ${before[i]} ⇄ ${before[t]}`;
+      case 4: return `💥 БУУМ! ${n(i)}-ийн оноо ${before[i]} → 0`;
+      case 5: return `${n(i)}: ${before[i]} × 2 = ${g.scores[i]}`;
+      case 6: return `${n(i)} нь ${n(t)}-ээс 17 оноо авлаа: ${before[t]} → ${g.scores[t]}`;
+    }
+  }
+  function fx(face, i, t) {
+    if (face === 4) { Snd.explosion(); boom(); say("Бууум! 💥 Оноо тэглэгдлээ…", "wow"); }
+    else if (face === 2) { Snd.plus(); say("+17! Хөөх 📈", "happy"); }
+    else if (face === 1) { Snd.minus(); say("Өө, −17 болчихлоо 📉", "sad"); }
+    else if (face === 5) { Snd.double(); say("Хоёр дахин! ✖️2", "happy"); }
+    else if (face === 3) { Snd.swap(); say("Оноо солигдлоо! 🔄", "wow"); }
+    else { Snd.steal(); say("17 оноо татаж авлаа! 🧲", "wow"); }
+  }
+  function boom() {
+    document.body.classList.remove("quake"); void document.body.offsetWidth; document.body.classList.add("quake");
+    const cv = document.createElement("canvas"); cv.className = "boom"; document.body.appendChild(cv);
+    const W = (cv.width = innerWidth), H = (cv.height = innerHeight), c = cv.getContext("2d");
+    const ps = Array.from({ length: 140 }, () => { const a = Math.random() * 6.283, v = 4 + Math.random() * 12; return { x: W / 2, y: H / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 3 + Math.random() * 7, c: ["#FF3E9A", "#FFC21A", "#FF7A00", "#2D6BFF"][Math.floor(Math.random() * 4)] }; });
+    let f = 0;
+    (function step() {
+      c.clearRect(0, 0, W, H);
+      if (f < 8) { c.fillStyle = `rgba(255,220,120,${0.6 - f * 0.07})`; c.beginPath(); c.arc(W / 2, H / 2, 40 + f * 40, 0, 7); c.fill(); }
+      for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.vx *= 0.98; c.globalAlpha = Math.max(0, 1 - f / 60); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
+      c.globalAlpha = 1;
+      if (++f < 62) requestAnimationFrame(step); else cv.remove();
+    })();
+  }
+
+  function solutionHTML(pr) {
+    const v = pr.v || "x", par = pr.params || {};
+    const steps = [];
+    if (pr.method) steps.push(`Арга: ${pr.method}.`);
+    if (pr.t === "anti") {
+      steps.push(`Эх функц: ${M.math(`<mrow>${M.integralML(pr.f, v)}<mo>=</mo>${M.toML(pr.F)}<mo>+</mo><mi>C</mi></mrow>`)}`);
+      steps.push(`Шалгалт: ${M.math(`<mrow><msup><mrow><mo stretchy="true">(</mo>${M.toML(pr.F)}<mo stretchy="true">)</mo></mrow><mo>′</mo></msup><mo>=</mo>${M.toML(pr.f)}</mrow>`)} ✔`);
+    } else if (pr.t === "ivp") {
+      steps.push(`Ерөнхий эх функц: F(x) = ${ML(pr.F)} + C хэлбэртэй.`);
+      steps.push(`F(${ML(pr.x0)}) = ${ML(pr.y0)} нөхцөлөөс C-г олж орлуулбал: ${M.math(`<mrow><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>${M.toML(pr.F)}</mrow>`)}`);
+    } else if (pr.t === "def" || pr.t === "area" || pr.t === "between" || pr.t === "vol") {
+      const val = M.targetValue(pr);
+      if (pr.t === "area") steps.push(`Талбай: ${M.math(`<mrow><mi>S</mi><mo>=</mo>${M.integralML("|" + pr.f + "|", v, pr.a, pr.b)}</mrow>`)}${signNote(pr)}`);
+      if (pr.t === "between") steps.push(`Талбай: ${M.math(`<mrow><mi>S</mi><mo>=</mo>${M.integralML("(" + pr.f + ")-(" + pr.f2 + ")", v, pr.a, pr.b)}</mrow>`)} (дээд муруйгаас доод муруйг хасна)`);
+      if (pr.t === "vol") steps.push(`Эзлэхүүн: ${M.math(`<mrow><mi>V</mi><mo>=</mo><mi>π</mi>${M.integralML("(" + pr.f + ")^2", v, pr.a, pr.b)}</mrow>`)}`);
+      steps.push(`Эх функц: ${M.math(`<mrow><mi>F</mi><mo>(</mo><mi>${v}</mi><mo>)</mo><mo>=</mo>${M.toML(pr.F)}</mrow>`)}`);
+      steps.push(`Ньютон–Лейбниц: ${M.math(`<mrow><mi>F</mi><mo>(</mo>${M.toML(pr.b)}<mo>)</mo><mo>−</mo><mi>F</mi><mo>(</mo>${M.toML(pr.a)}<mo>)</mo><mo>=</mo>${M.toML(pr.x)}</mrow>`)} ≈ ${fmt(val)}`);
+      const simp = pr.sing ? M.simpsonSingular(integrandOf(pr), M.value(pr.a, par), M.value(pr.b, par), pr.sing, 4000) : M.simpson(integrandOf(pr), M.value(pr.a, par), M.value(pr.b, par), 4000);
+      steps.push(`Симпсоны тоон шалгалт: ≈ ${fmt(simp, 5)} ✔`);
+    } else if (pr.t === "eq") {
+      const u = pr.unk || "x";
+      steps.push(`Эх функц: ${M.math(`<mrow><mi>G</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>${M.toML(pr.G)}</mrow>`)}`);
+      steps.push(`G(${u}) − G(${ML(pr.lo)}) = ${ML(pr.rhs)} тэгшитгэлийг бодно.`);
+      steps.push(`Шийд: ${u} = ${pr.roots.map((r) => ML(r) + " ≈ " + fmt(M.value(r))).join(";  ")}`);
+    } else if (pr.t === "par") {
+      steps.push(`f′(x) = a·(π/2)·cos(πx/2) ⇒ f′(4) = aπ/2 = 2π ⇒ a = 4.`);
+      steps.push(`∫₀⁶ f(x)dx = 4a/π + 6b = 22/π ⇒ 16/π + 6b = 22/π ⇒ b = 1/π.`);
+    }
+    let ans;
+    if (pr.t === "anti" || pr.t === "ivp") ans = ML(pr.F) + (pr.t === "anti" ? " + C" : "");
+    else if (pr.t === "eq") ans = pr.roots.map((r) => ML(r)).join("; ");
+    else if (pr.t === "par") ans = `a = 4, b = ${ML("1/pi")}`;
+    else ans = `${ML(pr.x)} ≈ ${fmt(M.targetValue(pr))}`;
+    return `<div class="sol"><h4>✅ Зөв хариу: ${ans}</h4><ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol>
+      ${Math.random() < 0.55 ? `<div class="fact">🔮 <b>Нууц баримт:</b> ${M.richText(FACTS[Math.floor(Math.random() * FACTS.length)]).replace("{{∫}}", "∫")}</div>` : ""}</div>`;
+  }
+  function signNote(pr) {
+    const g = M.compile(pr.f, pr.v || "x", pr.params || {}), a = M.value(pr.a, pr.params || {}), b = M.value(pr.b, pr.params || {});
+    let pos = 0, neg = 0; for (let i = 1; i < 200; i++) { const y = g(a + ((b - a) * i) / 200); if (y > 0) pos++; else if (y < 0) neg++; }
+    if (neg && !pos) return " — муруй Ox тэнхлэгээс доор байгаа тул интегралын модулийг авна.";
+    if (neg && pos) return " — функц тэмдгээ сольдог тул хэсэг бүрийн талбайг тусад нь олж нэмнэ.";
+    return "";
+  }
+  function integrandOf(pr) {
+    const v = pr.v || "x", par = pr.params || {};
+    const g = M.compile(pr.f, v, par);
+    if (pr.t === "area") return (x) => Math.abs(g(x));
+    if (pr.t === "between") { const g2 = M.compile(pr.f2, v, par); return (x) => g(x) - g2(x); }
+    if (pr.t === "vol") return (x) => Math.PI * g(x) * g(x);
+    return g;
+  }
+
+  function revealPhase(skipped) {
+    stopTimer();
+    const box = $("#solBox"); if (!box) return;
+    Snd.reveal();
+    const last = S.game.round >= S.game.rounds;
+    box.innerHTML = solutionHTML(S.pr) + `<div class="actions" style="margin-top:10px"><button class="big yel" id="bNext">${last ? "🏆 Эцсийн дүн" : "➡️ Дараагийн бодлого"}</button><button class="big ghost" id="bRiemann">🧮 Риманы лабд үзэх</button></div>`;
+    $("#bNext").addEventListener("click", () => { Snd.click(); if (last) endGame(); else nextProblem(); });
+    $("#bRiemann").addEventListener("click", () => { Snd.click(); loadLabFromProblem(); S.tab = "riemann"; renderTabs(); drawStage(); });
+    if (S.pr.t !== "anti" && S.pr.t !== "ivp" && S.pr.t !== "par" && S.pr.t !== "eq") $("#bRiemann").classList.remove("hidden"); else $("#bRiemann").remove();
+    if (S.pr.t === "anti") {
+      const extra = document.createElement("div"); extra.className = "actions"; extra.style.marginTop = "6px";
+      extra.innerHTML = S.game.teams.map((t, i) => (typeof S.answers[i] === "string" && S.answers[i].trim() ? `<button class="big ghost" data-i="${i}" style="color:${TEAM_COLORS[i]}">🔁 ${esc(t)}-ийн хариуг машинд шалгах</button>` : "")).join("");
+      box.appendChild(extra);
+      $$("button", extra).forEach((b) => b.addEventListener("click", () => { Snd.click(); S.lab.machf = S.pr.f; S.lab.machF = S.answers[+b.dataset.i]; S.tab = "machine"; renderTabs(); drawStage(); runMachine(); }));
+    }
+    S.revealed = true; S.tab = "graph"; renderTabs(); drawStage(true);
+    if (skipped) say("Алгаслаа. Бодолтыг нь харъя 👀", "idle");
+    else if (!S.results || !S.results.some((r) => r.ok)) say("Бодолтыг сайн ажиглаарай — дараагийнх нь таны ээлж! 💡", "think");
+    else say("Бодолт ба график энд байна 📈", "happy");
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  // ================================================================ SCOREBOARD
+  function renderBoard(okArr, flashIdx) {
+    const g = S.game; if (!g) { $("#board").innerHTML = ""; return; }
+    const mx = Math.max(...g.scores);
+    const prev = S.prevScores || g.scores.map(() => 0);
+    $("#board").innerHTML = g.teams.map((t, i) => `<div class="team" style="--tc:${TEAM_COLORS[i]}" data-i="${i}">
+      ${g.scores[i] === mx && mx > 0 ? '<span class="crown">👑</span>' : ""}<div class="tn">${esc(t)}</div><div class="sc" data-from="${prev[i]}" data-to="${g.scores[i]}">${prev[i]}</div>
+      <div class="ls">${okArr ? (okArr[i] ? "✅ зөв" : "❌ буруу") : ""}</div></div>`).join("");
+    $$("#board .sc").forEach((el) => countUp(el, +el.dataset.from, +el.dataset.to));
+    if (flashIdx) flashIdx.forEach((k) => { if (k !== undefined && k !== null) { const c = $(`#board .team[data-i="${k}"]`); if (c) c.classList.add(g.scores[k] < prev[k] ? "shake" : "flash"); } });
+    S.prevScores = g.scores.slice();
+  }
+  function countUp(el, a, b) {
+    if (a === b) { el.textContent = b; return; }
+    const t0 = performance.now(), d = 700;
+    (function step(t) { const p = Math.min(1, (t - t0) / d); el.textContent = Math.round(a + (b - a) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); })(t0);
+  }
+
+  // ================================================================ END
+  function endGame() {
+    stopTimer(); closeAllOverlays();
+    const g = S.game; const order = g.teams.map((t, i) => i).sort((a, b) => g.scores[b] - g.scores[a]);
+    const w = g.winners();
+    Snd.victory(); confetti();
+    say(w.length > 1 ? "Тэнцлээ! Бүгд аварга! 🏆" : `${esc(g.teams[w[0]])} яллаа! 🏆`, "happy");
+    const ov = overlay(`<div class="modal" style="text-align:center" role="dialog" aria-label="Дүн">
+      <div class="robot" style="justify-content:center">${robotSVG()}<div class="bubble">${w.length > 1 ? "Тэнцлээ! Бүгд аварга! 🏆" : "Баяр хүргэе! 🎉"}</div></div>
+      <h2 style="font-size:1.8rem;margin-top:10px">🏆 ${w.map((i) => esc(g.teams[i])).join(" ба ")}</h2>
+      <div class="podium">${order.map((i, r) => `<div style="background:${TEAM_COLORS[i]}"><span>${["🥇", "🥈", "🥉", "🎖️"][r]} ${esc(g.teams[i])}</span><span>${g.scores[i]} оноо</span></div>`).join("")}</div>
+      <div class="actions" style="justify-content:center"><button class="big pink" id="eAgain">🔁 Дахин тоглох</button></div></div>`, false);
+    $(".robot .mouth", ov).setAttribute("d", MOUTH.happy);
+    $("#eAgain", ov).addEventListener("click", () => { Snd.click(); closeOverlay(ov); S.prevScores = null; openSetup(); });
+  }
+  function confetti() {
+    const cv = document.createElement("canvas"); cv.className = "boom"; cv.style.zIndex = 90; document.body.appendChild(cv);
+    const W = (cv.width = innerWidth), H = (cv.height = innerHeight), c = cv.getContext("2d");
+    const ps = Array.from({ length: 180 }, () => ({ x: Math.random() * W, y: -Math.random() * H, v: 2 + Math.random() * 4, w: 6 + Math.random() * 8, a: Math.random() * 6, s: 0.05 + Math.random() * 0.1, c: TEAM_COLORS[Math.floor(Math.random() * 4)] }));
+    let f = 0;
+    (function step() { c.clearRect(0, 0, W, H); for (const p of ps) { p.y += p.v; p.x += Math.sin((p.a += p.s)) * 2; c.fillStyle = p.c; c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); c.restore(); } if (++f < 260) requestAnimationFrame(step); else cv.remove(); })();
+  }
+
+  // ================================================================ OVERLAYS
+  function overlay(html, closable = true) {
+    const ov = document.createElement("div"); ov.className = "ov"; ov.innerHTML = html; document.body.appendChild(ov);
+    if (closable) {
+      ov.addEventListener("click", (e) => { if (e.target === ov) closeOverlay(ov); });
+      const b = $(".close", ov); if (b) b.addEventListener("click", () => { Snd.click(); closeOverlay(ov); });
+    }
+    return ov;
+  }
+  function closeOverlay(ov) { ov.remove(); }
+  function closeAllOverlays() { $$(".ov").forEach((o) => o.remove()); }
+  function openRules() {
+    overlay(`<div class="modal" role="dialog" aria-label="Дүрэм"><button class="close" aria-label="Хаах">✕</button><h2>📖 Тоглоомын дүрэм</h2>
+      <ol class="rules">
+        <li>2–4 баг тоглоно. Бодлого бүрт ${S.cfg.time} секундын хугацаа өгнө. Сүүлийн 10 секундэд цаг «тик-так» дуугарна.</li>
+        <li>Баг бүр өөрийн мөрөнд хариугаа бичнэ. Доорх товчлуурууд (√, ln, eˣ, sin, π …) бичихэд тусална. Бичсэн илэрхийлэл тань 👁 мөрөнд математик хэлбэрээр харагдана.</li>
+        <li>«✅ Шалгах» дарахад (эсвэл цаг дуусахад) бүх багийн хариуг зэрэг шалгана. Зөв хариулсан баг ${S.cfg.base} оноо авч, <b>шоо хаях эрхтэй</b>. Буруу хариулсан баг шоо хаяхгүй.</li>
+        <li>Шоо хаясны дараа зөв хариу, бодолт, график гарна.</li>
+      </ol>
+      <h3>🎲 Шооны утга</h3><div class="dice-faces">${Object.entries(M.DICE).map(([k, d]) => `<div>${k} → ${d.icon} ${d.label}</div>`).join("")}</div>
+      <h3>✍️ Хариу хэрхэн шалгагддаг вэ?</h3>
+      <ul class="rules">
+        <li><b>Эх функц:</b> таны бичсэн F(x)-ийн уламжлалыг олон цэгт тоон аргаар бодож, интегралын доорх функцтэй харьцуулна. Тиймээс +C, ялгаатай боловч тэнцүү хэлбэр (жишээ нь ln|x−1| − ln|x+1| ба ln|(x−1)/(x+1)|) бүгд зөв тооцогдоно.</li>
+        <li><b>Тоон хариу:</b> бутархай, аравтын бутархай, π, √, ln, e бүгдийг хүлээн авна (жишээ нь ln(5/4), ln5 − ln4, 0,2231). Аравтын бутархайг сүүлийн оронгоор нь дугуйлсан гэж тооцно.</li>
+        <li>Хариу бүрийг Ньютон–Лейбницийн томьёо болон Симпсоны тоон аргаар давхар шалгасан.</li>
+      </ul>
+      <h3>🧪 Лаб хэрэгслүүд</h3>
+      <ul class="rules"><li><b>📏 Талбай агнуур</b> — функцийн графикийн доорх талбайг таамаглаад, тодорхой интегралаар шалга.</li>
+        <li><b>🧮 Риманы нийлбэр</b> — тэгш өнцөгтийн тоог нэмэхэд нийлбэр интеграл руу хэрхэн ойртохыг хар.</li>
+        <li><b>🔁 Буцаах машин</b> — эх функцийнхээ уламжлалыг машинд оруулж, анхны функц гарч ирэх эсэхийг шалга.</li></ul>
+    </div>`);
+  }
+  function openFormulas() {
+    const r = (l, lhs, rhs) => `<tr><td>${l}</td><td>${M.math(`<mrow>${lhs}<mo>=</mo>${rhs}</mrow>`)}</td></tr>`;
+    const I = (f, a, b) => M.integralML(f, "x", a, b), T = M.toML, C = "<mo>+</mo><mi>C</mi>";
+    overlay(`<div class="modal" role="dialog" aria-label="Томьёо"><button class="close" aria-label="Хаах">✕</button><h2>📐 Интегралын томьёонууд</h2>
+      <table class="ftable">
+      ${r("Зэрэгт функц (n ≠ −1)", I("x^n"), T("x^(n+1)/(n+1)") + C)}
+      ${r("1/x", I("1/x"), T("ln|x|") + C)}
+      ${r("Шугаман аргументтай", I("1/(k x+b)"), T("1/k ln|k x+b|") + C)}
+      ${r("Экспонент", I("e^(k x+b)"), T("1/k e^(k x+b)") + C)}
+      ${r("aˣ", I("a^x"), T("a^x/ln(a)") + C)}
+      ${r("Синус", I("sin(k x+b)"), T("-1/k cos(k x+b)") + C)}
+      ${r("Косинус", I("cos(k x+b)"), T("1/k sin(k x+b)") + C)}
+      ${r("sec²", I("1/cos^2(x)"), T("tg(x)") + C)}
+      ${r("cosec²", I("1/sin^2(x)"), T("-ctg(x)") + C)}
+      ${r("f′/f хэлбэр", "<mrow><mo>∫</mo><mfrac><mrow><msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mrow><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac><mi>d</mi><mi>x</mi></mrow>", "<mrow><mi>ln</mi><mo>|</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>|</mo></mrow>" + C)}
+      ${r("arcsin", I("1/sqrt(1-x^2)"), T("arcsin(x)") + C)}
+      ${r("arctg", I("1/(1+x^2)"), T("arctg(x)") + C)}
+      ${r("Орлуулга u = g(x)", "<mrow><mo>∫</mo><mi>f</mi><mo>(</mo><mi>g</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><msup><mi>g</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo><mi>d</mi><mi>x</mi></mrow>", "<mrow><mo>∫</mo><mi>f</mi><mo>(</mo><mi>u</mi><mo>)</mo><mi>d</mi><mi>u</mi></mrow>")}
+      ${r("Ньютон–Лейбниц", I("f(x)", "a", "b"), "<mrow><mi>F</mi><mo>(</mo><mi>b</mi><mo>)</mo><mo>−</mo><mi>F</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow>")}
+      ${r("Муруйн доорх талбай", "<mi>S</mi>", I("|f(x)|", "a", "b"))}
+      ${r("Хоёр муруйн хооронд", "<mi>S</mi>", I("(f(x)-g(x))", "a", "b") + "<mtext>&nbsp;(f ≥ g)</mtext>")}
+      ${r("Эргэлтийн биеийн эзлэхүүн", "<mi>V</mi>", "<mrow><mi>π</mi>" + I("f(x)^2", "a", "b") + "</mrow>")}
+      </table></div>`);
+  }
+
+  // ================================================================ STAGE (graph + labs)
+  function renderTabs() {
+    $("#tabs").innerHTML = [["graph", "📈 Бодлогын график"], ["hunt", "📏 Талбай агнуур"], ["riemann", "🧮 Риманы нийлбэр"], ["machine", "🔁 Буцаах машин"]]
+      .map(([k, l]) => `<button class="tab ${S.tab === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
+    $$("#tabs .tab").forEach((b) => b.addEventListener("click", () => { Snd.click(); S.tab = b.dataset.k; if (S.tab !== "graph") ensureLab(); renderTabs(); drawStage(); }));
+  }
+  const PRESETS = [["x^2", 0, 2], ["sin(x)", 0, Math.PI], ["e^x", 0, 1], ["1/x", 1, Math.E], ["sqrt(x)", 0, 4], ["4-x^2", -2, 2], ["cos(x)", 0, Math.PI]];
+  function ensureLab() { if (!S.lab.inited) { S.lab.inited = true; if (S.pr && /def|area|between|vol/.test(S.pr.t)) loadLabFromProblem(); } }
+  function loadLabFromProblem() {
+    const pr = S.pr; if (!pr || !pr.a) return;
+    const par = pr.params || {};
+    let f = pr.f; if (pr.t === "between") f = `(${pr.f})-(${pr.f2})`; if (pr.t === "vol") f = `pi (${pr.f})^2`;
+    if (pr.params) for (const [k, v] of Object.entries(par)) f = f.replace(new RegExp(`\\b${k}\\b`, "g"), `(${v})`);
+    if (pr.t === "area") f = `|${f}|`;
+    S.lab.f = f; S.lab.a = M.value(pr.a, par); S.lab.b = M.value(pr.b, par); S.lab.inited = true;
+  }
+
+  function drawStage(animate) {
+    const lab = $("#labBox");
+    cancelAnimationFrame(S.anim);
+    if (S.tab === "graph") { lab.innerHTML = graphCaption(); drawProblemGraph(animate); return; }
+    if (S.tab === "hunt") return huntUI();
+    if (S.tab === "riemann") return riemannUI();
+    if (S.tab === "machine") return machineUI();
+  }
+  function graphCaption() {
+    const pr = S.pr; if (!pr) return "";
+    if (pr.t === "anti" || pr.t === "ivp") return `<div class="note">Цэнхэр — интегралын доорх функц f(x). ${S.revealed ? "Ягаан тасархай — эх функц F(x): түүний налуу (уламжлал) нь цэг бүрт f(x)-тэй тэнцүү." : "Хариуны дараа эх функцийн график гарна."}</div>`;
+    if (pr.t === "par") return `<div class="note">${S.revealed ? "a = 4, b = 1/π үеийн f(x)-ийн график, [0; 6] дээрх интеграл." : "a, b тодорхойгүй — хариуны дараа график гарна."}</div>`;
+    if (pr.t === "eq") return `<div class="note">${S.revealed ? "Будсан хэсгийн (тэмдэгтэй) талбай нь тэгшитгэлийн баруун талтай тэнцүү." : "Интеграл доорх функцийн график. Дээд хилийг олох хэрэгтэй."}</div>`;
+    if (pr.t === "vol") return `<div class="note">Муруйг Ox тэнхлэгийг тойруулан эргүүлэхэд биеийн огтлол бүр πy² талбайтай дугуй болно.</div>`;
+    return `<div class="note">Цэнхэр — Ox-оос дээрх, ягаан — доорх хэсэг. ${S.revealed ? "" : "Хариуны дараа талбайг «шүүрдэх» хөдөлгөөнт дүрслэл гарна."}</div>`;
+  }
+
+  // --------------- canvas helpers
+  function setupCanvas() {
+    const cv = $("#cv"), dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    const c = cv.getContext("2d", { willReadFrequently: true }); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c, W: r.width, H: r.height };
+  }
+  function makeView(W, H, x0, x1, fns, extraY = []) {
+    const ys = [...extraY];
+    for (const f of fns) for (let i = 0; i <= 300; i++) { const y = f(x0 + ((x1 - x0) * i) / 300); if (isFinite(y)) ys.push(y); }
+    ys.sort((a, b) => a - b);
+    let lo = ys.length ? ys[Math.floor(ys.length * 0.07)] : -1, hi = ys.length ? ys[Math.ceil(ys.length * 0.93) - 1] : 1;
+    lo = Math.min(lo, 0); hi = Math.max(hi, 0);
+    if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.15; lo -= pad; hi += pad;
+    const L = 34, R = 10, T = 12, B = 26;
+    return { x0, x1, y0: lo, y1: hi, W, H, sx: (x) => L + ((x - x0) / (x1 - x0)) * (W - L - R), sy: (y) => T + ((hi - y) / (hi - lo)) * (H - T - B), L, R, T, B };
+  }
+  function niceStep(span) { const r = span / 6, p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  function drawAxes(c, V, trig) {
+    c.fillStyle = "#FBFCFF"; c.fillRect(0, 0, V.W, V.H);
+    c.strokeStyle = "#E3E9FA"; c.lineWidth = 1; c.font = "11px system-ui"; c.fillStyle = "#6B7390";
+    let xs = [];
+    if (trig) { const st = (V.x1 - V.x0) > 8 ? Math.PI / 2 : (V.x1 - V.x0) > 3 ? Math.PI / 4 : Math.PI / 12; for (let k = Math.ceil(V.x0 / st); k * st <= V.x1; k++) xs.push([k * st, piLabel(k, st)]); }
+    else { const st = niceStep(V.x1 - V.x0); for (let k = Math.ceil(V.x0 / st); k * st <= V.x1 + 1e-9; k++) xs.push([k * st, fmt(k * st, 3)]); }
+    c.textAlign = "center";
+    for (const [x, l] of xs) { const X = V.sx(x); c.beginPath(); c.moveTo(X, V.T); c.lineTo(X, V.H - V.B); c.stroke(); if (Math.abs(x) > 1e-9) c.fillText(l, X, V.H - 8); }
+    const sy = niceStep(V.y1 - V.y0); c.textAlign = "right";
+    for (let k = Math.ceil(V.y0 / sy); k * sy <= V.y1; k++) { const Y = V.sy(k * sy); c.beginPath(); c.moveTo(V.L, Y); c.lineTo(V.W - V.R, Y); c.stroke(); if (k) c.fillText(fmt(k * sy, 3), V.L - 4, Y + 4); }
+    c.strokeStyle = "#1B2140"; c.lineWidth = 1.6;
+    const Y0 = V.sy(0); c.beginPath(); c.moveTo(V.L, Y0); c.lineTo(V.W - V.R, Y0); c.stroke();
+    if (V.x0 < 0 && V.x1 > 0) { const X0 = V.sx(0); c.beginPath(); c.moveTo(X0, V.T); c.lineTo(X0, V.H - V.B); c.stroke(); c.textAlign = "right"; c.fillText("0", X0 - 4, Y0 + 13); }
+  }
+  function piLabel(k, st) {
+    const n = Math.round((k * st) / (Math.PI / 12)); if (!n) return "0";
+    const g = (a, b) => (b ? g(b, a % b) : a), d = g(Math.abs(n), 12), num = n / d, den = 12 / d;
+    const s = (num === 1 ? "" : num === -1 ? "−" : String(num).replace("-", "−")) + "π";
+    return den === 1 ? s : s + "/" + den;
+  }
+  function plot(c, V, f, color, width = 2.6, dash = null) {
+    c.save(); c.beginPath(); c.rect(V.L, V.T, V.W - V.L - V.R, V.H - V.T - V.B); c.clip();
+    c.strokeStyle = color; c.lineWidth = width; if (dash) c.setLineDash(dash);
+    c.beginPath(); let pen = false, prevY = null; const N = 700, span = V.y1 - V.y0;
+    for (let i = 0; i <= N; i++) {
+      const x = V.x0 + ((V.x1 - V.x0) * i) / N, y = f(x);
+      if (!isFinite(y) || (prevY !== null && Math.abs(y - prevY) > span * 1.5)) { pen = false; prevY = isFinite(y) ? y : null; continue; }
+      const yy = Math.max(V.y0 - span, Math.min(V.y1 + span, y));
+      if (!pen) { c.moveTo(V.sx(x), V.sy(yy)); pen = true; } else c.lineTo(V.sx(x), V.sy(yy));
+      prevY = y;
+    }
+    c.stroke(); c.restore();
+  }
+  function shade(c, V, f, g, a, b, colPos = "rgba(45,107,255,.28)", colNeg = "rgba(255,62,154,.28)") {
+    // f-ээс g хүртэл (g нь 0 байж болно) будна
+    c.save(); c.beginPath(); c.rect(V.L, V.T, V.W - V.L - V.R, V.H - V.T - V.B); c.clip();
+    const N = 360, lo = Math.min(a, b), hi = Math.max(a, b), dx = (hi - lo) / N;
+    for (let i = 0; i < N; i++) {
+      const x = lo + dx * (i + 0.5), y = f(x), yg = g(x);
+      if (!isFinite(y) || !isFinite(yg)) continue;
+      c.fillStyle = y >= yg ? colPos : colNeg;
+      const X0 = V.sx(lo + dx * i), X1 = V.sx(lo + dx * (i + 1));
+      const top = V.sy(Math.min(V.y1 + 10, Math.max(V.y0 - 10, Math.max(y, yg)))), bot = V.sy(Math.min(V.y1 + 10, Math.max(V.y0 - 10, Math.min(y, yg))));
+      c.fillRect(X0, top, X1 - X0 + 0.6, bot - top);
+    }
+    c.restore();
+  }
+  function vline(c, V, x, color = "#1B2140", label) {
+    const X = V.sx(x); c.save(); c.strokeStyle = color; c.setLineDash([5, 4]); c.lineWidth = 1.4; c.beginPath(); c.moveTo(X, V.T); c.lineTo(X, V.H - V.B); c.stroke(); c.restore();
+    if (label) { c.fillStyle = color; c.font = "bold 12px system-ui"; c.textAlign = "center"; c.fillText(label, X, V.T + 12); }
+  }
+  function cumulative(f, a, b, n = 600) {
+    const xs = [a], cs = [0]; const h = (b - a) / n; let s = 0, prev = f(a);
+    if (!isFinite(prev)) prev = f(a + h * 1e-3);
+    for (let i = 1; i <= n; i++) { const x = a + h * i; let y = f(x); if (!isFinite(y)) y = f(x - h * 1e-3); const m = f(x - h / 2); s += (h / 6) * ((isFinite(prev) ? prev : 0) + 4 * (isFinite(m) ? m : 0) + (isFinite(y) ? y : 0)); xs.push(x); cs.push(s); prev = y; }
+    return (x) => { const k = Math.max(0, Math.min(n, Math.round(((x - a) / (b - a)) * n))); return cs[k]; };
+  }
+  function badge(html) { $("#cvBadge").innerHTML = html; $("#cvBadge").classList.toggle("hidden", !html); }
+  function legend(html) { $("#cvLeg").innerHTML = html; $("#cvLeg").classList.toggle("hidden", !html); }
+
+  // --------------- problem graph
+  function drawProblemGraph(animate) {
+    const pr = S.pr; const { c, W, H } = setupCanvas(); badge(""); legend("");
+    if (!pr) { c.clearRect(0, 0, W, H); return; }
+    const v = pr.v || "x", par = pr.params || {};
+    const isTrig = /sin|cos|tg|ctg|sec|pi/.test(pr.f + (pr.a || "") + (pr.b || "") + (pr.g || ""));
+    if (pr.t === "anti" || pr.t === "ivp") {
+      const f = M.compile(pr.f, v, par), F = M.compile(pr.F, v, par);
+      const [x0, x1] = pr.dom ? pr.dom : isTrig ? [-Math.PI / 2, Math.PI / 2] : [-3.5, 3.5];
+      const fns = S.revealed ? [f, F] : [f];
+      const V = makeView(W, H, x0, x1, fns); drawAxes(c, V, isTrig);
+      plot(c, V, f, "#2D6BFF");
+      if (S.revealed) { plot(c, V, F, "#FF3E9A", 2.6, [7, 5]); if (pr.t === "ivp") { const X = M.value(pr.x0), Y = M.value(pr.y0); c.fillStyle = "#E0A100"; c.beginPath(); c.arc(V.sx(X), V.sy(Y), 6, 0, 7); c.fill(); } }
+      legend(`<span style="color:#2D6BFF">━ f(${v})</span>${S.revealed ? `<br><span style="color:#FF3E9A">┅ F(${v})</span>` : ""}`);
+      return;
+    }
+    if (pr.t === "par") {
+      if (!S.revealed) { const V = makeView(W, H, 0, 6, [() => 1, () => -1]); drawAxes(c, V, false); badge("a = ?   b = ?"); return; }
+      const f = M.compile(pr.f, "x", { a: 4, b: 1 / Math.PI });
+      const V = makeView(W, H, -0.5, 6.5, [f]); drawAxes(c, V, false); shade(c, V, f, () => 0, 0, 6); plot(c, V, f, "#2D6BFF"); vline(c, V, 0); vline(c, V, 6, "#1B2140", "6");
+      badge(`∫₀⁶ f dx = 22/π ≈ ${fmt(22 / Math.PI)}`); return;
+    }
+    if (pr.t === "eq") {
+      const g = M.compile(pr.g, "t"), lo = M.value(pr.lo), roots = pr.roots.map((r) => M.value(r)), hiR = Math.max(lo, ...roots), loR = Math.min(lo, ...roots);
+      const span = Math.max(1, hiR - loR), x0 = loR - span * 0.25, x1 = hiR + span * 0.25;
+      const V = makeView(W, H, x0, x1, [g]); drawAxes(c, V, isTrig);
+      if (S.revealed) { const r = roots[roots.length - 1]; animSweep(c, V, g, () => 0, lo, r, "eq", animate, () => { plot(c, V, g, "#2D6BFF"); roots.forEach((x) => { c.fillStyle = "#E0A100"; c.beginPath(); c.arc(V.sx(x), V.sy(0), 6, 0, 7); c.fill(); }); vline(c, V, lo, "#1B2140", "t=" + fmt(lo, 2)); }); }
+      else { plot(c, V, g, "#2D6BFF"); vline(c, V, lo); }
+      return;
+    }
+    // def / area / between / vol
+    const a = M.value(pr.a, par), b = M.value(pr.b, par);
+    const lo = Math.min(a, b), hi = Math.max(a, b), w = Math.max(hi - lo, 0.5);
+    const f = M.compile(pr.f, v, par);
+    const f2 = pr.t === "between" ? M.compile(pr.f2, v, par) : () => 0;
+    const x0 = lo - w * 0.3, x1 = hi + w * 0.3;
+    const fns = pr.t === "vol" ? [f, (x) => -f(x)] : [f, f2];
+    const V = makeView(W, H, x0, x1, fns);
+    drawAxes(c, V, isTrig);
+    const finish = () => {
+      if (pr.t === "vol") { plot(c, V, (x) => -f(x), "#2D6BFF", 2, [6, 4]); disks(c, V, f, lo, hi); }
+      plot(c, V, f, "#2D6BFF"); if (pr.t === "between") plot(c, V, f2, "#E0A100");
+      vline(c, V, a, "#1B2140", "a"); vline(c, V, b, "#1B2140", "b");
+    };
+    if (S.revealed) {
+      const lowF = pr.t === "vol" ? (x) => -f(x) : f2;
+      animSweep(c, V, f, lowF, a, b, pr.t, animate, finish);
+    } else { shade(c, V, f, pr.t === "vol" ? (x) => -f(x) : f2, a, b, "rgba(45,107,255,.12)", "rgba(255,62,154,.12)"); finish(); badge(pr.t === "vol" ? "V = ?" : pr.t === "def" ? "∫ = ?" : "S = ?"); }
+    legend(pr.t === "between" ? `<span style="color:#2D6BFF">━ ${esc(pr.f)}</span><br><span style="color:#E0A100">━ y = ${esc(pr.f2)}</span>` : "");
+  }
+  function disks(c, V, f, lo, hi) {
+    c.save(); c.strokeStyle = "rgba(255,62,154,.7)"; c.lineWidth = 1.5;
+    for (let k = 0; k <= 5; k++) { const x = lo + ((hi - lo) * k) / 5, r = Math.abs(f(x)); if (!isFinite(r)) continue; const rx = Math.max(4, (V.sx(lo + (hi - lo) / 10) - V.sx(lo)) * 0.6), ry = Math.abs(V.sy(r) - V.sy(0)); c.beginPath(); c.ellipse(V.sx(x), V.sy(0), rx, ry, 0, 0, 7); c.stroke(); }
+    c.restore();
+  }
+  function animSweep(c, V, f, g, a, b, kind, animate, finish) {
+    const pr = S.pr, base = c.getImageData(0, 0, c.canvas.width, c.canvas.height);
+    const integ = kind === "area" ? (x) => Math.abs(f(x)) : kind === "vol" ? (x) => Math.PI * f(x) * f(x) : (x) => f(x) - g(x);
+    const cum = cumulative(integ, a, b);
+    const target = kind === "eq" ? M.value(pr.rhs) : M.targetValue(pr);
+    const label = kind === "vol" ? "V" : kind === "area" || kind === "between" ? "S" : "∫";
+    const t0 = performance.now(), D = animate ? 1800 : 0;
+    const frame = (t) => {
+      const p = D ? Math.min(1, (t - t0) / D) : 1, e = 1 - Math.pow(1 - p, 2), xe = a + (b - a) * e;
+      c.putImageData(base, 0, 0);
+      if (Math.abs(xe - a) > 1e-12) shade(c, V, f, g, a, xe);
+      finish(); vline(c, V, xe, "#FF3E9A");
+      badge(`${label} = ${fmt(p < 1 ? cum(xe) : target)}${p >= 1 ? " ✔" : ""}`);
+      if (p < 1) S.anim = requestAnimationFrame(frame);
+    };
+    S.anim = requestAnimationFrame(frame);
+  }
+
+  // --------------- lab: area hunt
+  function labHeader() {
+    const L = S.lab;
+    return `<div class="row"><label>f(x) =</label><input type="text" id="lf" value="${esc(L.f)}" style="flex:1"><label>a</label><input type="number" id="la" value="${+L.a.toFixed(4)}" step="0.1" style="width:80px"><label>b</label><input type="number" id="lb" value="${+L.b.toFixed(4)}" step="0.1" style="width:80px"></div>
+      <div class="row">${PRESETS.map(([f, a, b], k) => `<button class="pill" data-p="${k}">${esc(f)}</button>`).join("")}${S.pr && /def|area|between|vol/.test(S.pr.t) ? `<button class="pill on" id="lCur">📘 Одоогийн бодлого</button>` : ""}</div>`;
+  }
+  function bindLabHeader(redraw) {
+    const L = S.lab, read = () => { L.f = $("#lf").value; L.a = parseFloat($("#la").value) || 0; L.b = parseFloat($("#lb").value) || 0; redraw(); };
+    ["#lf", "#la", "#lb"].forEach((s) => $(s).addEventListener("change", read));
+    $$("[data-p]").forEach((b) => b.addEventListener("click", () => { Snd.click(); const [f, a, bb] = PRESETS[+b.dataset.p]; L.f = f; L.a = a; L.b = bb; drawStage(); }));
+    const cur = $("#lCur"); if (cur) cur.addEventListener("click", () => { Snd.click(); loadLabFromProblem(); drawStage(); });
+  }
+  function labFn() { try { const fn = M.compile(S.lab.f, "x"); M.parse(S.lab.f); return fn; } catch (e) { return null; } }
+  function huntUI() {
+    ensureLab();
+    $("#labBox").innerHTML = `<div class="lab">${labHeader()}
+      <div class="row"><label>🤔 Таны таамаг: S ≈</label><input type="text" id="hg" value="${esc(S.lab.guess)}" style="width:110px" placeholder="жишээ 2,5"><button class="big pink" id="hGo" style="padding:9px 14px">📏 Интегралаар шалгах</button></div>
+      <div id="hOut" class="note">Графикийг хараад нүдээрээ талбайг тааж үзээрэй (тор бүр нэгж талбайг харуулна). Дараа нь интеграл хариуг гаргана.</div></div>`;
+    bindLabHeader(() => huntDraw(false));
+    $("#hGo").addEventListener("click", () => { Snd.click(); S.lab.guess = $("#hg").value; huntDraw(true); });
+    huntDraw(false);
+  }
+  function huntDraw(check) {
+    const f = labFn(), L = S.lab; const { c, W, H } = setupCanvas(); badge(""); legend("");
+    if (!f) { c.clearRect(0, 0, W, H); badge("⚠ Функц буруу бичигдсэн"); return; }
+    const lo = Math.min(L.a, L.b), hi = Math.max(L.a, L.b), w = Math.max(hi - lo, 0.5);
+    const V = makeView(W, H, lo - w * 0.25, hi + w * 0.25, [f]); drawAxes(c, V, /sin|cos|tg|pi/.test(L.f));
+    const finish = () => { plot(c, V, f, "#2D6BFF"); vline(c, V, L.a, "#1B2140", "a"); vline(c, V, L.b, "#1B2140", "b"); };
+    if (!check) { shade(c, V, f, () => 0, L.a, L.b, "rgba(45,107,255,.15)", "rgba(255,62,154,.15)"); finish(); badge("S = ?"); return; }
+    const val = M.simpson(f, L.a, L.b, 4000), area = M.simpson((x) => Math.abs(f(x)), L.a, L.b, 4000);
+    const base = c.getImageData(0, 0, c.canvas.width, c.canvas.height), cum = cumulative((x) => Math.abs(f(x)), L.a, L.b);
+    const t0 = performance.now(); Snd.reveal();
+    const frame = (t) => {
+      const p = Math.min(1, (t - t0) / 1800), xe = L.a + (L.b - L.a) * (1 - Math.pow(1 - p, 2));
+      c.putImageData(base, 0, 0); shade(c, V, f, () => 0, L.a, xe); finish(); vline(c, V, xe, "#FF3E9A");
+      badge(`S = ${fmt(p < 1 ? cum(xe) : area)}`);
+      if (p < 1) S.anim = requestAnimationFrame(frame); else huntResult(val, area);
+    };
+    S.anim = requestAnimationFrame(frame);
+  }
+  function huntResult(val, area) {
+    let g; try { g = M.value(S.lab.guess); } catch (e) { g = NaN; }
+    const out = $("#hOut"); if (!out) return;
+    const sameSign = Math.abs(val - area) < 1e-9;
+    let msg = `Тодорхой интеграл: ${M.math(`<mrow>${M.integralML(S.lab.f, "x", fmt(S.lab.a, 4).replace(",", "."), fmt(S.lab.b, 4).replace(",", "."))}<mo>≈</mo><mn>${fmt(val)}</mn></mrow>`)}`;
+    if (!sameSign) msg += `<br>Функц тэмдгээ сольдог тул <b>талбай</b> = ∫|f| ≈ ${fmt(area)} (интеграл нь доорх хэсгийг хасч тооцдог).`;
+    if (isFinite(g)) {
+      const err = Math.abs(g - area) / Math.max(1e-9, Math.abs(area)) * 100;
+      const stars = err < 5 ? "⭐⭐⭐" : err < 15 ? "⭐⭐" : err < 30 ? "⭐" : "🙈";
+      msg += `<br>Таны таамаг ${fmt(g)} — зөрүү ${fmt(err, 1)}% ${stars}`;
+      if (err < 5) { Snd.correct(); say("Нүд чинь интеграл шиг нарийн юм! 🎯", "happy"); } else if (err < 15) { Snd.plus(); say("Маш ойрхон! 👍", "happy"); } else { Snd.minus(); say("Дахиад оролдоод үзээрэй 😉", "think"); }
+    }
+    out.innerHTML = msg;
+  }
+
+  // --------------- lab: Riemann
+  function riemannUI() {
+    ensureLab(); const L = S.lab;
+    $("#labBox").innerHTML = `<div class="lab">${labHeader()}
+      <div class="row"><label>Тэгш өнцөгтийн тоо n = <b id="rn">${L.n}</b></label><input type="range" id="rN" min="1" max="200" value="${L.n}"><button class="pill" id="rPlay">▶ Автомат</button></div>
+      <div class="row">${[["left", "Зүүн цэг"], ["right", "Баруун цэг"], ["mid", "Дунд цэг"], ["trap", "Трапец"]].map(([k, l]) => `<button class="pill ${L.kind === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>
+      <div class="stat"><div><b id="rS">—</b><span>Риманы нийлбэр Sₙ</span></div><div><b id="rI">—</b><span>∫ (Симпсон)</span></div><div><b id="rE">—</b><span>Алдаа |Sₙ − ∫|</span></div></div></div>`;
+    bindLabHeader(riemannDraw);
+    $("#rN").addEventListener("input", (e) => { L.n = +e.target.value; $("#rn").textContent = L.n; riemannDraw(); });
+    $$("[data-k]", $("#labBox")).forEach((b) => b.addEventListener("click", () => { Snd.click(); L.kind = b.dataset.k; riemannUI(); }));
+    $("#rPlay").addEventListener("click", () => {
+      Snd.click(); clearInterval(S.rPlay); L.n = 1;
+      S.rPlay = setInterval(() => { if (S.tab !== "riemann" || !$("#rN")) return clearInterval(S.rPlay); L.n = L.n < 10 ? L.n + 1 : Math.min(200, Math.round(L.n * 1.25)); $("#rN").value = L.n; $("#rn").textContent = L.n; riemannDraw(); Snd.key(); if (L.n >= 200) clearInterval(S.rPlay); }, 260);
+    });
+    riemannDraw();
+  }
+  function riemannDraw() {
+    const f = labFn(), L = S.lab; const { c, W, H } = setupCanvas(); badge(""); legend("");
+    if (!f) { c.clearRect(0, 0, W, H); badge("⚠ Функц буруу бичигдсэн"); return; }
+    const a = L.a, b = L.b, lo = Math.min(a, b), hi = Math.max(a, b), w = Math.max(hi - lo, 0.5);
+    const V = makeView(W, H, lo - w * 0.2, hi + w * 0.2, [f]); drawAxes(c, V, /sin|cos|tg|pi/.test(L.f));
+    const n = L.n, h = (b - a) / n;
+    c.save(); c.beginPath(); c.rect(V.L, V.T, V.W - V.L - V.R, V.H - V.T - V.B); c.clip();
+    for (let i = 0; i < n; i++) {
+      const xa = a + i * h, xb = xa + h;
+      const ya = f(xa), yb = f(xb), ym = f((xa + xb) / 2);
+      const Y0 = V.sy(0);
+      c.lineWidth = n > 60 ? 0.5 : 1.2;
+      if (L.kind === "trap") {
+        if (!isFinite(ya) || !isFinite(yb)) continue;
+        c.fillStyle = (ya + yb) / 2 >= 0 ? "rgba(45,107,255,.3)" : "rgba(255,62,154,.3)"; c.strokeStyle = "#1B47C2";
+        c.beginPath(); c.moveTo(V.sx(xa), Y0); c.lineTo(V.sx(xa), V.sy(ya)); c.lineTo(V.sx(xb), V.sy(yb)); c.lineTo(V.sx(xb), Y0); c.closePath(); c.fill(); c.stroke();
+      } else {
+        const y = L.kind === "left" ? ya : L.kind === "right" ? yb : ym; if (!isFinite(y)) continue;
+        c.fillStyle = y >= 0 ? "rgba(45,107,255,.3)" : "rgba(255,62,154,.3)"; c.strokeStyle = y >= 0 ? "#1B47C2" : "#C81F72";
+        const X = V.sx(Math.min(xa, xb)), Wd = Math.abs(V.sx(xb) - V.sx(xa)), Y = V.sy(Math.max(y, 0)), Hd = Math.abs(V.sy(y) - Y0);
+        c.fillRect(X, Y, Wd, Hd); c.strokeRect(X, Y, Wd, Hd);
+      }
+    }
+    c.restore(); plot(c, V, f, "#1B2140", 2.4);
+    const Sn = M.riemann(f, a, b, n, L.kind), I = M.simpson(f, a, b, 4000);
+    $("#rS").textContent = fmt(Sn); $("#rI").textContent = fmt(I); $("#rE").textContent = fmt(Math.abs(Sn - I), 5);
+    badge(`n = ${n}:  Sₙ = ${fmt(Sn)}`);
+  }
+
+  // --------------- lab: reverse machine
+  function machineUI() {
+    const L = S.lab;
+    if (!L.machf) L.machf = S.pr && S.pr.t === "anti" ? S.pr.f : "2x cos(x^2)";
+    $("#labBox").innerHTML = `<div class="lab">
+      <div class="note">🤖 Буцаах машин: эх функц F(x)-ээ оруулахад машин түүний уламжлалыг олон цэгт бодож, f(x)-тэй харьцуулна. Таарвал эх функц зөв!</div>
+      <div class="row"><label>f(x) =</label><input type="text" id="mf" value="${esc(L.machf)}" style="flex:1"></div>
+      <div class="row"><label>F(x) =</label><input type="text" id="mF" value="${esc(L.machF)}" style="flex:1" placeholder="эх функцээ бич"><button class="big pink" id="mGo" style="padding:9px 14px">⚙️ Уламжлал авах</button></div>
+      <div id="mOut" class="note">${L.machMsg || ""}</div></div>`;
+    $("#mGo").addEventListener("click", () => { Snd.click(); L.machf = $("#mf").value; L.machF = $("#mF").value; runMachine(); });
+    $("#mF").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#mGo").click(); });
+    machineDraw();
+  }
+  function runMachine() {
+    const L = S.lab; if (!$("#mOut")) return machineUI();
+    let r;
+    try { M.parse(L.machf); r = M.checkAnti({ id: "mach" + L.machf, f: L.machf }, L.machF); } catch (e) { r = { ok: false, msg: e.message }; }
+    L.machMsg = r.ok ? `✅ <b>F′(x) = f(x)</b> — ${r.msg}` : `❌ ${esc(r.msg)}`;
+    $("#mOut").innerHTML = L.machMsg; r.ok ? (Snd.correct(), say("Машин баталлаа: эх функц зөв! ⚙️✅", "happy")) : (Snd.wrong(), say("Уламжлал нь таарахгүй байна 🔧", "sad"));
+    machineDraw();
+  }
+  function machineDraw() {
+    const L = S.lab; const { c, W, H } = setupCanvas(); badge(""); legend("");
+    let f, F; try { M.parse(L.machf); f = M.compile(L.machf, "x"); } catch (e) { c.clearRect(0, 0, W, H); badge("⚠ f(x) буруу бичигдсэн"); return; }
+    try { if (L.machF.trim()) { M.parse(L.machF); F = M.compile(L.machF, "x"); } } catch (e) { F = null; }
+    const trig = /sin|cos|tg|pi/.test(L.machf);
+    const [x0, x1] = trig ? [-Math.PI, Math.PI] : [-3.5, 3.5];
+    const dF = F ? (x) => M.derivative(F, x) : null;
+    const V = makeView(W, H, x0, x1, [f]); drawAxes(c, V, trig);
+    plot(c, V, f, "#2D6BFF", 4);
+    if (dF) { c.fillStyle = "#FF3E9A"; for (let i = 0; i <= 60; i++) { const x = x0 + ((x1 - x0) * i) / 60, y = dF(x); if (isFinite(y) && y > V.y0 - 1 && y < V.y1 + 1) { c.beginPath(); c.arc(V.sx(x), V.sy(y), 3.4, 0, 7); c.fill(); } } plot(c, V, F, "#E0A100", 1.8, [5, 4]); }
+    legend(`<span style="color:#2D6BFF">━ f(x)</span>${dF ? `<br><span style="color:#FF3E9A">● F′(x) (машин)</span><br><span style="color:#E0A100">┅ F(x)</span>` : ""}`);
+  }
+
+  // ================================================================ misc
+  function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  function init() {
+    $("#robotSlot").innerHTML = `<div class="robot">${robotSVG()}<div class="bubble">Сайн уу! Тоглоомоо эхлүүлье 🚀</div></div>`;
+    $("#bSound").addEventListener("click", () => { const m = Snd.toggle(); $("#bSound").textContent = m ? "🔇" : "🔊"; if (!m) Snd.click(); });
+    $("#bRules").addEventListener("click", () => { Snd.click(); openRules(); });
+    $("#bForm").addEventListener("click", () => { Snd.click(); openFormulas(); });
+    $("#bNew").addEventListener("click", () => { Snd.click(); if (!S.game || S.game.phase === "over" || confirm("Шинэ тоглоом эхлүүлэх үү? Одоогийн оноо устна.")) { S.prevScores = null; openSetup(); } });
+    renderTabs();
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => drawStage(false), 150); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const o = $$(".ov").pop(); if (o && $(".close", o)) o.remove(); } });
+    openSetup();
+    // тест/хөгжүүлэлтэд
+    window.__sim = { S, submit, nextProblem, openDice, revealPhase, endGame, drawStage, M };
+  }
+  document.addEventListener("DOMContentLoaded", init);
+})();
+</script>
+</body>
+</html>

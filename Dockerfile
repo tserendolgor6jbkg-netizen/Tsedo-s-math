@@ -5,6 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HOST=0.0.0.0 \
     PORT=8000 \
     DATABASE_PATH=/data/platform.sqlite3 \
+    CANONICAL_URL=https://tsedo-s-math.aidolab.mn \
     APP_ENV=production \
     COOKIE_SECURE=1 \
     ALLOW_CONSOLE_PASSWORD_RESET=0

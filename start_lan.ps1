@@ -10,6 +10,14 @@ Set-Location -LiteralPath $root
 $python = Get-Command python -ErrorAction Stop
 $env:HOST = "0.0.0.0"
 $env:PORT = [string]$Port
+# LAN болон түр холбоосоор (Cloudflare Tunnel) орох үед өөр домэйн руу чиглүүлэхгүй.
+$env:CANONICAL_URL = ""
+
+# Багшийн урилгын кодыг .env файлаас (байвал) уншина; ингэснээр асаах бүрт код өөрчлөгдөхгүй.
+if (-not $env:TEACHER_INVITE_CODE -and (Test-Path -LiteralPath ".env")) {
+  $line = Get-Content -LiteralPath ".env" -Encoding UTF8 | Where-Object { $_ -match '^\s*TEACHER_INVITE_CODE=' } | Select-Object -First 1
+  if ($line) { $env:TEACHER_INVITE_CODE = ($line -replace '^\s*TEACHER_INVITE_CODE=', '').Trim().Trim('"') }
+}
 
 $addresses = [System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName()) |
   Where-Object {

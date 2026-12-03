@@ -95,18 +95,20 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(len(course["chapters"]), 7)
         self.assertEqual(sum(len(chapter["topics"]) for chapter in course["chapters"]), 37)
         with server.connect_db() as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM criteria").fetchone()[0], 14)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM objectives").fetchone()[0], 39)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM objectives WHERE starred=1").fetchone()[0], 14)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises").fetchone()[0], 120)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM criteria WHERE chapter_id IN (SELECT id FROM chapters WHERE grade='12')").fetchone()[0], 14)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM objectives WHERE chapter_id IN (SELECT id FROM chapters WHERE grade='12')").fetchone()[0], 39)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM objectives WHERE starred=1 AND chapter_id IN (SELECT id FROM chapters WHERE grade='12')").fetchone()[0], 14)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises WHERE published=1 AND chapter_id IN (SELECT id FROM chapters WHERE grade='12')").fetchone()[0], 120)
+            # Шалгалтын тусгай сан: дасгалд харагдахгүй, нэгжийн шалгалтад л орно
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises WHERE published=0 AND id LIKE 'x12-%'").fetchone()[0], 70)
             for level in sorted(server.LEVELS):
                 self.assertEqual(
-                    db.execute("SELECT COUNT(*) FROM exercises WHERE level=?", (level,)).fetchone()[0],
+                    db.execute("SELECT COUNT(*) FROM exercises WHERE published=1 AND level=? AND chapter_id IN (SELECT id FROM chapters WHERE grade='12')", (level,)).fetchone()[0],
                     40,
                 )
-            rows = db.execute("SELECT answer_key FROM exercises").fetchall()
+            rows = db.execute("SELECT answer_key FROM exercises WHERE published=1 AND chapter_id IN (SELECT id FROM chapters WHERE grade='12')").fetchall()
             exercise_records = db.execute(
-                "SELECT chapter_id,topic,prompt,answer_key,criteria_json FROM exercises ORDER BY id"
+                "SELECT chapter_id,topic,prompt,answer_key,criteria_json FROM exercises WHERE published=1 AND chapter_id IN (SELECT id FROM chapters WHERE grade='12') ORDER BY id"
             ).fetchall()
             valid_criteria = {
                 chapter["id"]: {
@@ -128,14 +130,14 @@ class PlatformTests(unittest.TestCase):
         with server.connect_db() as db:
             for level in sorted(server.LEVELS):
                 self.assertEqual(
-                    db.execute("SELECT COUNT(*) FROM exercises WHERE chapter_id='polynomials' AND level=?", (level,)).fetchone()[0],
+                    db.execute("SELECT COUNT(*) FROM exercises WHERE published=1 AND chapter_id='polynomials' AND level=?", (level,)).fetchone()[0],
                     4,
                 )
             for chapter_id in ("functions", "derivatives", "integrals", "probability", "complex"):
                 for level in sorted(server.LEVELS):
                     self.assertEqual(
                         db.execute(
-                            "SELECT COUNT(*) FROM exercises WHERE chapter_id=? AND level=?",
+                            "SELECT COUNT(*) FROM exercises WHERE published=1 AND chapter_id=? AND level=?",
                             (chapter_id, level),
                         ).fetchone()[0],
                         6 if chapter_id == "functions" else 5,
@@ -146,7 +148,9 @@ class PlatformTests(unittest.TestCase):
         self.assertFalse(server.answer_matches("8", "7"))
 
     def test_curriculum_learning_content_and_quiz_integrity(self):
-        self.assertEqual(server.load_eesh_quizzes(), [])
+        eesh_quizzes = server.load_eesh_quizzes()
+        self.assertEqual([(quiz["year"], quiz["variant"]) for quiz in eesh_quizzes], [(2018, "А")])
+        self.assertEqual(len(eesh_quizzes[0]["game_questions"]), 3)
         lessons = server.load_lessons()
         self.assertEqual(len(lessons), 37)
         polynomial_lessons = [lesson for lesson in lessons if lesson["chapter_id"] == "polynomials"]
@@ -257,6 +261,99 @@ class PlatformTests(unittest.TestCase):
         for lesson in catalog["lessons"]:
             self.assertTrue(all("answer" not in question for question in lesson["quiz"]))
             self.assertEqual(lesson["media"], [])
+
+    def test_simulations_builtin_teacher_crud_and_permissions(self):
+        def register(client, email, role):
+            payload = {"email": email, "display_name": role, "password": "SecurePassword34", "role": role}
+            if role == "teacher":
+                payload["teacher_invite_code"] = "TESTTEACHER42"
+            status, _ = self.post(client, "/api/auth/register", payload)
+            self.assertEqual(status, 201)
+
+        # нэвтрээгүй хэрэглэгч харах боломжгүй
+        self.assertEqual(self.client.request("GET", "/api/simulations?grade=12")[0], 401)
+
+        register(self.client, "t1@example.test", "teacher")
+        teacher2 = APIClient(self.base_url)
+        register(teacher2, "t2@example.test", "teacher")
+        student = APIClient(self.base_url)
+        register(student, "s1@example.test", "student")
+
+        # суурь 3 симуляц 12-р ангид, бусад ангид алга
+        status, result = student.request("GET", "/api/simulations?grade=12")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(result["simulations"]), 3)
+        self.assertTrue(all(item["builtin"] and not item["can_edit"] for item in result["simulations"]))
+        self.assertEqual(student.request("GET", "/api/simulations?grade=7")[1]["simulations"], [])
+        self.assertEqual(student.request("GET", "/api/simulations?grade=99")[0], 400)
+
+        # суурь симуляцийн frame: sandbox CSP-тэй
+        frame_url = result["simulations"][0]["frame_url"]
+        request = urllib.request.Request(self.base_url + frame_url)
+        with student.opener.open(request) as response:
+            self.assertIn("sandbox allow-scripts", response.headers["Content-Security-Policy"])
+            self.assertIn(b"<", response.read(50))
+
+        body = {"grade": "7", "topic": "Бутархай", "title": "Бутархайн тоглоом",
+                "description": "Бутархай харьцуулах.", "kind": "file", "html": "<html><body>hi</body></html>"}
+        # сурагч нэмэх боломжгүй
+        self.assertEqual(student.request("POST", "/api/simulations", body)[0], 403)
+        # буруу өгөгдөл
+        self.assertEqual(self.client.request("POST", "/api/simulations", {**body, "grade": "5"})[0], 400)
+        self.assertEqual(self.client.request("POST", "/api/simulations", {**body, "html": "plain"})[0], 400)
+        self.assertEqual(self.client.request("POST", "/api/simulations", {**body, "kind": "link", "url": "http://x.mn"})[0], 400)
+        self.assertEqual(self.client.request("POST", "/api/simulations", {**body, "title": ""})[0], 400)
+
+        status, created = self.client.request("POST", "/api/simulations", body)
+        self.assertEqual(status, 201)
+        sim_id = created["simulation"]["id"]
+        self.assertTrue(created["simulation"]["can_edit"])
+
+        # сурагчид 7-р ангийн жагсаалтад харагдана
+        status, result = student.request("GET", "/api/simulations?grade=7")
+        self.assertEqual([item["id"] for item in result["simulations"]], [sim_id])
+        self.assertFalse(result["simulations"][0]["can_edit"])
+        with student.opener.open(urllib.request.Request(self.base_url + f"/api/simulations/{sim_id}/frame")) as response:
+            self.assertEqual(response.read(), body["html"].encode("utf-8"))
+
+        # өөр багш, сурагч засах/устгах боломжгүй
+        self.assertEqual(teacher2.request("PUT", f"/api/simulations/{sim_id}", body)[0], 403)
+        self.assertEqual(teacher2.request("DELETE", f"/api/simulations/{sim_id}", {})[0], 403)
+        self.assertEqual(student.request("DELETE", f"/api/simulations/{sim_id}", {})[0], 403)
+
+        # өөрийн симуляцийг засах (html өгөхгүй бол хуучин файл хэвээр), холбоос болгох
+        edited = {k: v for k, v in body.items() if k != "html"}
+        edited["title"] = "Шинэ гарчиг"
+        status, result = self.client.request("PUT", f"/api/simulations/{sim_id}", edited)
+        self.assertEqual((status, result["simulation"]["title"]), (200, "Шинэ гарчиг"))
+        status, result = self.client.request("PUT", f"/api/simulations/{sim_id}", {**edited, "grade": "8", "kind": "link", "url": "https://example.com/sim"})
+        self.assertEqual((status, result["simulation"]["url"]), (200, "https://example.com/sim"))
+        self.assertEqual(student.request("GET", "/api/simulations?grade=7")[1]["simulations"], [])
+        self.assertEqual(len(student.request("GET", "/api/simulations?grade=8")[1]["simulations"]), 1)
+
+        # суурь симуляцийг засах/устгах боломжгүй
+        self.assertEqual(self.client.request("DELETE", "/api/simulations/builtin-polynomials", {})[0], 403)
+
+        # устгах
+        self.assertEqual(self.client.request("DELETE", f"/api/simulations/{sim_id}", {})[0], 200)
+        self.assertEqual(student.request("GET", "/api/simulations?grade=8")[1]["simulations"], [])
+
+    def test_phone_student_may_use_four_digit_pin_but_others_may_not(self):
+        reg = lambda client, payload: self.post(client, "/api/auth/register", payload)
+        status, result = reg(self.client, {"phone": "99112233", "display_name": "Сурагч Нэг", "password": "4821"})
+        self.assertEqual(status, 201)
+        self.assertEqual(result["user"]["phone"], "+97699112233")
+        # утасны дугаар болон 4 оронтой нууц үгээр нэвтрэх
+        other = APIClient(self.base_url)
+        status, _ = other.request("POST", "/api/auth/login", {"identifier": "99112233", "password": "4821"})
+        self.assertEqual(status, 200)
+        self.assertEqual(other.request("POST", "/api/auth/login", {"identifier": "99112233", "password": "0000"})[0], 401)
+        # 4 оронтой биш богино нууц үг, тоо биш нь татгалзана
+        for password in ("123", "12345", "abcd"):
+            self.assertEqual(reg(APIClient(self.base_url), {"phone": "99112244", "display_name": "Сурагч Хоёр", "password": password})[0], 400)
+        # имэйлээр бүртгүүлэх сурагч, багш 4 оронтой нууц үг ашиглах боломжгүй
+        self.assertEqual(reg(APIClient(self.base_url), {"email": "a@example.test", "display_name": "Сурагч", "password": "1234"})[0], 400)
+        self.assertEqual(reg(APIClient(self.base_url), {"email": "t@example.test", "phone": "99112255", "display_name": "Багш", "password": "1234", "role": "teacher", "teacher_invite_code": "TESTTEACHER42"})[0], 400)
 
     def test_teacher_lesson_media_upload_preview_and_delete_permissions(self):
         self.post(self.client, "/api/auth/register", {
@@ -656,18 +753,10 @@ class PlatformTests(unittest.TestCase):
         questions = self.client.request("GET", "/api/assessments/absolute-unit-test")[1]["assessment"]["questions"]
         self.assertEqual(len(questions), 10)
         self.assertTrue(all("answer" not in question for question in questions))
-        answers = {
-            "absolute-basic-01": "8",
-            "absolute-basic-04": "-6,6",
-            "absolute-basic-07": "-2<x<4",
-            "absolute-basic-10": "2<=x<=6",
-            "absolute-standard-01": "-2,3",
-            "absolute-standard-03": "-7<x<3",
-            "absolute-standard-05": "-1",
-            "absolute-standard-08": "x<-3 or x>7/3",
-            "absolute-advanced-04": "3",
-            "absolute-advanced-06": "x>-1",
-        }
+        self.assertTrue(all(question["id"].startswith("x12-absolute-") for question in questions))  # дасгалаас өөр бодлого
+        with server.connect_db() as db:
+            keys = {row["id"]: row["answer_key"] for row in db.execute("SELECT id,answer_key FROM exercises WHERE id LIKE 'x12-absolute-%'")}
+        answers = {question["id"]: keys[question["id"]].split("||")[0] for question in questions}
         status, result = self.post(
             self.client, f"/api/assessments/attempts/{started['attempt_id']}/submit", {"answers": answers}
         )
@@ -683,7 +772,7 @@ class PlatformTests(unittest.TestCase):
         chapters = server.load_curriculum()["chapters"]
         with server.connect_db() as db:
             assessments = db.execute(
-                "SELECT id,chapter_id,question_ids FROM assessments WHERE published=1"
+                "SELECT id,chapter_id,question_ids FROM assessments WHERE published=1 AND chapter_id IN (SELECT id FROM chapters WHERE grade='12')"
             ).fetchall()
             self.assertEqual({row["chapter_id"] for row in assessments}, {chapter["id"] for chapter in chapters})
             for assessment in assessments:
@@ -767,9 +856,9 @@ class PlatformTests(unittest.TestCase):
         materials = result["materials"]
         self.assertEqual(
             [(item["year"], item["variant"]) for item in materials],
-            [(2018, "А"), (2019, "А"), (2020, "Д"), (2021, "А"), (2022, "А")],
+            [(2018, "А"), (2019, "А"), (2020, "Д"), (2021, "А"), (2022, "А"), (2023, "А"), (2024, "А")],
         )
-        self.assertEqual([item["slide_count"] for item in materials], [43, 42, 47, 56, 54])
+        self.assertEqual([item["slide_count"] for item in materials], [43, 42, 47, 56, 54, 63, 61])
         self.assertTrue(all("filename" not in item for item in materials))
 
         with self.client.opener.open(self.base_url + materials[0]["download_url"]) as response:
@@ -851,6 +940,12 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(result["student"]["email"], "student@example.test")
         self.assertEqual(result["class"]["name"], "12А анги")
         self.assertEqual(self.post(self.client, path, {"email": "student@example.test"})[0], 409)
+        self.post(APIClient(self.base_url), "/api/auth/register", {
+            "phone": "99112255", "display_name": "Утасны сурагч", "password": "4821",
+        })
+        status, result = self.post(self.client, path, {"identifier": "9911 2255"})
+        self.assertEqual(status, 201)
+        self.assertEqual(result["student"]["phone"], "+97699112255")
         self.assertEqual(self.post(self.client, f"/api/classes/{'a' * 32}/students", {
             "email": "student@example.test",
         })[0], 404)
