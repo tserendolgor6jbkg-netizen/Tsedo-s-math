@@ -35,6 +35,9 @@ from contextlib import contextmanager
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 
+import assessment_center
+from assessment_center import XlsxCell
+
 ROOT = Path(__file__).resolve().parent
 INSTANCE = ROOT / "instance"
 DB_PATH = Path(os.environ.get("DATABASE_PATH", INSTANCE / "platform.sqlite3")).resolve()
@@ -60,7 +63,7 @@ SIMULATION_FRAME_CSP = (
 PROFILE_PHOTO_DIR = DB_PATH.parent / "uploads" / "profiles"
 COVER_IMAGE_DIR = DB_PATH.parent / "uploads" / "cover"
 LESSON_MEDIA_DIR = DB_PATH.parent / "uploads" / "lessons"
-STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js"}
+STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js"}
 ASSESSMENT_MINUTES = 20
 LEVELS = {"basic", "standard", "advanced"}
 RATE_LIMITS: dict[tuple[str, str], list[float]] = {}
@@ -907,6 +910,11 @@ def schema() -> None:
                 joined_at TEXT NOT NULL,
                 PRIMARY KEY (class_id, student_id)
             );
+            CREATE TABLE IF NOT EXISTS teacher_settings (
+                teacher_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                school_name TEXT NOT NULL DEFAULT '',
+                quarters_json TEXT
+            );
             CREATE TABLE IF NOT EXISTS assignments (
                 id TEXT PRIMARY KEY,
                 class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
@@ -1067,6 +1075,8 @@ def schema() -> None:
             ("classes", "weekly_goal", "INTEGER"),
             ("classes", "eesh_date", "TEXT"),
             ("exercise_attempts", "confidence", "TEXT"),
+            # Хоосон бол даалгавар бүх ангид; дүүрэн бол зөвхөн тэр сурагчид.
+            ("assignments", "student_id", "TEXT"),
         ):
             columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
             if column not in columns:
@@ -1461,6 +1471,32 @@ def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+XLSX_STYLE_IDS = {"good": 1, "ok": 2, "developing": 3, "attention": 4, "empty": 5, "header": 6, "title": 7}
+
+
+def xlsx_styles() -> str:
+    """Нүдний загвар: үнэлгээний 4 түвшний дэвсгэр өнгө, хоосон нүд, толгой, гарчиг."""
+    fills = ("FF12805B", "FFC7EBD9", "FFFBE0A0", "FFF6C0B4", "FFF0F1F6", "FFE4E7F5")
+    fill_xml = "".join(f'<fill><patternFill patternType="solid"><fgColor rgb="{color}"/><bgColor indexed="64"/></patternFill></fill>' for color in fills)
+    font = lambda extra, size=11: f'<font>{extra}<sz val="{size}"/><name val="Calibri"/></font>'
+    fonts = font("") + font('<b/><color rgb="FFFFFFFF"/>') + font("<b/>") + font("<b/>", 14)
+    xf = lambda font_id, fill_id, center=False: (
+        f'<xf numFmtId="0" fontId="{font_id}" fillId="{fill_id}" borderId="0" xfId="0" applyFont="1" applyFill="1"'
+        + (' applyAlignment="1"><alignment horizontal="center"/></xf>' if center else "/>"))
+    cells = xf(0, 0) + xf(1, 2, True) + xf(0, 3, True) + xf(0, 4, True) + xf(0, 5, True) + xf(0, 6, True) + xf(2, 7) + xf(3, 0)
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            f'<fonts count="4">{fonts}</fonts>'
+            f'<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>{fill_xml}</fills>'
+            '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+            '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            f'<cellXfs count="8">{cells}</cellXfs>'
+            '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')
+
+
+XLSX_STYLES = xlsx_styles()
+
+
 def xlsx_workbook(sheets: list[tuple[str, list[list[object]]]]) -> bytes:
     spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     office_rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -1476,6 +1512,7 @@ def xlsx_workbook(sheets: list[tuple[str, list[list[object]]]]) -> bytes:
             result = chr(65 + remainder) + result
         return result
 
+    styled = any(isinstance(value, XlsxCell) for _, rows in sheets for values in rows for value in values)
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         types = ET.Element(f"{{{content_types}}}Types")
@@ -1484,6 +1521,9 @@ def xlsx_workbook(sheets: list[tuple[str, list[list[object]]]]) -> bytes:
         ET.SubElement(types, f"{{{content_types}}}Override", {"PartName": "/xl/workbook.xml", "ContentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"})
         for index in range(len(sheets)):
             ET.SubElement(types, f"{{{content_types}}}Override", {"PartName": f"/xl/worksheets/sheet{index + 1}.xml", "ContentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"})
+        if styled:
+            ET.SubElement(types, f"{{{content_types}}}Override", {"PartName": "/xl/styles.xml", "ContentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"})
+            archive.writestr("xl/styles.xml", XLSX_STYLES)
         archive.writestr("[Content_Types].xml", ET.tostring(types, encoding="utf-8", xml_declaration=True))
 
         root_rels = ET.Element(f"{{{package_rel}}}Relationships")
@@ -1505,6 +1545,7 @@ def xlsx_workbook(sheets: list[tuple[str, list[list[object]]]]) -> bytes:
             for values in rows:
                 if len(values) > 1:  # ганц нүдтэй гарчиг баганыг өргөсгөхгүй
                     for column, value in enumerate(values, 1):
+                        value = value.value if isinstance(value, XlsxCell) else value
                         widths[column] = max(widths.get(column, 8), min(60, len(str("" if value is None else value)) + 2))
             if widths:
                 columns = ET.SubElement(worksheet, f"{{{spreadsheet}}}cols")
@@ -1515,15 +1556,21 @@ def xlsx_workbook(sheets: list[tuple[str, list[list[object]]]]) -> bytes:
                 row = ET.SubElement(data, f"{{{spreadsheet}}}row", {"r": str(row_number)})
                 for column_number, value in enumerate(values, 1):
                     reference = f"{column_name(column_number)}{row_number}"
+                    attributes = {"r": reference}
+                    if isinstance(value, XlsxCell):
+                        attributes["s"] = str(XLSX_STYLE_IDS[value.style])
+                        value = value.value
                     if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
-                        number_cell = ET.SubElement(row, f"{{{spreadsheet}}}c", {"r": reference})
+                        number_cell = ET.SubElement(row, f"{{{spreadsheet}}}c", attributes)
                         ET.SubElement(number_cell, f"{{{spreadsheet}}}v").text = str(value)
                         continue
-                    cell = ET.SubElement(row, f"{{{spreadsheet}}}c", {"r": reference, "t": "inlineStr"})
+                    cell = ET.SubElement(row, f"{{{spreadsheet}}}c", {**attributes, "t": "inlineStr"})
                     inline = ET.SubElement(cell, f"{{{spreadsheet}}}is")
                     text = ET.SubElement(inline, f"{{{spreadsheet}}}t")
                     text.text = "" if value is None else str(value)
             archive.writestr(f"xl/worksheets/sheet{index}.xml", ET.tostring(worksheet, encoding="utf-8", xml_declaration=True))
+        if styled:
+            ET.SubElement(rels, f"{{{package_rel}}}Relationship", {"Id": "rIdStyles", "Type": f"{office_rel}/styles", "Target": "styles.xml"})
         archive.writestr("xl/workbook.xml", ET.tostring(workbook, encoding="utf-8", xml_declaration=True))
         archive.writestr("xl/_rels/workbook.xml.rels", ET.tostring(rels, encoding="utf-8", xml_declaration=True))
     return output.getvalue()
@@ -2717,6 +2764,26 @@ class Handler(BaseHTTPRequestHandler):
                 student = self.require_role("student")
                 self.send_json(HTTPStatus.OK, self.student_progress(student["id"]))
                 return
+            if path.startswith("/api/teacher/assessment"):
+                teacher = self.require_role("teacher")
+                params = {key: values[0] for key, values in query.items()}
+                if path == "/api/teacher/assessment":
+                    self.send_json(HTTPStatus.OK, self.assessment_call(assessment_center.center_view, teacher["id"], params))
+                    return
+                if path == "/api/teacher/assessment/cell":
+                    self.send_json(HTTPStatus.OK, self.assessment_call(assessment_center.cell_detail, teacher["id"], params))
+                    return
+                if path in ("/api/teacher/assessment/report", "/api/teacher/assessment/report.xlsx"):
+                    report = self.assessment_call(assessment_center.build_report, dict(teacher), params)
+                    if path.endswith(".xlsx"):
+                        self.send_file(
+                            HTTPStatus.OK, f"unelgee-{report['date']}.xlsx",
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            xlsx_workbook(assessment_center.report_sheets(report)))
+                    else:
+                        self.send_json(HTTPStatus.OK, report)
+                    return
+                raise APIError(HTTPStatus.NOT_FOUND, "Хүсэлт олдсонгүй.")
             if path == "/api/teacher/students":
                 teacher = self.require_role("teacher")
                 self.send_json(HTTPStatus.OK, {"classes": self.teacher_class_names(teacher["id"]),
@@ -2837,6 +2904,7 @@ class Handler(BaseHTTPRequestHandler):
                            JOIN class_memberships m ON m.class_id=a.class_id AND m.student_id=?
                            JOIN classes c ON c.id=a.class_id
                            JOIN exercises e ON e.id=a.exercise_id
+                           WHERE a.student_id IS NULL OR a.student_id=m.student_id
                            ORDER BY a.created_at DESC""",
                         (student["id"], student["id"]),
                     ).fetchall()
@@ -2965,6 +3033,9 @@ class Handler(BaseHTTPRequestHandler):
         exercise_match = re.fullmatch(r"/api/exercises/([a-z0-9-]+)/attempts", path)
         if exercise_match:
             self.submit_exercise(exercise_match.group(1), payload)
+            return
+        if path == "/api/teacher/assessment/settings":
+            self.save_assessment_settings(payload)
             return
         if path == "/api/classes":
             self.create_class(payload)
@@ -3784,6 +3855,34 @@ class Handler(BaseHTTPRequestHandler):
                 "journey": data["journey"], "stats": student_totals(data, today),
                 "weeks": weekly_growth(data, today), "dashboard": self.student_dashboard(student_id)}
 
+    def assessment_call(self, function, teacher, params: dict):
+        today = utc_now().astimezone(LOCAL_ZONE).date()
+
+        def eesh_titles(db: sqlite3.Connection) -> dict:
+            titles = {item["id"]: item.get("title") or f"{item['year']} – {item['variant']}" for item in load_eesh_quizzes()}
+            titles.update({row["id"]: f"{row['year']} оны {row['variant']} хувилбар"
+                           for row in db.execute("SELECT id,year,variant FROM eesh_pdf_quizzes")})
+            return titles
+
+        environment = {"chapters_for": lesson_grade_chapters, "lessons_for": load_lessons,
+                       "eesh_titles": eesh_titles, "today": today}
+        try:
+            with connect_db() as db:
+                return function(db, teacher, params, environment)
+        except LookupError as error:
+            raise APIError(HTTPStatus.NOT_FOUND, str(error.args[0])) from error
+        except ValueError as error:
+            raise APIError(HTTPStatus.BAD_REQUEST, str(error)) from error
+
+    def save_assessment_settings(self, payload: dict) -> None:
+        teacher = self.require_role("teacher")
+        try:
+            with connect_db() as db:
+                settings = assessment_center.save_settings(db, teacher["id"], payload)
+        except (ValueError, AttributeError) as error:
+            raise APIError(HTTPStatus.BAD_REQUEST, str(error) if isinstance(error, ValueError) else "Улирлын мэдээлэл буруу байна.") from error
+        self.send_json(HTTPStatus.OK, settings)
+
     def teacher_class_names(self, teacher_id: str) -> list:
         with connect_db() as db:
             rows = db.execute("SELECT id,name FROM classes WHERE teacher_id=? ORDER BY name", (teacher_id,)).fetchall()
@@ -3834,6 +3933,7 @@ class Handler(BaseHTTPRequestHandler):
     def create_assignment(self, class_id: str, payload: dict) -> None:
         teacher = self.require_role("teacher")
         exercise_id = str(payload.get("exercise_id", ""))
+        student_id = str(payload.get("student_id") or "") or None
         due_at = payload.get("due_at")
         if due_at is not None:
             if not isinstance(due_at, str) or len(due_at) > 40:
@@ -3853,9 +3953,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise APIError(HTTPStatus.NOT_FOUND, "Дасгал олдсонгүй.")
             if classroom["grade"] != exercise["grade"]:
                 raise APIError(HTTPStatus.CONFLICT, "Даалгавар болон ангийн түвшин зөрж байна.", "grade_mismatch")
+            if student_id and not db.execute("SELECT 1 FROM class_memberships WHERE class_id=? AND student_id=?",
+                                             (class_id, student_id)).fetchone():
+                raise APIError(HTTPStatus.NOT_FOUND, "Энэ ангид ийм сурагч алга.")
             db.execute(
-                "INSERT INTO assignments(id,class_id,teacher_id,exercise_id,due_at,created_at) VALUES(?,?,?,?,?,?)",
-                (assignment_id, class_id, teacher["id"], exercise_id, due_at, timestamp()),
+                "INSERT INTO assignments(id,class_id,teacher_id,exercise_id,due_at,created_at,student_id) VALUES(?,?,?,?,?,?,?)",
+                (assignment_id, class_id, teacher["id"], exercise_id, due_at, timestamp(), student_id),
             )
         self.send_json(HTTPStatus.CREATED, {"assignment_id": assignment_id})
 

@@ -977,6 +977,7 @@
   let teacherData = null;
   let teacherClassId = null;
   let teacherTab = "students";
+  let classroomView = "classes";
   const TEACHER_TABS = [
     ["students", "Сурагчид"],
     ["assign", "Даалгах, шалгалт оноох"],
@@ -1012,7 +1013,30 @@
     const picker = classes.length
       ? `<div class="class-picker">${classes.map((item) => `<button type="button" class="class-card${item.id === teacherClassId ? " active" : ""}" data-pick-class="${escapeHtml(item.id)}"><strong>${escapeHtml(item.name)}</strong><span>${item.student_count} сурагч – дундаж ${item.average_percent == null ? "—" : `${item.average_percent}%`}</span>${item.pending_review ? `<em>${item.pending_review} шалгах хариулт</em>` : ""}</button>`).join("")}</div>`
       : `<p class="empty-state">Одоогоор анги үүсгээгүй байна. Доорх “Шинэ анги үүсгэх” хэсгээс эхлээрэй.</p>`;
-    const top = `<div class="teacher-tools"><button class="filter-button" id="printTeacherReport" type="button">PDF болгох / хэвлэх</button></div>${newJoinCode ? `<div class="join-code-notice"><strong>Шинэ ангийн код: ${escapeHtml(newJoinCode)}</strong><span>Кодыг одоо сурагчидтай хуваалцаарай. Аюулгүй байдлын үүднээс дараа дахин харуулахгүй.</span></div>` : ""}
+    const viewTabs = `<div class="class-tabs classroom-views" role="tablist">${[["classes", "Ангиуд"], ["center", "Үнэлгээний төв"]].map(([key, label]) => `<button type="button" role="tab" class="class-tab${key === classroomView ? " active" : ""}" data-classroom-view="${key}" aria-selected="${key === classroomView}">${label}</button>`).join("")}</div>`;
+    if (classroomView === "center") {
+      host.innerHTML = `${viewTabs}<div id="assessmentCenter"></div>`;
+      bindTeacherView(host);
+      window.assessmentCenter.mount($("#assessmentCenter"), {
+        userId: currentUser.id,
+        classId: teacherClassId,
+        pickClass: (classId) => { teacherClassId = classId; },
+        review: (classId) => {
+          classroomView = "classes";
+          teacherClassId = classId;
+          teacherTab = "answers";
+          renderTeacherClassroom(host);
+          host.querySelector(".class-detail")?.scrollIntoView({ block: "start" });
+        },
+        detailMarkup: (classroom) => `${classReportBox(classroom)}<div class="detail-actions"><a class="filter-button action-button" href="/api/teacher/report.xlsx">Бүх ангийн дасгал, шалгалтын Excel</a><button class="filter-button" id="printTeacherReport" type="button">Бүх ангийн дэлгэрэнгүйг PDF болгох / хэвлэх</button></div>`,
+        bindDetail: (element) => {
+          bindClassReport(element);
+          element.querySelector("#printTeacherReport")?.addEventListener("click", () => printTeacherReport(teacherData.report));
+        }
+      });
+      return;
+    }
+    const top = `${viewTabs}${newJoinCode ? `<div class="join-code-notice"><strong>Шинэ ангийн код: ${escapeHtml(newJoinCode)}</strong><span>Кодыг одоо сурагчидтай хуваалцаарай. Аюулгүй байдлын үүднээс дараа дахин харуулахгүй.</span></div>` : ""}
       <h3 class="class-step">1. Анги сонгох</h3>${picker}
       <details class="platform-card create-class-box"${classes.length ? "" : " open"}><summary>＋ Шинэ анги үүсгэх</summary><form class="form-stack" id="createClassForm"><label for="newClassGrade">Ангийн түвшин</label><select id="newClassGrade" required><option value="10">10-р анги</option><option value="11">11-р анги</option><option value="12">12-р анги</option></select><label for="newClassName">Ангийн нэр</label><input id="newClassName" required maxlength="80" placeholder="Жишээ: 11А"><button class="primary-button action-button">Анги үүсгэх</button></form></details>`;
     if (!selected) {
@@ -1052,7 +1076,7 @@
     const counts = { students: students.length, answers: attempts.length, exams: examRows.length, errors: errorRows.length };
     host.innerHTML = `${top}
       <div class="class-detail"><div class="class-detail-head"><div><h3 class="class-step">2. ${escapeHtml(selected.name)} – ${selected.student_count} сурагч</h3><span class="class-meta">Доорх цэсүүд зөвхөн энэ ангийн мэдээллийг харуулна.</span></div><button class="filter-button" type="button" data-class-back>← Бүх анги</button></div>
-      ${classReportBox(selected)}
+      <p class="class-meta">Тайлан, бүлгийн дүн: <button class="inline-button" type="button" data-classroom-view="center">Үнэлгээний төв нээх</button></p>
       <div class="class-tabs" role="tablist">${TEACHER_TABS.map(([key, label]) => `<button type="button" role="tab" class="class-tab${key === teacherTab ? " active" : ""}" data-class-tab="${key}" aria-selected="${key === teacherTab}">${label}${counts[key] != null ? ` <b>${counts[key]}</b>` : ""}</button>`).join("")}</div>
       ${TEACHER_TABS.map(([key]) => `<div class="class-panel" data-class-panel="${key}"${key === teacherTab ? "" : " hidden"}>${panels[key]}</div>`).join("")}</div>`;
     bindTeacherView(host, { report, attempts });
@@ -1104,6 +1128,8 @@
         const pick = event.target.closest("[data-pick-class]");
         if (pick) { teacherClassId = pick.dataset.pickClass; teacherTab = "students"; renderTeacherClassroom(host); return; }
         if (event.target.closest("[data-class-back]")) { teacherClassId = null; renderTeacherClassroom(host); return; }
+        const view = event.target.closest("[data-classroom-view]");
+        if (view) { classroomView = view.dataset.classroomView; renderTeacherClassroom(host); return; }
         const tab = event.target.closest("[data-class-tab]");
         if (tab) {
           teacherTab = tab.dataset.classTab;
@@ -1112,13 +1138,11 @@
         }
       });
     }
-    bindClassReport(host);
     $("#createClassForm")?.addEventListener("submit", createClass);
     $("#addStudentForm")?.addEventListener("submit", addStudentToClass);
     $("#assignForm")?.addEventListener("submit", createAssignment);
     $("#assignAssessmentForm")?.addEventListener("submit", assignAssessment);
     $("#classGoalForm")?.addEventListener("submit", saveClassGoals);
-    $("#printTeacherReport")?.addEventListener("click", () => printTeacherReport(teacherData.report));
     host.querySelectorAll(".review-form").forEach((form) => form.addEventListener("submit", reviewStudentAttempt));
     host.querySelectorAll(".remove-class-student").forEach((button) => button.addEventListener("click", removeStudentFromClass));
     // Нэг сурагчийн хариултуудыг товчлуураар нээж/хаана
@@ -2101,6 +2125,8 @@
       showToast(error.message);
     }
   }
+
+  window.tsedo = { api, post, escapeHtml, showToast, plainTitle };
 
   function printTeacherReport(report) {
     const print = $("#printReport");
