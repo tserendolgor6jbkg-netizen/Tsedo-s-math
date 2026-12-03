@@ -431,6 +431,45 @@ def eesh_scaled(earned: int, maximum: int, quiz: sqlite3.Row) -> dict:
     return {"scaled": int(value + 0.5), "scale_source": source}
 
 
+EESH_NO_TOPIC = "Сэдэв заагаагүй"
+
+
+def parse_eesh_topics(text: str, labels: list[str]) -> dict[str, str]:
+    """Мөр бүр `асуултын дугаарууд: сэдэв`. Жишээ: `1-4, 9: Тоо тоолол`, `2.1: Тригонометр` (2.1a, 2.1b … бүгд)."""
+    topics: dict[str, str] = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        numbers, separator, topic = line.partition(":")
+        topic = " ".join(topic.split())
+        if not separator or not topic or len(topic) > 80:
+            raise APIError(HTTPStatus.BAD_REQUEST, f"Сэдвийн {number}-р мөр буруу: “1-4, 9: Сэдвийн нэр” хэлбэрээр бичнэ.")
+        for token in (item for item in re.split(r"[,\s]+", numbers.strip()) if item):
+            span = re.fullmatch(r"(\d{1,3})\s*[-–]\s*(\d{1,3})", token)
+            if span:
+                wanted = {str(i) for i in range(int(span.group(1)), int(span.group(2)) + 1)}
+                matched = [label for label in labels if label in wanted]
+            else:
+                matched = [label for label in labels
+                           if label == token or ("." in token and label.startswith(token) and not label[len(token):len(token) + 1].isdigit())]
+            if not matched:
+                raise APIError(HTTPStatus.BAD_REQUEST, f"{number}-р мөр: “{token}” дугаартай асуулт энэ сорилд алга.")
+            for label in matched:
+                if topics.get(label, topic) != topic:
+                    raise APIError(HTTPStatus.BAD_REQUEST, f"{label}-р асуултад хоёр өөр сэдэв заасан байна.")
+                topics[label] = topic
+    return topics
+
+
+def sheet_name(name: str, used: set[str]) -> str:
+    base = re.sub(r"[\[\]:*?/\\]", " ", name).strip()[:28] or "Хуудас"
+    result, index = base, 2
+    while result.lower() in used:
+        result, index = f"{base} {index}", index + 1
+    used.add(result.lower())
+    return result
+
+
 PAGES_LOCK = threading.Lock()
 
 
@@ -938,7 +977,8 @@ def schema() -> None:
                 created_by TEXT NOT NULL REFERENCES users(id),
                 created_at TEXT NOT NULL,
                 choice_count INTEGER NOT NULL DEFAULT 4,
-                scale_json TEXT
+                scale_json TEXT,
+                topics_json TEXT
             );
             CREATE TABLE IF NOT EXISTS eesh_material_responses (
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1018,6 +1058,7 @@ def schema() -> None:
             ("assessment_attempts", "question_ids", "TEXT"),
             ("eesh_pdf_quizzes", "choice_count", "INTEGER NOT NULL DEFAULT 4"),
             ("eesh_pdf_quizzes", "scale_json", "TEXT"),
+            ("eesh_pdf_quizzes", "topics_json", "TEXT"),
         ):
             columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
             if column not in columns:
@@ -2380,7 +2421,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             pdf_results_match = re.fullmatch(r"/api/teacher/eesh/pdf-quizzes/(ep-[a-f0-9]{16})/results(\.xlsx)?", path)
             if pdf_results_match:
-                self.eesh_pdf_results(pdf_results_match.group(1), bool(pdf_results_match.group(2)))
+                self.eesh_pdf_results(pdf_results_match.group(1), bool(pdf_results_match.group(2)),
+                                      query.get("class_id", [""])[0], query.get("topic", [""])[0])
                 return
             if path == "/api/eesh/quizzes":
                 quizzes = load_eesh_quizzes()
@@ -2650,6 +2692,10 @@ class Handler(BaseHTTPRequestHandler):
         lesson_quiz_match = re.fullmatch(r"/api/learning/quizzes/([a-z0-9-]+)/submit", path)
         if lesson_quiz_match:
             self.submit_lesson_quiz(lesson_quiz_match.group(1), payload)
+            return
+        pdf_topics_match = re.fullmatch(r"/api/teacher/eesh/pdf-quizzes/(ep-[a-f0-9]{16})/topics", path)
+        if pdf_topics_match:
+            self.set_eesh_topics(pdf_topics_match.group(1), payload)
             return
         pdf_scale_match = re.fullmatch(r"/api/teacher/eesh/pdf-quizzes/(ep-[a-f0-9]{16})/scale", path)
         if pdf_scale_match:
@@ -3694,87 +3740,166 @@ class Handler(BaseHTTPRequestHandler):
             "percentage": percent, **eesh_level(percent), **eesh_scaled(total, attempt["max_points"], row), "answers": marked,
         })
 
-    def eesh_pdf_results(self, quiz_id: str, as_xlsx: bool) -> None:
+    def set_eesh_topics(self, quiz_id: str, payload: dict) -> None:
+        teacher = self.require_role("teacher")
+        text = str(payload.get("text", ""))[:6000]
+        with connect_db() as db:
+            row = db.execute("SELECT created_by,key_json FROM eesh_pdf_quizzes WHERE id=?", (quiz_id,)).fetchone()
+            if not row:
+                raise APIError(HTTPStatus.NOT_FOUND, "ЭЕШ-ын сорил олдсонгүй.")
+            if row["created_by"] != teacher["id"]:
+                raise APIError(HTTPStatus.FORBIDDEN, "Зөвхөн өөрийн оруулсан сорилын сэдвийг өөрчилнө.")
+            topics = parse_eesh_topics(text, [item["label"] for item in json.loads(row["key_json"])])
+            db.execute("UPDATE eesh_pdf_quizzes SET topics_json=? WHERE id=?",
+                       (json.dumps(topics, ensure_ascii=False) if topics else None, quiz_id))
+        self.send_json(HTTPStatus.OK, {"ok": True, "assigned": len(topics)})
+
+    def eesh_pdf_results(self, quiz_id: str, as_xlsx: bool, class_id: str = "", topic: str = "") -> None:
+        """Нэгдсэн дүн: бүх анги эсвэл нэг анги, бүх асуулт эсвэл нэг сэдэв."""
         teacher = self.require_role("teacher")
         with connect_db() as db:
             quiz = db.execute("SELECT * FROM eesh_pdf_quizzes WHERE id=?", (quiz_id,)).fetchone()
             if not quiz:
                 raise APIError(HTTPStatus.NOT_FOUND, "ЭЕШ-ын сорил олдсонгүй.")
-            students = db.execute(
-                """SELECT DISTINCT c.name AS class_name,u.id AS user_id,u.display_name
-                   FROM classes c JOIN class_memberships m ON m.class_id=c.id JOIN users u ON u.id=m.student_id
-                   WHERE c.teacher_id=? ORDER BY c.name,u.display_name""", (teacher["id"],)).fetchall()
             attempts = {}
             for attempt in db.execute("SELECT * FROM eesh_quiz_attempts WHERE quiz_id=? ORDER BY started_at", (quiz_id,)).fetchall():
                 attempts[attempt["user_id"]] = attempt
+            members = db.execute(
+                """SELECT c.id AS class_id,c.name AS class_name,c.grade,u.id AS user_id,u.display_name
+                   FROM classes c JOIN class_memberships m ON m.class_id=c.id JOIN users u ON u.id=m.student_id
+                   WHERE c.teacher_id=? ORDER BY c.name,u.display_name""", (teacher["id"],)).fetchall()
+            owned = db.execute("SELECT id,name,grade FROM classes WHERE teacher_id=? ORDER BY name", (teacher["id"],)).fetchall()
+        # ЭЕШ нь 12-р ангийнх: бусад ангийг зөвхөн хэн нэг нь сорил өгсөн бол оруулна
+        active = {m["class_id"] for m in members if m["user_id"] in attempts}
+        class_list = [{"id": c["id"], "name": c["name"]} for c in owned if (c["grade"] or "12") == "12" or c["id"] in active]
+        if class_id and class_id not in {c["id"] for c in owned}:
+            raise APIError(HTTPStatus.NOT_FOUND, "Таны удирдах анги олдсонгүй.")
+        wanted = {class_id} if class_id else {c["id"] for c in class_list}
+
         key = json.loads(quiz["key_json"])
-        rows, per_question = [], {item["label"]: [0, 0] for item in key}
+        assigned = json.loads(quiz["topics_json"] or "{}")
+        topic_of = {item["label"]: assigned.get(item["label"], EESH_NO_TOPIC) for item in key}
+        all_topics = list(dict.fromkeys(topic_of.values())) if assigned else []
+        if topic and topic not in all_topics:
+            raise APIError(HTTPStatus.BAD_REQUEST, "Энэ сорилд тийм сэдэв алга.")
+        items = [item for item in key if not topic or topic_of[item["label"]] == topic]
+        topics = [topic] if topic else all_topics
+        maximum = sum(item["points"] for item in items)
+        topic_max = {name: sum(i["points"] for i in items if topic_of[i["label"]] == name) for name in topics}
+
+        rows, per_question, counted = [], {item["label"]: [0, 0] for item in items}, set()
         now = timestamp()
-        for student in students:
+        for student in members:
+            if student["class_id"] not in wanted:
+                continue
             attempt = attempts.get(student["user_id"])
-            record = {"class_name": student["class_name"], "display_name": student["display_name"], "status": "Эхлээгүй",
-                      "points_earned": None, "max_points": sum(i["points"] for i in key), "percentage": None,
-                      "level": "", "level_label": "", "scaled": None, "submitted_at": None}
+            record = {"class_id": student["class_id"], "class_name": student["class_name"], "display_name": student["display_name"],
+                      "status": "Эхлээгүй", "points_earned": None, "max_points": maximum, "percentage": None,
+                      "level": "", "level_label": "", "scaled": None, "submitted_at": None, "topics": {}}
             if attempt and attempt["submitted_at"]:
-                percent = round((attempt["points_earned"] or 0) / max(1, attempt["max_points"]) * 100)
-                record |= {"status": "Илгээсэн", "points_earned": attempt["points_earned"], "percentage": percent,
+                marked = json.loads(attempt["answers_json"] or "{}")
+                earned = sum(marked.get(i["label"], {}).get("points", 0) for i in items)
+                percent = round(earned / max(1, maximum) * 100)
+                record |= {"status": "Илгээсэн", "points_earned": earned, "percentage": percent,
                            "submitted_at": attempt["submitted_at"], **eesh_level(percent),
-                           "scaled": eesh_scaled(attempt["points_earned"], attempt["max_points"], quiz)["scaled"]}
-                for label, result in json.loads(attempt["answers_json"] or "{}").items():
-                    if label in per_question:
-                        per_question[label][0] += 1
-                        per_question[label][1] += 1 if result.get("correct") else 0
+                           # 800 оноо зөвхөн бүтэн сорилд утгатай
+                           "scaled": None if topic else eesh_scaled(attempt["points_earned"], attempt["max_points"], quiz)["scaled"],
+                           "topics": {name: round(sum(marked.get(i["label"], {}).get("points", 0) for i in items if topic_of[i["label"]] == name)
+                                                  * 100 / max(1, topic_max[name])) for name in topics}}
+                if student["user_id"] not in counted:
+                    counted.add(student["user_id"])
+                    for label, result in marked.items():
+                        if label in per_question:
+                            per_question[label][0] += 1
+                            per_question[label][1] += 1 if result.get("correct") else 0
             elif attempt:
                 record["status"] = "Үргэлжилж байна" if attempt["expires_at"] >= now else "Хугацаа дууссан, илгээгээгүй"
             rows.append(record)
+
+        def average(values):
+            values = [v for v in values if v is not None]
+            return round(sum(values) / len(values), 1) if values else None
+
         done = [r for r in rows if r["percentage"] is not None]
+        scores = [r["scaled"] for r in done if r["scaled"] is not None]
         levels = {lv: sum(1 for r in done if r["level"] == lv) for _, lv, _ in EESH_LEVELS}
-        by_class: dict[str, dict] = {}
-        for r in rows:
-            entry = by_class.setdefault(r["class_name"], {"class_name": r["class_name"], "students": 0, "submitted": 0, "sum": 0,
-                                                          **{lv: 0 for _, lv, _ in EESH_LEVELS}})
-            entry["students"] += 1
-            if r["percentage"] is not None:
-                entry["submitted"] += 1
-                entry["sum"] += r["percentage"]
-                entry[r["level"]] += 1
-        class_rows = [{**{k: v for k, v in e.items() if k != "sum"},
-                       "average_percent": round(e["sum"] / e["submitted"], 1) if e["submitted"] else None} for e in by_class.values()]
+        class_rows = []
+        for item in class_list:
+            if item["id"] not in wanted:
+                continue
+            mine = [r for r in rows if r["class_id"] == item["id"]]
+            finished = [r for r in mine if r["percentage"] is not None]
+            class_rows.append({
+                "class_id": item["id"], "class_name": item["name"], "students": len(mine), "submitted": len(finished),
+                "average_percent": average(r["percentage"] for r in finished),
+                "average_scaled": None if topic or not finished else round(sum(r["scaled"] for r in finished) / len(finished)),
+                **{lv: sum(1 for r in finished if r["level"] == lv) for _, lv, _ in EESH_LEVELS},
+                "topics": {name: average(r["topics"][name] for r in finished) for name in topics},
+            })
+        topic_rows = [{"topic": name, "questions": sum(1 for i in items if topic_of[i["label"]] == name), "max_points": topic_max[name],
+                       "average_percent": average(r["topics"][name] for r in done)} for name in topics]
         summary = {
             "students": len(rows), "submitted": len(done), "levels": levels,
-            "average_percent": round(sum(r["percentage"] for r in done) / len(done), 1) if done else None,
+            "average_percent": average(r["percentage"] for r in done),
             "max_percent": max((r["percentage"] for r in done), default=None),
             "min_percent": min((r["percentage"] for r in done), default=None),
-            "average_scaled": round(sum(r["scaled"] for r in done) / len(done)) if done else None,
-            "max_scaled": max((r["scaled"] for r in done), default=None),
-            "threshold": EESH_THRESHOLD, "above_threshold": sum(1 for r in done if r["scaled"] >= EESH_THRESHOLD),
+            "average_scaled": round(sum(scores) / len(scores)) if scores else None,
+            "max_scaled": max(scores, default=None),
+            "threshold": EESH_THRESHOLD, "above_threshold": None if topic else sum(1 for v in scores if v >= EESH_THRESHOLD),
             "scale_source": eesh_scaled(0, 1, quiz)["scale_source"],
         }
-        title = f'ЭЕШ-ын сорил {quiz["year"]} {quiz["variant"]}'
+        class_name = next((c["name"] for c in owned if c["id"] == class_id), "")
+        title = " · ".join(p for p in (f'ЭЕШ-ын сорил {quiz["year"]} {quiz["variant"]}', class_name and f"{class_name} анги", topic) if p)
         if not as_xlsx:
-            self.send_json(HTTPStatus.OK, {"quiz": {"id": quiz_id, "title": title}, "summary": summary, "classes": class_rows, "rows": rows})
+            self.send_json(HTTPStatus.OK, {
+                "quiz": {"id": quiz_id, "title": title, "year": quiz["year"], "variant": quiz["variant"],
+                         "can_edit": quiz["created_by"] == teacher["id"], "labels": [i["label"] for i in key],
+                         "topics_text": "\n".join(f'{", ".join(l for l in assigned if assigned[l] == name)}: {name}'
+                                                  for name in dict.fromkeys(assigned.values()))},
+                "filter": {"class_id": class_id, "topic": topic}, "all_classes": class_list, "all_topics": all_topics,
+                "summary": summary, "classes": class_rows, "topics": topic_rows, "rows": rows})
             return
+
         level_label = {lv: label for _, lv, label in EESH_LEVELS}
+        used: set[str] = set()
+        head = ["Анги", "Сурагч", "Төлөв", "Оноо", "Боломжит оноо", "Хувь", "Хэмжээст оноо (200–800)", "Гүйцэтгэлийн түвшин",
+                "Түвшний нэр", "Илгээсэн", *[f"{name} %" for name in topics]]
+
+        def student_line(r):
+            return [r["class_name"], r["display_name"], r["status"], r["points_earned"], r["max_points"], r["percentage"], r["scaled"],
+                    r["level"], r["level_label"], r["submitted_at"], *[r["topics"].get(name) for name in topics]]
+
         sheets = [
-            ("Нэгдсэн дүн", [["Анги", "Сурагч", "Төлөв", "Оноо", "Боломжит оноо", "Хувь", "Хэмжээст оноо (200–800)", "Гүйцэтгэлийн түвшин", "Түвшний нэр", "Илгээсэн"], *[
-                [r["class_name"], r["display_name"], r["status"], r["points_earned"], r["max_points"], r["percentage"], r["scaled"],
-                 r["level"], r["level_label"], r["submitted_at"]] for r in rows], [], ["Хэмжээст онооны эх сурвалж", summary["scale_source"]]]),
-            ("Түвшний нэгтгэл", [
+            (sheet_name("Нэгдсэн дүн", used), [[title], [], head, *map(student_line, rows), [],
+                                               ["Хэмжээст онооны эх сурвалж", summary["scale_source"]]]),
+            (sheet_name("Түвшний нэгтгэл", used), [
                 [title], ["Нийт сурагч", summary["students"]], ["Өгсөн", summary["submitted"]],
                 ["Дундаж хувь", summary["average_percent"]], ["Хамгийн өндөр хувь", summary["max_percent"]], ["Хамгийн бага хувь", summary["min_percent"]],
                 ["Дундаж хэмжээст оноо", summary["average_scaled"]], ["Хамгийн өндөр хэмжээст оноо", summary["max_scaled"]],
                 [f"{EESH_THRESHOLD} ба түүнээс дээш оноотой сурагч", summary["above_threshold"]],
                 [], ["Гүйцэтгэлийн түвшин", "Нэр", "Сурагчийн тоо", "Эзлэх хувь"],
                 *[[lv, level_label[lv], levels[lv], round(levels[lv] * 100 / len(done), 1) if done else None] for _, lv, _ in EESH_LEVELS],
-                [], ["Анги", "Сурагч", "Өгсөн", "Дундаж хувь", *[f"{lv} түвшин" for _, lv, _ in EESH_LEVELS]],
-                *[[c["class_name"], c["students"], c["submitted"], c["average_percent"], *[c[lv] for _, lv, _ in EESH_LEVELS]] for c in class_rows]]),
-            ("Асуултын гүйцэтгэл", [["Асуулт", "Зөв хариу", "Оноо", "Хариулсан", "Зөв хариулсан", "Зөв хариултын хувь"], *[
-                [item["label"], item["answer"], item["points"], per_question[item["label"]][0], per_question[item["label"]][1],
-                 round(per_question[item["label"]][1] * 100 / per_question[item["label"]][0], 1) if per_question[item["label"]][0] else None]
-                for item in key]]),
+                [], ["Анги", "Сурагч", "Өгсөн", "Дундаж хувь", "Дундаж хэмжээст оноо", *[f"{lv} түвшин" for _, lv, _ in EESH_LEVELS]],
+                *[[c["class_name"], c["students"], c["submitted"], c["average_percent"], c["average_scaled"],
+                   *[c[lv] for _, lv, _ in EESH_LEVELS]] for c in class_rows]]),
         ]
-        self.send_file(HTTPStatus.OK, f'eesh-{quiz["year"]}-{quiz["variant"]}-results.xlsx',
-                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsx_workbook(sheets))
+        if topics:
+            sheets.append((sheet_name("Сэдвийн гүйцэтгэл", used), [
+                [title], [], ["Сэдэв", "Асуултын тоо", "Оноо", "Дундаж хувь", *[f'{c["class_name"]} %' for c in class_rows]],
+                *[[t["topic"], t["questions"], t["max_points"], t["average_percent"], *[c["topics"][t["topic"]] for c in class_rows]]
+                  for t in topic_rows]]))
+        sheets.append((sheet_name("Асуултын гүйцэтгэл", used), [
+            ["Асуулт", "Сэдэв", "Зөв хариу", "Оноо", "Хариулсан", "Зөв хариулсан", "Зөв хариултын хувь"], *[
+                [i["label"], topic_of[i["label"]] if assigned else None, i["answer"], i["points"], *per_question[i["label"]],
+                 round(per_question[i["label"]][1] * 100 / per_question[i["label"]][0], 1) if per_question[i["label"]][0] else None]
+                for i in items]]))
+        if not class_id:  # анги тус бүрийн хуудас
+            for c in class_rows:
+                sheets.append((sheet_name(f'{c["class_name"]} анги', used), [
+                    [f'{c["class_name"]} анги'], [], head, *[student_line(r) for r in rows if r["class_id"] == c["class_id"]]]))
+        parts = [f'eesh-{quiz["year"]}-{quiz["variant"]}', class_name, topic, "дүн"]
+        filename = re.sub(r'[\\/:*?"<>|\s,]+', "-", "_".join(p for p in parts if p))[:100] + ".xlsx"
+        self.send_file(HTTPStatus.OK, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsx_workbook(sheets))
 
     def class_report(self, teacher_id: str, class_id: str, chapter_id: str, topic: str) -> None:
         """Нэг ангийн дасгал, мини сорил, нэгжийн шалгалтын тайлан: бүлэг тус бүр нэг хуудас, дотроо сэдвээр."""

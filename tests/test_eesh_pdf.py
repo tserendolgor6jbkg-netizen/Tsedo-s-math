@@ -132,6 +132,24 @@ class EeshPdfTests(unittest.TestCase):
         self.assertEqual(self.raw_get(outsider, f"/api/eesh/pdf-quizzes/{quiz_id}/pages")[0], 403)
         self.assertEqual(self.raw_get(student_a, f"/api/eesh/pdf-quizzes/{quiz_id}/pages")[0], 200)
         self.assertEqual(student_a.request("GET", f"/api/teacher/eesh/pdf-quizzes/{quiz_id}/results")[0], 403)
+        base = f"/api/teacher/eesh/pdf-quizzes/{quiz_id}/results"
+        topics_url = f"/api/teacher/eesh/pdf-quizzes/{quiz_id}/topics"
+        self.assertEqual(student_a.request("POST", topics_url, {"text": "1: А"})[0], 403)
+        self.assertEqual(teacher.request("POST", topics_url, {"text": "99: А"})[0], 400)
+        self.assertEqual(teacher.request("POST", topics_url, {"text": "1-3: Алгебр\n2.1: Геометр"})[1]["assigned"], 5)
+        by_topic = teacher.request("GET", base + "?" + urllib.parse.urlencode({"topic": "Алгебр"}))[1]
+        self.assertEqual(sorted(r["points_earned"] for r in by_topic["rows"]), [3, 6])
+        self.assertEqual([r["max_points"] for r in by_topic["rows"]], [6, 6])
+        self.assertIsNone(by_topic["rows"][0]["scaled"])
+        other = teacher.request("POST", "/api/classes", {"name": "12Б", "grade": "12"})[1]["class"]
+        empty = teacher.request("GET", f"{base}?class_id={other['id']}")[1]
+        self.assertEqual((empty["summary"]["students"], [c["class_name"] for c in empty["classes"]]), (0, ["12Б"]))
+        stranger = self.user("teacher2@example.test", "teacher")
+        self.assertEqual(stranger.request("GET", f"{base}?class_id={other['id']}")[0], 404)
+        full = teacher.request("GET", base)[1]
+        self.assertEqual([t["topic"] for t in full["topics"]], ["Алгебр", "Геометр"])
+        code, headers, one = self.raw_get(teacher, f"{base}.xlsx?class_id={made['class']['id']}&" + urllib.parse.urlencode({"topic": "Геометр"}))
+        self.assertEqual(code, 200)
         code, headers, blob = self.raw_get(teacher, f"/api/teacher/eesh/pdf-quizzes/{quiz_id}/results.xlsx")
         self.assertEqual(code, 200)
         with zipfile.ZipFile(io.BytesIO(blob)) as archive:

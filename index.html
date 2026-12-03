@@ -23,17 +23,28 @@
         <button class="brand-logo-change hidden" id="changeLogoButton" type="button" aria-label="Лого зураг солих" title="Лого зураг солих">✎</button>
         <input id="logoImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
       </div>
-      <div class="sidebar-label">СУРГАЛТ</div>
       <nav class="side-nav" aria-label="Үндсэн цэс">
         <a class="nav-link active" href="#home"><i class="nav-icon" data-lucide="house" aria-hidden="true"></i>Нүүр</a>
+      </nav>
+      <div class="sidebar-label">СУРАЛЦАХ</div>
+      <nav class="side-nav" aria-label="Суралцах">
         <a class="nav-link" href="#curriculum"><i class="nav-icon" data-lucide="map" aria-hidden="true"></i>Агуулгын зураглал</a>
+        <a class="nav-link" href="#learning"><i class="nav-icon" data-lucide="monitor" aria-hidden="true"></i>Цахим хичээл</a>
         <a class="nav-link" href="#exercises"><i class="nav-icon" data-lucide="pencil" aria-hidden="true"></i>Дасгал ажил</a>
         <a class="nav-link" href="#simulations"><i class="nav-icon" data-lucide="gamepad-2" aria-hidden="true"></i>Симуляц</a>
-        <a class="nav-link" href="#learning"><i class="nav-icon" data-lucide="monitor" aria-hidden="true"></i>Цахим хичээл</a>
+      </nav>
+      <div class="sidebar-label">ШАЛГАЛТ</div>
+      <nav class="side-nav" aria-label="Шалгалт">
+        <a class="nav-link" href="#tests"><i class="nav-icon" data-lucide="clock-3" aria-hidden="true"></i>Нэгжийн шалгалт</a>
+        <a class="nav-link" href="#eesh"><i class="nav-icon" data-lucide="search" aria-hidden="true"></i>ЭЕШ-ын сорил</a>
+      </nav>
+      <div class="sidebar-label">ТУСЛАМЖ</div>
+      <nav class="side-nav" aria-label="Тусламж">
         <a class="nav-link" href="#ai"><i class="nav-icon" data-lucide="bot" aria-hidden="true"></i>AI математикийн туслах</a>
         <a class="nav-link" href="#chat"><i class="nav-icon" data-lucide="message-circle" aria-hidden="true"></i>Багштай чат<span class="nav-badge hidden" id="chatBadge">0</span></a>
-        <a class="nav-link" href="#eesh"><i class="nav-icon" data-lucide="search" aria-hidden="true"></i>ЭЕШ-ын сорил</a>
-        <a class="nav-link" href="#tests"><i class="nav-icon" data-lucide="clock-3" aria-hidden="true"></i>Нэгжийн шалгалт</a>
+      </nav>
+      <div class="sidebar-label">МИНИЙ</div>
+      <nav class="side-nav" aria-label="Миний">
         <a class="nav-link" href="#classroom"><i class="nav-icon" data-lucide="users" aria-hidden="true"></i>Миний анги</a>
         <a class="nav-link" href="#progress"><i class="nav-icon" data-lucide="trending-up" aria-hidden="true"></i>Миний ахиц</a>
       </nav>
@@ -56,11 +67,12 @@
         </button>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
     <main class="main-content" id="home">
       <header class="topbar">
-        <button class="mobile-menu" id="menuToggle" aria-label="Цэс нээх" type="button">☰</button>
-        <div class="breadcrumb">Нүүр <span>/</span> <strong>Сургалтын самбар</strong></div>
+        <button class="mobile-menu" id="menuToggle" aria-label="Цэс нээх" aria-controls="sidebar" aria-expanded="false" type="button">☰</button>
+        <nav class="breadcrumb" aria-label="Байршил"><a href="#home">Нүүр</a> <span>/</span> <strong id="breadcrumbCurrent">Сургалтын самбар</strong></nav>
         <div class="top-actions">
           <span class="saved-state"><i></i> Хадгалалт идэвхтэй</span>
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Харанхуй горим асаах" title="Харанхуй горим">

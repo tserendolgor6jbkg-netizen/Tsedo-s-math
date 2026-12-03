@@ -82,6 +82,7 @@ button { cursor: pointer; }
 .primary-button { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 19px; padding: 0 16px; color: #4b5cbd; border: 0; border-radius: 9px; background: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 4px 10px #293e9517; transition: transform .18s ease, box-shadow .18s ease; }
 .primary-button:hover { transform: translateY(-2px); box-shadow: 0 7px 16px #293e952b; }
 .primary-button span { font-size: 17px; line-height: 1; }
+/* АШИГЛАГДАХГҮЙ (2026-12 шалгалт): .welcome-art-аас .welcome-decoration хүртэлх хуучин нүүр хуудасны чимэглэл. CLEANUP_NOTES.md-г үз. */
 .welcome-art { position: absolute; top: 0; right: 3%; width: 40%; height: 100%; }
 .art-orbit { position: absolute; top: 50%; left: 50%; border: 1px solid #ffffff24; border-radius: 50%; transform: translate(-50%,-50%) rotate(-24deg); }
 .orbit-one { width: 270px; height: 170px; }
@@ -1893,3 +1894,155 @@ tr.eesh-ok td { background: #f1fbf4; } tr.eesh-bad td { background: #fff3f2; }
 .eesh-scaled { font-size: 16px; } .eesh-scaled strong { font-size: 24px; color: #3d46c8; } .eesh-scaled small { display: block; font-size: 11px; color: #6b7690; }
 .eesh-scale { flex-basis: 100%; font-size: 12px; } .eesh-scale textarea { width: 100%; font: inherit; }
 @media (max-width: 900px) { .eesh-pages { max-height: 65vh; } }
+
+
+/* =====================================================================
+   НЭГДСЭН ХЭВ МАЯГ (2026-12): цэс, гарчиг, карт, товч, зай, утасны цэс.
+   Өмнөх дүрмүүдийг дарж бичнэ. Хэв маягийг өөрчлөх бол эндээс эхэл.
+   ===================================================================== */
+
+/* --- Зүүн цэс --- */
+.sidebar { padding: 14px 12px 10px; }
+.brand { position: relative; flex: 0 0 auto; padding: 0 4px; }
+.brand-link { gap: 10px; }
+.brand-mark { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 11px; font-size: 20px; }
+.brand-name strong { font-size: 15px; line-height: 1.25; letter-spacing: -.4px; white-space: nowrap; }
+.brand-name small { margin-top: 1px; font-size: 10px; line-height: 1.3; white-space: nowrap; }
+.brand-logo-change { position: absolute; right: 0; top: 7px; width: 22px; height: 22px; border-radius: 7px; font-size: 11px; }
+.sidebar .sidebar-label { display: block; flex: 0 0 auto; width: auto; margin: 11px 11px 3px; padding: 0; color: #8b90b8; border-radius: 0; background: none; box-shadow: none; font-size: 9.5px; line-height: 14px; letter-spacing: 1.2px; }
+.side-nav { flex: 0 0 auto; gap: 1px; }
+.brand + .side-nav { margin-top: 12px; }
+.nav-link { gap: 10px; padding: 6px 10px; border-radius: 9px; font-size: 12.5px; line-height: 18px; }
+.nav-icon { width: 18px; height: 18px; flex-basis: 18px; }
+.nav-icon[data-lucide="gamepad-2"]::before { content: "◈"; }
+.nav-icon[data-lucide="bot"]::before { content: "✦"; }
+.nav-icon[data-lucide="message-circle"]::before { content: "✉"; }
+.nav-icon[data-lucide="sigma"]::before { content: "∑"; }
+.nav-icon[data-lucide="book-open-text"]::before { content: "☰"; }
+.sidebar-bottom { flex: 0 0 auto; padding-top: 8px; }
+.profile-button { margin-top: 6px; padding: 8px 5px 0; }
+@media (max-height: 900px) { .sidebar-note { display: none; } }
+@media (max-height: 760px) and (min-width: 761px) {
+  .sidebar { padding-top: 9px; padding-bottom: 6px; }
+  .brand + .side-nav { margin-top: 7px; }
+  .sidebar .sidebar-label { margin: 6px 11px 1px; line-height: 13px; }
+  .side-nav { gap: 0; }
+  .nav-link { padding-top: 2px; padding-bottom: 2px; font-size: 12px; }
+  .sidebar-bottom { padding-top: 4px; }
+  .profile-button { margin-top: 0; padding-top: 5px; }
+  .avatar { width: 28px; height: 28px; }
+}
+
+/* --- Breadcrumb --- */
+.breadcrumb a:hover { color: #4268ef; }
+
+/* --- Бүх хуудас ижил: хэсэг, гарчиг --- */
+.main-content > .content-section { margin-bottom: 20px; padding: 24px; border-radius: 18px; }
+.content-section .section-heading { align-items: flex-end; margin-bottom: 18px; }
+.content-section .section-heading .eyebrow { color: #6f6ecb; font-size: 10px; letter-spacing: 1.25px; }
+.content-section .section-heading h2 { margin: 6px 0 4px; font-size: 22px; line-height: 1.3; letter-spacing: -.6px; }
+.content-section .section-heading p { font-size: 12px; line-height: 1.6; }
+.main-content > .curriculum-section { border-color: #e9eaf4; }
+.curriculum-section::before { display: none; }
+body:not(.dark-mode) .curriculum-section { background: linear-gradient(145deg, #ffffffed, #fdfcffed); }
+body:not(.dark-mode) .curriculum-section .section-heading h2 { color: #202747; }
+body.dark-mode .main-content > .curriculum-section { border-color: #2c3448; background: linear-gradient(145deg, #1b2131f5, #202337f5); }
+
+/* --- Карт --- */
+.exercise-card, .platform-card, .assessment-work, .lesson-detail, .reference-bank, .learning-feature-card,
+.progress-panel, .table-wrap, .chapter-card, .stat-card, .simulation-card, .eesh-material-card { border-radius: 14px; }
+
+/* --- Товч --- */
+.filter-button, .role-switch { min-height: 36px; padding: 8px 14px; border-radius: 10px; font-size: 11.5px; line-height: 1.35; }
+.primary-button { border-radius: 10px; }
+.primary-button.action-button { min-height: 36px; font-size: 12px; }
+a.filter-button, a.primary-button.action-button { display: inline-flex; align-items: center; justify-content: center; }
+a.filter-button.hidden { display: none; }
+
+/* --- Гар утас: цэс нуугдаж ☰ товчоор нээгдэнэ --- */
+.sidebar-backdrop { display: none; }
+@media (max-width: 760px) {
+  .sidebar { width: min(270px, 84vw); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+  .sidebar.open { visibility: visible; transition: transform .22s ease; }
+  .sidebar, body.dark-mode .sidebar { backdrop-filter: none; }
+  body:not(.dark-mode) .sidebar { background: #fff; }
+  body.dark-mode .sidebar { background: #1b2131; }
+  .nav-link { padding-top: 8px; padding-bottom: 8px; font-size: 13px; }
+  .sidebar-backdrop { position: fixed; inset: 0; z-index: 15; display: block; background: #10162a66; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+  body.menu-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+  body.menu-open { overflow: hidden; }
+  .mobile-menu { min-width: 40px; min-height: 40px; }
+  .main-content > .content-section { margin-bottom: 16px; padding: 16px; }
+  .content-section .section-heading { align-items: flex-start; }
+  .content-section .section-heading h2 { font-size: 19px; }
+  .content-section .section-heading p { max-width: none; }
+  .filter-button { font-size: 11px; white-space: normal; }
+}
+@media (max-width: 390px) { .main-content > .content-section { padding: 13px; } .role-switch { font-size: 0; } .role-switch span { font-size: 14px; } }
+
+
+/* --- Уншихад томорсон хэмжээ, ЭЕШ-ын дүнгийн самбар (2026-12) --- */
+.content-section .platform-card > p, .content-section .platform-card .form-stack p { font-size: 13px; line-height: 1.6; }
+.content-section table th { font-size: 11.5px; }
+.content-section table td { font-size: 13px; }
+.content-section .student-metric span { font-size: 12px; }
+.content-section .student-metric strong { font-size: 21px; }
+.content-section .class-meta { font-size: 12.5px; }
+.content-section .filter-button, .content-section .primary-button.action-button { font-size: 12.5px; }
+.eesh-pdf-card strong { font-size: 16px; } .eesh-pdf-card span { font-size: 12.5px; }
+.eesh-results h4 { margin: 22px 0 8px; font-size: 15px; }
+.eesh-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 12px; border: 1px solid #e3e5f5; border-radius: 12px; background: #f6f7ff; }
+.eesh-filter label { display: grid; flex: 1 1 200px; gap: 5px; min-width: 0; font-size: 12px; font-weight: 700; }
+.eesh-filter select { width: 100%; padding: 9px; border: 1px solid #dce2ed; border-radius: 9px; background: #fff; font: inherit; font-size: 13px; }
+.eesh-table table { min-width: 560px; } .eesh-table td { vertical-align: middle; padding-top: 9px; padding-bottom: 9px; }
+.eesh-bar { display: inline-block; width: 120px; height: 7px; margin-right: 9px; overflow: hidden; border-radius: 99px; background: #eceefa; vertical-align: middle; }
+.eesh-bar i { display: block; height: 100%; background: linear-gradient(90deg, #50c2a4, #6478ef); }
+.eesh-topic-editor { margin-bottom: 10px; font-size: 13px; } .eesh-topic-editor summary { cursor: pointer; font-weight: 700; }
+.eesh-topic-editor textarea { width: 100%; padding: 10px; border: 1px solid #dce2ed; border-radius: 9px; font: inherit; }
+.eesh-warning { color: #9a3412; border-color: #fdba74; background: #fff7ed; }
+body.dark-mode .eesh-filter { border-color: #39435a; background: #202738; }
+body.dark-mode .eesh-filter select, body.dark-mode .eesh-topic-editor textarea { color: #e6e9f2; border-color: #39435a; background: #1b2131; }
+
+/* --- Зүүн цэс: дэлгэцийн өндрөөр томорно (намхан дэлгэцэнд нягт хэвээр) --- */
+.sidebar .sidebar-label { color: #5f66a8; font-weight: 800; }
+@media (min-width: 761px) and (min-height: 761px) {
+  .sidebar .sidebar-label { margin: 9px 4px 3px; padding: 7px 7px 0; border-top: 1px solid #e9eaf4; font-size: 11px; }
+  .nav-link { padding-top: 5px; padding-bottom: 5px; color: #4f5a75; font-size: 13.5px; }
+}
+@media (min-width: 761px) and (min-height: 880px) {
+  .nav-link { padding-top: 7px; padding-bottom: 7px; font-size: 14.5px; line-height: 20px; }
+  .nav-icon { width: 20px; height: 20px; flex-basis: 20px; font-size: 18px; }
+  .sidebar .sidebar-label { margin-top: 10px; font-size: 11.5px; }
+  .brand-name strong { font-size: 16.5px; } .brand-name small { font-size: 11px; }
+  .profile-button strong { font-size: 13px; } .profile-button small { font-size: 11px; }
+}
+@media (max-height: 1060px) { .sidebar-note { display: none; } }
+@media (min-width: 1280px) {
+  .sidebar { width: 272px; }
+  .main-content { margin-left: 272px; }
+}
+@media (min-width: 1500px) { .main-content { margin-right: auto; } }
+body.dark-mode .sidebar .sidebar-label { color: #a9b0e8; border-color: #2c3448; }
+body.dark-mode .nav-link { color: #c3cbde; }
+
+.content-section .eesh-table td:nth-child(2), .content-section .eesh-table td:nth-child(4) { min-width: 0; color: inherit; font-weight: 500; }
+.content-section .platform-card h3 { font-size: 17px; }
+
+.eesh-warning-text { margin: 0; padding: 10px 12px; color: #9a3412; border: 1px solid #fdba74; border-radius: 9px; background: #fff7ed; font-size: 13px; }
+
+/* --- Зүүн цэс томруулсан: мөр, үсгийн хэмжээ дэлгэцийн өндөрт дүйцэнэ (гүйлгэлгүй багтана) --- */
+@media (min-width: 761px) {
+  .nav-link { height: clamp(25px, calc(5.9vh - 8.8px), 43px); padding-top: 0; padding-bottom: 0; gap: 12px; color: #46506b; font-size: clamp(13px, 2.1vh, 17px); line-height: 1.2; }
+  .nav-icon { width: 22px; height: 22px; flex-basis: 22px; font-size: clamp(15px, 2.4vh, 20px); }
+  .side-nav { gap: 0; }
+  .brand + .side-nav { margin-top: clamp(4px, 1vh, 12px); }
+  .sidebar .sidebar-label { margin: clamp(2px, .6vh, 8px) 4px 0; padding: clamp(3px, .8vh, 8px) 7px 1px; border-top: 1px solid #e6e8f4; font-size: clamp(10.5px, 1.6vh, 13px); line-height: 1.3; }
+  .brand-name strong { font-size: clamp(16px, 2.4vh, 19px); }
+  .brand-name small { font-size: clamp(10.5px, 1.5vh, 12px); }
+  .brand-mark { width: 40px; height: 40px; flex-basis: 40px; }
+}
+@media (min-width: 1280px) {
+  .sidebar { width: 290px; }
+  .main-content { margin-left: 290px; }
+}
+@media (min-width: 1500px) { .main-content { margin-right: auto; } }

@@ -162,7 +162,18 @@
     document.querySelectorAll("main > .content-section").forEach((section) => {
       section.classList.toggle("section-hidden", isHome ? section.id !== "studyPicker" : section !== activeSection);
     });
-    document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.getAttribute("href") === `#${requested}` || (activeSection && link.getAttribute("href") === `#${activeSection.id}`)));
+    const currentId = document.querySelector(`.nav-link[href="#${CSS.escape(requested)}"]`) ? requested : (isHome ? "home" : activeSection.id);
+    document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.getAttribute("href") === `#${currentId}`));
+    updateBreadcrumb(isHome ? "home" : currentId, activeSection);
+  }
+
+  // Бүх хуудсанд ижил: “Нүүр / <цэсний нэр>”
+  function updateBreadcrumb(id, section) {
+    const label = $("#breadcrumbCurrent");
+    if (!label) return;
+    const link = document.querySelector(`.nav-link[href="#${CSS.escape(id)}"]`);
+    const linkText = link ? [...link.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join("").trim() : "";
+    label.textContent = id === "home" ? "Сургалтын самбар" : linkText || section?.querySelector("h2")?.textContent || "";
   }
 
   function renderStats() {
@@ -580,7 +591,9 @@
     try {
       chapters = (await api(`/api/teacher/report-chapters?grade=${encodeURIComponent(grade)}`)).chapters;
     } catch (error) {
-      showToast(error.message);
+      // Хуучин сервер ангийг ялгахгүй, бүх ангийг холиод өгдөг тул татах товчийг гаргахгүй.
+      box.innerHTML = `<p class="eesh-warning-text"><strong>Ангийн тайлан одоогоор татагдахгүй.</strong> Сервер хуучин хувилбараар ажиллаж байгаа бололтой. Төслийн хавтсан дахь <b>SERVER_ASAAH.bat</b>-ыг хоёр дарж серверийг дахин асаагаад Ctrl+F5 дарна уу. (${escapeHtml(error.message)})</p>`;
+      return;
     }
     chapterSelect.insertAdjacentHTML("beforeend", chapters.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.number)} · ${escapeHtml(c.title)}</option>`).join(""));
     const update = () => {
@@ -756,6 +769,7 @@
     const host = $("#eeshQuizContent");
     const eesh2018 = quizzes.find((quiz) => quiz.year === 2018);
     const quizSection = ""; // 3 асуулттай хуучин жишиг сорилыг нуусан: бүрэн сорил нь дээрх PDF сорил
+    // АШИГЛАГДАХГҮЙ (2026-12 шалгалт): legacyQuizSection хаана ч харуулагдахгүй. CLEANUP_NOTES.md-г үз.
     const legacyQuizSection = quizzes.length
       ? `<div class="platform-card"><div class="test-controls"><label for="eeshQuizSelect">Он · хувилбар</label><select id="eeshQuizSelect" aria-label="ЭЕШ сорил сонгох"><option value="">Сорил сонгоно уу</option>${quizzes.map((quiz) =>
         `<option value="${escapeHtml(quiz.id)}">${escapeHtml(quiz.year)} · ${escapeHtml(quiz.variant)} хувилбар · ${quiz.duration_minutes} минут</option>`).join("")}</select><button class="filter-button" id="startEeshQuiz" type="button">Сорил эхлүүлэх</button></div><div class="assessment-work" id="eeshQuizWork"><p class="empty-state">Оны сорилоо сонгоод эхлүүлнэ үү.</p></div></div>`
@@ -1380,6 +1394,7 @@
   function renderAssessment(assessment, attempt) {
     window.clearInterval(assessmentTimer);
     const end = new Date(attempt.expires_at).getTime();
+    // АШИГЛАГДАХГҮЙ (2026-12 шалгалт): currentIndex, savedAnswers хоёрыг хаана ч уншдаггүй.
     let currentIndex = 0;
     const savedAnswers = {};
     const renderTimer = () => {
@@ -2038,8 +2053,16 @@
     if (event.target.matches(".lesson-link-form")) saveLessonLink(event);
     else if (event.target.matches(".lesson-media-upload")) uploadLessonMedia(event);
   });
-  $("#menuToggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
-  document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("click", () => { $("#sidebar").classList.remove("open"); window.setTimeout(updateSectionView, 0); }));
+  function setMenuOpen(open) {
+    $("#sidebar").classList.toggle("open", open);
+    document.body.classList.toggle("menu-open", open);
+    $("#menuToggle").setAttribute("aria-expanded", String(open));
+    $("#menuToggle").setAttribute("aria-label", open ? "Цэс хаах" : "Цэс нээх");
+  }
+  $("#menuToggle").addEventListener("click", () => setMenuOpen(!$("#sidebar").classList.contains("open")));
+  $("#sidebarBackdrop").addEventListener("click", () => setMenuOpen(false));
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") setMenuOpen(false); });
+  document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("click", () => { setMenuOpen(false); window.setTimeout(updateSectionView, 0); }));
   window.addEventListener("hashchange", updateSectionView);
   updateSectionView();
 
@@ -2524,21 +2547,109 @@
     }
   }
 
-  async function showEeshPdfResults(quizId) {
+  // 2018 оны B хувилбарын асуултуудыг сэдвээр ангилсан загвар (багш засаж болно)
+  const EESH_TOPICS_2018B = [
+    "1, 2, 9, 21, 23, 24, 35: Тоо тоолол, процент",
+    "3, 11, 12: Тэгшитгэл, тэнцэтгэл биш, илэрхийлэл",
+    "10, 22, 25, 33, 34: Зэрэг, язгуур, логарифм",
+    "4, 13: Дараалал",
+    "15, 26: Функц ба график",
+    "14, 27, 2.1: Тригонометр",
+    "16, 28, 29, 36, 2.2: Хязгаар, уламжлал, интеграл",
+    "5, 6, 7, 17, 18, 30, 31, 2.4: Геометр",
+    "19: Вектор",
+    "8, 20, 32, 2.3: Магадлал, статистик, комбинаторик"
+  ];
+
+  function eeshTopicTemplate(labels) {
+    // Тухайн сорилд байхгүй дугаарыг загвараас хасна
+    const has = (token) => labels.some((label) => label === token || (token.includes(".") && label.startsWith(token) && !/\d/.test(label.charAt(token.length))));
+    return EESH_TOPICS_2018B.map((line) => {
+      const [numbers, topic] = line.split(": ");
+      const kept = numbers.split(", ").filter(has);
+      return kept.length ? `${kept.join(", ")}: ${topic}` : "";
+    }).filter(Boolean).join("\n");
+  }
+
+  const eeshPercent = (value) => value == null ? "—" : `${value}%`;
+
+  async function showEeshPdfResults(quizId, classId = "", topic = "") {
     const box = $("#eeshPdfResults");
-    box.innerHTML = `<p class="empty-state">Дүнг ачаалж байна...</p>`;
+    const firstOpen = box.dataset.quiz !== quizId;
+    box.dataset.quiz = quizId;
+    if (firstOpen) box.innerHTML = `<p class="empty-state">Дүнг ачаалж байна...</p>`;
+    const base = `/api/teacher/eesh/pdf-quizzes/${encodeURIComponent(quizId)}/results`;
+    const link = (cls, tp) => {
+      const query = new URLSearchParams();
+      if (cls) query.set("class_id", cls);
+      if (tp) query.set("topic", tp);
+      return `${base}.xlsx${query.toString() ? `?${query}` : ""}`;
+    };
     try {
-      const data = await api(`/api/teacher/eesh/pdf-quizzes/${encodeURIComponent(quizId)}/results`);
+      const query = new URLSearchParams();
+      if (classId) query.set("class_id", classId);
+      if (topic) query.set("topic", topic);
+      const data = await api(`${base}${query.toString() ? `?${query}` : ""}`);
+      if (!data.all_classes) {
+        box.innerHTML = `<p class="platform-card eesh-warning"><strong>Сервер хуучин хувилбараар ажиллаж байна.</strong> Серверийг дахин асаагаад хуудсаа Ctrl+F5-аар шинэчилнэ үү.</p>`;
+        return;
+      }
       const s = data.summary;
-      const levelCells = ["IV", "III", "II", "I"].map((lv) => `<div class="student-metric"><span>${lv} түвшин</span><strong>${s.levels[lv] || 0}</strong></div>`).join("");
-      box.innerHTML = `<div class="platform-card"><h3>${escapeHtml(data.quiz.title)} · нэгдсэн дүн</h3>
-        <div class="student-dashboard"><div class="student-metric"><span>Өгсөн / нийт</span><strong>${s.submitted} / ${s.students}</strong></div><div class="student-metric"><span>Дундаж хувь</span><strong>${s.average_percent ?? "—"}${s.average_percent == null ? "" : "%"}</strong></div><div class="student-metric"><span>Дундаж оноо (800-аас)</span><strong>${s.average_scaled ?? "—"}</strong></div><div class="student-metric"><span>${s.threshold}-аас дээш</span><strong>${s.above_threshold}</strong></div>${levelCells}</div><p class="class-meta">${escapeHtml(s.scale_source)}</p>
-        <h4>Ангиар</h4>${data.classes.length ? `<div class="table-wrap"><table><thead><tr><th>Анги</th><th>Сурагч</th><th>Өгсөн</th><th>Дундаж</th><th>IV</th><th>III</th><th>II</th><th>I</th></tr></thead><tbody>${data.classes.map((c) => `<tr><td>${escapeHtml(c.class_name)}</td><td>${c.students}</td><td>${c.submitted}</td><td>${c.average_percent ?? "—"}</td><td>${c.IV}</td><td>${c.III}</td><td>${c.II}</td><td>${c.I}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty-state">Ангид сурагч алга.</p>`}
-        <h4>Сурагчаар</h4>${data.rows.length ? `<div class="table-wrap"><table><thead><tr><th>Анги</th><th>Сурагч</th><th>Төлөв</th><th>Оноо</th><th>Хувь</th><th>800-аас</th><th>Түвшин</th></tr></thead><tbody>${data.rows.map((r) => `<tr><td>${escapeHtml(r.class_name)}</td><td>${escapeHtml(r.display_name)}</td><td>${escapeHtml(r.status)}</td><td>${r.points_earned ?? "—"} / ${r.max_points}</td><td>${r.percentage ?? "—"}</td><td><b>${r.scaled ?? "—"}</b></td><td>${r.level ? eeshPdfLevelPill(r) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>`;
+      const metric = (label, value) => `<div class="student-metric"><span>${label}</span><strong>${value}</strong></div>`;
+      const metrics = [metric("Өгсөн / нийт", `${s.submitted} / ${s.students}`), metric("Дундаж хувь", eeshPercent(s.average_percent)),
+        ...(topic ? [] : [metric("Дундаж оноо (800-аас)", s.average_scaled ?? "—"), metric(`${s.threshold}-аас дээш`, s.above_threshold)]),
+        ...["IV", "III", "II", "I"].map((lv) => metric(`${lv} түвшин`, s.levels[lv] || 0))].join("");
+      const table = (head, rows, empty) => rows.length ? `<div class="table-wrap eesh-table"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="empty-state">${empty}</p>`;
+      const option = (value, label, current) => `<option value="${escapeHtml(value)}"${value === current ? " selected" : ""}>${escapeHtml(label)}</option>`;
+      const download = (cls, tp) => `<a class="filter-button" href="${escapeHtml(link(cls, tp))}">Excel ↓</a>`;
+      const editor = data.quiz.can_edit ? `<details class="eesh-topic-editor"${data.all_topics.length ? "" : " open"}><summary>Асуултуудыг сэдэвт хуваарилах ${data.all_topics.length ? "(засах)" : "— сэдвээр татахын тулд эхлээд үүнийг бөглөнө"}</summary>
+        <form class="form-stack eesh-topic-form" data-quiz="${escapeHtml(quizId)}" data-labels="${escapeHtml(data.quiz.labels.join(" "))}">
+          <small>Мөр бүрт “асуултын дугаарууд: сэдвийн нэр”. Жишээ: <code>1-4, 9: Тоо тоолол</code>. <code>2.1</code> гэвэл 2.1-ийн бүх нүд орно. Асуултын дугаарууд: ${escapeHtml(data.quiz.labels.join(", "))}</small>
+          <textarea name="text" rows="11" placeholder="1-4, 9: Тоо тоолол">${escapeHtml(data.quiz.topics_text)}</textarea>
+          <div class="eesh-pdf-actions">${data.quiz.year === 2018 && data.quiz.variant === "B" ? `<button type="button" class="filter-button eesh-topic-template">2018 B загвар бөглөх</button>` : ""}<button class="primary-button action-button">Сэдэв хадгалах</button></div>
+        </form></details>` : "";
+      box.innerHTML = `<div class="platform-card eesh-results"><h3>${escapeHtml(data.quiz.title)} · нэгдсэн дүн</h3>
+        <div class="eesh-filter">
+          <label>Анги бүлэг<select data-eesh-filter="class">${option("", "Бүх анги", classId)}${data.all_classes.map((c) => option(c.id, c.name, classId)).join("")}</select></label>
+          <label>Сэдэв<select data-eesh-filter="topic"${data.all_topics.length ? "" : " disabled"}>${option("", "Бүх сэдэв", topic)}${data.all_topics.map((t) => option(t, t, topic)).join("")}</select></label>
+          <a class="primary-button action-button" href="${escapeHtml(link(classId, topic))}">Сонгосон дүнг Excel-ээр татах</a>
+        </div>
+        <div class="student-dashboard">${metrics}</div>
+        ${topic ? "" : `<p class="class-meta">${escapeHtml(s.scale_source)}</p>`}
+        <h4>1. Анги бүлгээр</h4>${table(["Анги", "Сурагч", "Өгсөн", "Дундаж", "800-аас", "IV", "III", "II", "I", "Татах"], data.classes.map((c) => `<tr><td>${escapeHtml(c.class_name)}</td><td>${c.students}</td><td>${c.submitted}</td><td>${eeshPercent(c.average_percent)}</td><td>${c.average_scaled ?? "—"}</td><td>${c.IV}</td><td>${c.III}</td><td>${c.II}</td><td>${c.I}</td><td>${download(c.class_id, topic)}</td></tr>`), "Анги алга.")}
+        <h4>2. Сэдвээр</h4>${editor}${table(["Сэдэв", "Асуулт", "Оноо", "Дундаж гүйцэтгэл", "Татах"], data.topics.map((t) => `<tr><td>${escapeHtml(t.topic)}</td><td>${t.questions}</td><td>${t.max_points}</td><td><div class="eesh-bar"><i style="width:${t.average_percent || 0}%"></i></div>${eeshPercent(t.average_percent)}</td><td>${download(classId, t.topic)}</td></tr>`), "Асуултуудад сэдэв оноогоогүй байна.")}
+        <h4>3. Сурагчаар</h4>${table(["Анги", "Сурагч", "Төлөв", "Оноо", "Хувь", "800-аас", "Түвшин"], data.rows.map((r) => `<tr><td>${escapeHtml(r.class_name)}</td><td>${escapeHtml(r.display_name)}</td><td>${escapeHtml(r.status)}</td><td>${r.points_earned ?? "—"} / ${r.max_points}</td><td>${eeshPercent(r.percentage)}</td><td><b>${r.scaled ?? "—"}</b></td><td>${r.level ? eeshPdfLevelPill(r) : "—"}</td></tr>`), "Ангид сурагч алга.")}</div>`;
+      if (firstOpen) box.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
       box.innerHTML = `<p class="empty-state">${escapeHtml(error.message)}</p>`;
     }
   }
+
+  document.addEventListener("change", (event) => {
+    if (!event.target.matches("[data-eesh-filter]")) return;
+    const box = $("#eeshPdfResults");
+    const value = (name) => box.querySelector(`[data-eesh-filter="${name}"]`).value;
+    showEeshPdfResults(box.dataset.quiz, value("class"), value("topic"));
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".eesh-topic-template");
+    if (!button) return;
+    const form = button.closest("form");
+    form.elements.text.value = eeshTopicTemplate(form.dataset.labels.split(" "));
+  });
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest(".eesh-topic-form");
+    if (!form) return;
+    event.preventDefault();
+    try {
+      const result = await post(`/api/teacher/eesh/pdf-quizzes/${encodeURIComponent(form.dataset.quiz)}/topics`, { text: form.elements.text.value });
+      showToast(`${result.assigned} асуултад сэдэв хадгаллаа.`);
+      const classId = $("#eeshPdfResults").querySelector('[data-eesh-filter="class"]').value;
+      await showEeshPdfResults(form.dataset.quiz, classId, "");
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
 
   async function uploadEeshPdf(form) {
     const file = form.elements.file.files[0];
