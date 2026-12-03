@@ -53,7 +53,7 @@
     return `<div class="center-filters platform-card">
       <label>Анги<select data-filter="class_id">${view.classes.map((item) => option(item.id, `${item.name} – ${item.student_count} сурагч`, result.class.id)).join("")}</select></label>
       <label>Бүлэг<select data-filter="chapter_id"${eesh ? " disabled" : ""}>${option("", "Бүх бүлэг", filters.chapter_id)}${view.all_chapters.map((item) => option(item.id, `${item.number} – ${item.title}`, filters.chapter_id)).join("")}</select></label>
-      <label>Үнэлгээний төрөл<select data-filter="type">${TYPES.filter(([key]) => key !== "eesh" || result.class.grade === "12").map(([key, label]) => option(key, label, filters.type)).join("")}${option("simulation", "Симуляц – мэдээлэл алга", "", true)}</select></label>
+      <label>Үнэлгээний төрөл<select data-filter="type">${TYPES.filter(([key]) => key !== "eesh" || result.class.grade === "12").map(([key, label]) => option(key, label, filters.type)).join("")}${option("simulation", "Симуляци – мэдээлэл алга", "", true)}</select></label>
       <label>Хугацаа<select data-filter="period">${view.periods.map((item) => option(item.id, item.label, filters.period)).join("")}</select></label>
     </div>`;
   }

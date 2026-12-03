@@ -5293,7 +5293,7 @@ class Handler(BaseHTTPRequestHandler):
     def create_simulation(self, payload: dict) -> None:
         teacher = self.require_role("teacher")
         if not check_rate_limit((teacher["id"], "simulation"), 60, 3600):
-            raise APIError(HTTPStatus.TOO_MANY_REQUESTS, "Хэт олон симуляц нэмлээ. Дараа дахин оролдоно уу.")
+            raise APIError(HTTPStatus.TOO_MANY_REQUESTS, "Хэт олон симуляци нэмлээ. Дараа дахин оролдоно уу.")
         data = self.parse_simulation_payload(payload)
         simulation_id = uuid.uuid4().hex
         now = timestamp()
@@ -5312,7 +5312,7 @@ class Handler(BaseHTTPRequestHandler):
         with connect_db() as db:
             row = db.execute("SELECT * FROM simulations WHERE id=?", (simulation_id,)).fetchone()
         if row is None:
-            raise APIError(HTTPStatus.NOT_FOUND, "Симуляц олдсонгүй.", "not_found")
+            raise APIError(HTTPStatus.NOT_FOUND, "Симуляци олдсонгүй.", "not_found")
         if row["created_by"] != teacher["id"]:
             raise APIError(HTTPStatus.FORBIDDEN, "Зөвхөн өөрийн нэмсэн симуляцийг засах, устгах боломжтой.", "permission_denied")
         return row
@@ -5341,13 +5341,13 @@ class Handler(BaseHTTPRequestHandler):
         if simulation_id.startswith("builtin-"):
             record = next((item for item in self.builtin_simulations() if item["id"] == simulation_id), None)
             if record is None:
-                raise APIError(HTTPStatus.NOT_FOUND, "Симуляц олдсонгүй.", "not_found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Симуляци олдсонгүй.", "not_found")
             data = (SIMULATION_DIR / record["filename"]).read_bytes()
         else:
             with connect_db() as db:
                 row = db.execute("SELECT kind,html FROM simulations WHERE id=?", (simulation_id,)).fetchone()
             if row is None or row["kind"] != "file":
-                raise APIError(HTTPStatus.NOT_FOUND, "Симуляц олдсонгүй.", "not_found")
+                raise APIError(HTTPStatus.NOT_FOUND, "Симуляци олдсонгүй.", "not_found")
             data = row["html"].encode("utf-8")
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/html; charset=utf-8")

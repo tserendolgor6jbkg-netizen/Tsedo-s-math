@@ -502,7 +502,7 @@
   };
   const MANAGE_HINTS = {
     learning: "Хичээлээ сонгоод файл, видео, холбоос нэмэх эсвэл устгана.",
-    simulations: "Симуляц нэмэх, засах, устгах.",
+    simulations: "Симуляци нэмэх, засах, устгах.",
     eesh: "Сорил нэмэх, нэгдсэн дүн харах, татах."
   };
 
@@ -2765,7 +2765,7 @@
     console.error("Нүүр зургийг ачаалж чадсангүй.", error);
     showToast("Нүүр зургийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.");
   });
-  // ---- Симуляц ----
+  // ---- Симуляци ----
   async function loadSimulations() {
     const list = $("#simulationList");
     if (!list) return;
@@ -2773,7 +2773,7 @@
     $("#simulationScope").textContent = gradeLabel;
     if (!currentUser) {
       simulations = [];
-      list.innerHTML = `<p class="empty-state">Симуляц харахын тулд нэвтэрнэ үү.</p>`;
+      list.innerHTML = `<p class="empty-state">Симуляци харахын тулд нэвтэрнэ үү.</p>`;
       $("#simulationPlayer").innerHTML = "";
       $("#simulationFormHost").innerHTML = "";
       return;
@@ -2806,7 +2806,7 @@
             ${item.can_edit && isTeacher ? `<button class="filter-button manage-only" type="button" data-edit-simulation="${escapeHtml(item.id)}">Засах</button><button class="filter-button danger manage-only" type="button" data-delete-simulation="${escapeHtml(item.id)}">Устгах</button>` : ""}
           </div>
         </article>`).join("")
-      : `<p class="empty-state">Энэ ангид симуляц одоогоор алга.${isTeacher ? " “Удирдах” табаас шинээр нэмнэ үү." : ""}</p>`;
+      : `<p class="empty-state">Энэ ангид симуляци одоогоор алга.${isTeacher ? " “Удирдах” табаас шинээр нэмнэ үү." : ""}</p>`;
     renderSimulationForm();
   }
 
@@ -2818,7 +2818,7 @@
     const gradeOptions = ["6", "7", "8", "9", "10", "11", "12"].map((value) => `<option value="${value}"${value === grade ? " selected" : ""}>${value}-р анги</option>`).join("");
     const isLink = editing?.kind === "link";
     host.innerHTML = `<form class="platform-card simulation-form" id="simulationForm" autocomplete="off">
-      <div class="test-heading"><h3>${editing ? "Симуляц засах" : "Симуляц нэмэх"}</h3><strong>Багшийн хэсэг</strong></div>
+      <div class="test-heading"><h3>${editing ? "Симуляци засах" : "Симуляци нэмэх"}</h3><strong>Багшийн хэсэг</strong></div>
       <label>Анги<select name="grade" required>${gradeOptions}</select></label>
       <label>Сэдэв<input name="topic" maxlength="120" required value="${escapeHtml(editing?.topic || "")}"></label>
       <label>Гарчиг<input name="title" maxlength="120" required value="${escapeHtml(editing?.title || "")}"></label>
@@ -2829,7 +2829,7 @@
       </fieldset>
       <label data-sim-file>HTML файл (дээд хэмжээ 2 MB)<input name="file" type="file" accept=".html,.htm,text/html">${editing && !isLink ? "<small>Шинэ файл сонгохгүй бол одоогийн файл хэвээр үлдэнэ.</small>" : ""}</label>
       <label data-sim-link>Холбоос<input name="url" type="url" maxlength="500" placeholder="https://" value="${escapeHtml(editing?.url || "")}"><small>Зарим сайт өөр хуудсан дотор нээгдэхийг зөвшөөрдөггүй тул ажиллахгүй байж болно.</small></label>
-      <div class="simulation-actions"><button class="primary-button action-button" type="submit">${editing ? "Хадгалах" : "Симуляц нэмэх"}</button>${editing ? `<button class="filter-button" type="button" data-cancel-simulation-edit>Болих</button>` : ""}</div>
+      <div class="simulation-actions"><button class="primary-button action-button" type="submit">${editing ? "Хадгалах" : "Симуляци нэмэх"}</button>${editing ? `<button class="filter-button" type="button" data-cancel-simulation-edit>Болих</button>` : ""}</div>
     </form>`;
     syncSimulationSource();
   }
@@ -2872,13 +2872,13 @@
     }
     if (simulationEditId) {
       await api(`/api/simulations/${encodeURIComponent(simulationEditId)}`, { method: "PUT", body: JSON.stringify(body) });
-      showToast("Симуляц хадгалагдлаа.");
+      showToast("Симуляци хадгалагдлаа.");
     } else {
       await post("/api/simulations", body);
-      showToast("Симуляц нэмэгдлээ.");
+      showToast("Симуляци нэмэгдлээ.");
     }
     simulationEditId = null;
-    if (body.grade !== selectedStudy.grade) showToast(`Симуляц ${body.grade}-р ангийн жагсаалтад нэмэгдлээ.`);
+    if (body.grade !== selectedStudy.grade) showToast(`Симуляци ${body.grade}-р ангийн жагсаалтад нэмэгдлээ.`);
     await loadSimulations();
   }
 
@@ -2901,7 +2901,7 @@
         await api(`/api/simulations/${encodeURIComponent(del.dataset.deleteSimulation)}`, { method: "DELETE", body: "{}" });
         if (simulationEditId === del.dataset.deleteSimulation) simulationEditId = null;
         $("#simulationPlayer").innerHTML = "";
-        showToast("Симуляц устгагдлаа.");
+        showToast("Симуляци устгагдлаа.");
         await loadSimulations();
       }
     } catch (error) {

@@ -1744,7 +1744,7 @@ body.dark-mode .chapter-game-feedback.incorrect {
   .chapter-game-form .action-button { width: 100%; }
 }
 
-/* Симуляц */
+/* Симуляци */
 .simulation-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 13px; margin-bottom: 18px; }
 .simulation-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 17px; border: 1px solid #edf0f5; border-radius: 13px; background: #fff; }
 .simulation-card h3 { margin: 0; color: #263451; font-size: 14px; line-height: 1.5; }
@@ -2324,7 +2324,7 @@ body.dark-mode { --chart-series: #3987e5; --chart-grid: #30384f; }
 .main-content .filter-button:disabled { opacity: .55; cursor: default; }
 .confidence-tag { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
 
-/* Симуляц: ижил бүтэцтэй карт */
+/* Симуляци: ижил бүтэцтэй карт */
 .simulation-grid { grid-auto-rows: 1fr; }
 .simulation-card .simulation-topic { align-self: stretch; padding: 0; color: var(--muted); border-radius: 0; background: none; font-weight: 600; }
 body.dark-mode .simulation-card .simulation-topic { color: var(--muted); background: none; }

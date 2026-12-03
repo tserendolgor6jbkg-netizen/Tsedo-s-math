@@ -279,7 +279,7 @@ class PlatformTests(unittest.TestCase):
         student = APIClient(self.base_url)
         register(student, "s1@example.test", "student")
 
-        # суурь 3 симуляц 12-р ангид, бусад ангид алга
+        # суурь 3 симуляци 12-р ангид, бусад ангид алга
         status, result = student.request("GET", "/api/simulations?grade=12")
         self.assertEqual(status, 200)
         self.assertEqual(len(result["simulations"]), 3)
