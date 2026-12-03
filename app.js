@@ -11,6 +11,17 @@
   const isTeacherView = () => currentUser?.role === "teacher" && !previewStudent;
   let homeRequest = 0;
   let homeTimer;
+  let progressRequest = 0;
+  let progressTimer;
+  let progressStudentId = "";
+  let treeOpen = false;
+  let exerciseMode = localStorage.getItem("tsedo-exercise-mode") === "list" ? "list" : "one";
+  let exerciseCurrentId = null;
+  let assessmentItems = [];
+  const pageTab = {};
+  let referenceEntries = { formula: [], glossary: [] };
+  const referenceChapter = { formula: null, glossary: null };
+  const CONFIDENCE_NAMES = { sure: "Итгэлтэй", unsure: "Эргэлзэж байна", guess: "Таамаглаж байна" };
   // Өгөгдлийн файл дахь гарчгийн цэг тусгаарлагчийг харуулахдаа зураас болгоно (файлыг өөрчлөхгүй).
   const plainTitle = (value) => String(value ?? "").replace(/ [·•●] /g, " – ");
   let filterStarred = false;
@@ -165,7 +176,8 @@
     const isHome = requested === "home" || !activeSection;
     $("#homeBoard").classList.toggle("section-hidden", !isHome);
     document.body.classList.toggle("on-home", isHome);
-    if (isHome) scheduleHome();
+    if (isHome || requested === "curriculum" || requested === "tests") scheduleHome();
+    if (requested === "progress") renderProgress();
     document.querySelectorAll("main > .content-section").forEach((section) => {
       section.classList.toggle("section-hidden", isHome || section !== activeSection);
     });
@@ -195,13 +207,6 @@
 
   function lessonState(progress) {
     return progress?.completed_at ? "mastered" : progress?.viewed_at || progress?.quiz_attempts ? "practicing" : "new";
-  }
-
-  function chapterState(chapterId, studied) {
-    const topics = homeData?.role === "student" ? homeData.journey.find((item) => item.chapter_id === chapterId)?.topics : null;
-    if (!topics?.length) return studied ? "practicing" : "new";
-    if (topics.every((topic) => topic.state === "mastered")) return "mastered";
-    return studied || topics.some((topic) => topic.state !== "new") ? "practicing" : "new";
   }
 
   function formatDay(value) {
@@ -345,6 +350,8 @@
     if (current) road.scrollLeft += current.getBoundingClientRect().left - road.getBoundingClientRect().left - road.clientWidth / 3;
     applyCurrentChapter();
     renderLearning();
+    paintChapterMastery();
+    renderAssessmentList();
   }
 
   function showSection(hash, selector) {
@@ -363,12 +370,20 @@
     await openLesson(lessonId);
   }
 
-  async function openHomeExercises(chapterId, exerciseId) {
-    $("#exerciseLevel").value = "";
-    $("#exerciseChapter").value = chapterId;
-    await refreshData();
-    const selector = exerciseId ? `.exercise-card[data-exercise="${CSS.escape(exerciseId)}"]` : null;
-    showSection("exercises", selector);
+  // Бодлого руу шилжих бүх товч (нүүр, даалгавар, алдаа давтах) энэ нэг замаар явна.
+  async function openExercise(exerciseId, chapterId) {
+    try {
+      const chapterSelect = $("#exerciseChapter");
+      $("#exerciseLevel").value = "";
+      if (chapterId && [...chapterSelect.options].some((option) => option.value === chapterId)) chapterSelect.value = chapterId;
+      exerciseCurrentId = exerciseId || null;
+      await refreshData();
+      const selector = exerciseId ? `.exercise-card[data-exercise="${CSS.escape(exerciseId)}"]` : null;
+      showSection("exercises", exerciseMode === "list" ? selector : null);
+      if (selector) window.setTimeout(() => document.querySelector(`#exerciseList ${selector} input[name="answer"]`)?.focus({ preventScroll: true }), 150);
+    } catch (error) {
+      showToast(error.message);
+    }
   }
 
   async function runHomeAction(button) {
@@ -390,12 +405,12 @@
       return showSection("tests");
     }
     if (action === "topic") {
-      return button.dataset.lesson ? openHomeLesson(button.dataset.lesson) : openHomeExercises(button.dataset.chapter);
+      return button.dataset.lesson ? openHomeLesson(button.dataset.lesson) : openExercise(null, button.dataset.chapter);
     }
     const task = homeData?.today[Number(button.dataset.index)];
     if (!task) return;
     if (task.kind === "lesson") return openHomeLesson(task.lesson_id);
-    if (task.kind === "errors") return task.exercise_id ? openHomeExercises(task.chapter_id, task.exercise_id) : showSection("progress");
+    if (task.kind === "errors") return task.exercise_id ? openExercise(task.exercise_id, task.chapter_id) : showSection("progress");
     if (!dailyQuiz) await loadLearning();
     return showSection("learning", "#dailyChallenge");
   }
@@ -458,37 +473,43 @@
     if ([...select.options].some((option) => option.value === value)) select.value = value;
   }
 
-  // ===== Багшийн "Үзэх / Удирдах" таб: засах, нэмэх, устгах хэрэгсэл зөвхөн "Удирдах" дотор =====
-  const managing = new Set();
+  // ===== Хуудасны табууд. Засах, нэмэх, устгах хэрэгсэл зөвхөн багшийн "Удирдах" дотор =====
+  const PAGE_TABS = {
+    eesh: [["take", "Сорил өгөх"], ["game", "Тоглоомон дасгал"], ["materials", "Эх материал"], ["manage", "Удирдах"]]
+  };
+  const MANAGE_HINTS = {
+    learning: "Хичээлээ сонгоод файл, видео, холбоос нэмэх эсвэл устгана.",
+    simulations: "Симуляц нэмэх, засах, устгах.",
+    eesh: "Сорил нэмэх, нэгдсэн дүн харах, татах."
+  };
 
   function renderManageTabs() {
     const teacher = isTeacherView();
     document.querySelectorAll("section[data-manage]").forEach((section) => {
+      const options = PAGE_TABS[section.id] || [["view", "Үзэх"], ["manage", "Удирдах"]];
       let tabs = section.querySelector(":scope > .page-tabs");
       if (!tabs) {
         tabs = document.createElement("div");
         tabs.className = "page-tabs";
         tabs.setAttribute("role", "tablist");
-        tabs.innerHTML = `<button type="button" role="tab" data-manage-tab="view">Үзэх</button><button type="button" role="tab" data-manage-tab="manage">Удирдах</button><p class="manage-hint manage-only"></p>`;
+        tabs.innerHTML = `${options.map(([key, label]) => `<button type="button" role="tab" data-manage-tab="${key}">${label}</button>`).join("")}<p class="manage-hint manage-only"></p>`;
         section.querySelector(":scope > .section-heading").after(tabs);
-        tabs.querySelector(".manage-hint").textContent = {
-          learning: "Хичээлээ сонгоод файл, видео, холбоос нэмэх эсвэл устгана.",
-          simulations: "Симуляц нэмэх, засах, устгах.",
-          eesh: "Сорил нэмэх, нэгдсэн дүн харах, татах."
-        }[section.id] || "";
+        tabs.querySelector(".manage-hint").textContent = MANAGE_HINTS[section.id] || "";
         tabs.addEventListener("click", (event) => {
           const tab = event.target.closest("[data-manage-tab]");
           if (!tab) return;
-          if (tab.dataset.manageTab === "manage") managing.add(section.id);
-          else managing.delete(section.id);
+          pageTab[section.id] = tab.dataset.manageTab;
           renderManageTabs();
         });
       }
-      const active = teacher && managing.has(section.id);
-      tabs.classList.toggle("hidden", !teacher);
-      section.classList.toggle("managing", active);
+      let active = pageTab[section.id] || options[0][0];
+      if (active === "manage" && !teacher) active = options[0][0];
+      section.dataset.tab = active;
+      section.classList.toggle("managing", active === "manage");
+      tabs.classList.toggle("hidden", !teacher && !PAGE_TABS[section.id]);
       tabs.querySelectorAll("[data-manage-tab]").forEach((tab) => {
-        const selected = (tab.dataset.manageTab === "manage") === active;
+        const selected = tab.dataset.manageTab === active;
+        tab.classList.toggle("hidden", tab.dataset.manageTab === "manage" && !teacher);
         tab.classList.toggle("active", selected);
         tab.setAttribute("aria-selected", String(selected));
       });
@@ -550,7 +571,7 @@
     return `<article class="chapter-card" data-chapter="${escapeHtml(chapter.id)}">
       <button class="chapter-summary" type="button" aria-expanded="false" aria-controls="detail-${escapeHtml(chapter.id)}">
         <span class="chapter-number">${escapeHtml(chapter.number)}</span>
-        <span class="chapter-main"><strong>${escapeHtml(chapter.title)}</strong><span class="chapter-meta"><span>${chapter.topics.length} дэд сэдэв</span><span>${chapter.criteria.length} шалгуур</span><span>${chapter.hours} цаг</span></span></span>
+        <span class="chapter-main"><strong>${escapeHtml(chapter.title)}</strong><span class="chapter-meta"><span>${chapter.topics.length} дэд сэдэв</span><span>${chapter.criteria.length} шалгуур</span><span>${chapter.hours} цаг</span></span><span class="chapter-mastery"></span></span>
         <span class="chapter-arrow" aria-hidden="true">›</span>
       </button>
       <div class="chapter-detail" id="detail-${escapeHtml(chapter.id)}">
@@ -564,6 +585,34 @@
         <a class="chapter-progress-button" href="#exercises">Энэ платформд байгаа дасгалуудыг үзэх</a>
       </div>
     </article>`;
+  }
+
+  function masteryParts(topics) {
+    const mastered = topics.filter((topic) => topic.state === "mastered").length;
+    const practicing = topics.filter((topic) => topic.state === "practicing").length;
+    return { total: topics.length, mastered, practicing, percent: Math.round(mastered * 100 / topics.length) };
+  }
+
+  function masteryTrack(parts) {
+    return `<span class="mastery-track" aria-hidden="true"><span class="mastery-fill state-mastered" style="width:${parts.mastered * 100 / parts.total}%"></span><span class="mastery-fill state-practicing" style="width:${parts.practicing * 100 / parts.total}%"></span></span>`;
+  }
+
+  function masteryText(parts) {
+    return `Эзэмшил ${parts.percent}% – ${parts.mastered} / ${parts.total} сэдэв${parts.practicing ? `, ${parts.practicing} дадлагад` : ""}`;
+  }
+
+  // Сурагчид л бүлэг бүрийн эзэмшил, "Одоо энд" тэмдэг харагдана; бусдад тоо бичихгүй.
+  function paintChapterMastery() {
+    const journey = homeData?.role === "student" && homeData.grade === selectedStudy.grade ? homeData.journey : [];
+    const here = journey.length ? currentPosition().chapterId : null;
+    chapterGrid.querySelectorAll(".chapter-card").forEach((card) => {
+      const topics = journey.find((item) => item.chapter_id === card.dataset.chapter)?.topics;
+      const current = card.dataset.chapter === here;
+      card.classList.toggle("current-chapter", current);
+      card.querySelector(".chapter-mastery").innerHTML = topics?.length
+        ? `${masteryTrack(masteryParts(topics))}<span class="mastery-value">${masteryText(masteryParts(topics))}</span>${current ? `<span class="here-badge">Одоо энд</span>` : ""}`
+        : "";
+    });
   }
 
   function renderChapterGame(chapterId, scroll = false) {
@@ -640,7 +689,7 @@
       game.score += result.points_earned;
       if (result.correct) game.correctCount += 1;
       renderChapterGame(chapterId);
-      renderProgress(await api("/api/student/dashboard"));
+      renderProgress();
       if ($("#leaderboard")) await refreshLeaderboard();
     } catch (error) {
       button.disabled = false;
@@ -681,6 +730,7 @@
       document.querySelectorAll(".chapter-card").forEach((card) => card.classList.add("expanded"));
       document.querySelectorAll(".chapter-summary").forEach((button) => button.setAttribute("aria-expanded", "true"));
     }
+    paintChapterMastery();
   }
 
   function renderCriteria() {
@@ -689,50 +739,109 @@
       <td>${escapeHtml(criterion.text)}</td><td>${criterion.objectives.map((code) => `<span class="objective-code${code.includes("*") ? " starred" : ""}">${escapeHtml(code.replace("*", ""))}${code.includes("*") ? " ✦" : ""}</span>`).join(" ")}</td></tr>`)).join("");
   }
 
-  function renderProgress(dashboard = null) {
-    const progress = new Map((dashboard?.chapters || []).map((chapter) => [chapter.id, chapter]));
-    const studied = new Set((dashboard?.chapters || []).filter((chapter) => chapter.attempts > 0).map((chapter) => chapter.id));
-    const percent = Math.round(studied.size / chapters.length * 100);
-    $("#progressLabel").textContent = `${studied.size} / ${chapters.length} бүлэгт бодлого ажилласан`;
-    $("#progressPercent").textContent = `${percent}%`;
-    $("#progressBar").style.width = `${percent}%`;
-    $("#progressChapters").innerHTML = chapters.map((chapter) => {
-      const item = progress.get(chapter.id);
-      return `<div class="progress-dot state-${chapterState(chapter.id, studied.has(chapter.id))}"><strong>${escapeHtml(chapter.number)}</strong>${item?.available_exercises ? `${item.attempted_exercises}/${item.available_exercises} бодлого` : "Сан бэлдээгүй"}</div>`;
+  // ===== Миний ахиц: сурагч өөрийнхөө, багш өөрийн ангийн сурагчийн ахицыг харна =====
+  function renderProgress() {
+    window.clearTimeout(progressTimer);
+    progressTimer = window.setTimeout(() => loadProgress().catch((error) => showToast(error.message)), 60);
+  }
+
+  async function loadProgress() {
+    const request = ++progressRequest;
+    const teacher = isTeacherView();
+    let report = null;
+    let students = [];
+    if (currentUser?.role === "student") report = await api("/api/student/progress");
+    else if (teacher) {
+      students = (await api("/api/teacher/students")).students;
+      if (!students.some((item) => item.id === progressStudentId)) progressStudentId = students[0]?.id || "";
+      if (progressStudentId) report = await api(`/api/teacher/students/${encodeURIComponent(progressStudentId)}/progress`);
+    }
+    if (request === progressRequest) paintProgress(report, students, teacher);
+  }
+
+  function shortDay(value) {
+    return value.slice(5).replace("-", "/");
+  }
+
+  function weekChart(title, weeks, key, unit, fixedTop) {
+    const values = weeks.map((week) => week[key]).filter((value) => value != null);
+    const peak = Math.max(0, ...values);
+    const top = fixedTop || Math.max(4, Math.ceil(peak / 4) * 4);
+    const peakIndex = weeks.findIndex((week) => week[key] === peak);
+    const columns = weeks.map((week, index) => {
+      const value = week[key];
+      const tip = `${shortDay(week.start)}-нд эхэлсэн долоо хоног: ${value == null ? "ажиллаагүй" : `${value}${unit}`}`;
+      const labelled = value != null && (index === peakIndex || index === weeks.length - 1);
+      return `<div class="chart-col" tabindex="0" aria-label="${tip}" data-tip="${tip}"><div class="chart-plot">${value == null ? "" : `<span class="chart-bar" style="height:${value * 100 / top}%">${labelled ? `<b>${value}${unit}</b>` : ""}</span>`}</div><small>${shortDay(week.start)}</small></div>`;
     }).join("");
-    if (!dashboard) {
-      $("#studentDashboard").innerHTML = `<p class="empty-state">Ахицын мэдээллийг харахын тулд сурагчийн эрхээр нэвтэрнэ үү.</p>`;
-      $("#errorList").innerHTML = "";
-      $("#assessmentHistory").innerHTML = "";
-      if ($("#myAssessmentGrades")) $("#myAssessmentGrades").innerHTML = "";
+    return `<figure class="week-chart"><figcaption>${title}</figcaption><div class="chart-area"><div class="chart-scale" aria-hidden="true"><span>${top}</span><span>${top / 2}</span><span>0</span></div><div class="chart-cols">${columns}</div></div></figure>`;
+  }
+
+  function growthMarkup(weeks) {
+    if (!weeks.some((week) => week.solved != null)) {
+      return `<h3>Долоо хоногийн өсөлт</h3><p class="empty-state">Сүүлийн ${weeks.length} долоо хоногт ажилласан бүртгэл алга.</p>`;
+    }
+    const cell = (value, unit) => value == null ? "—" : `${value}${unit}`;
+    return `<h3>Долоо хоногийн өсөлт – сүүлийн ${weeks.length} долоо хоног</h3><div class="chart-pair">${weekChart("Зөв бодсон дасгал", weeks, "solved", "")}${weekChart("Дундаж гүйцэтгэл (дасгал, сорил, шалгалт)", weeks, "percent", "%", 100)}</div>
+      <details class="chart-table"><summary>Хүснэгтээр харах</summary><div class="table-wrap"><table><thead><tr><th>Долоо хоног</th><th>Зөв бодсон дасгал</th><th>Дундаж гүйцэтгэл</th></tr></thead><tbody>${weeks.map((week) => `<tr><td>${escapeHtml(week.start)}</td><td>${cell(week.solved, "")}</td><td>${cell(week.percent, "%")}</td></tr>`).join("")}</tbody></table></div></details>`;
+  }
+
+  function badgeMarkup(badges) {
+    const hints = {
+      first_win: "Тоглоомон сорилд анх удаа зөв хариулах",
+      five_wins: "Тоглоомон сорилд 5 удаа зөв хариулах",
+      score_50: "Тоглоомоор 50 оноо цуглуулах",
+      score_100: "Тоглоомоор 100 оноо цуглуулах"
+    };
+    const earned = new Map(badges.map((badge) => [badge.badge_code, badge.awarded_at]));
+    return `<h3>Тэмдгүүд – ${earned.size} / ${Object.keys(BADGE_NAMES).length}</h3><ul class="badge-grid">${Object.entries(BADGE_NAMES).map(([code, name]) =>
+      `<li class="badge-card${earned.has(code) ? " earned" : ""}"><strong>${escapeHtml(name)}</strong><span>${earned.has(code) ? `Авсан ${escapeHtml(formatDay(earned.get(code)))}` : escapeHtml(hints[code])}</span></li>`).join("")}</ul>`;
+  }
+
+  function paintProgress(report, students, teacher) {
+    $("#progressPicker").innerHTML = students.length
+      ? `<label class="student-picker">Сурагч сонгох<select id="progressStudent">${students.map((item) => `<option value="${escapeHtml(item.id)}"${item.id === progressStudentId ? " selected" : ""}>${escapeHtml(item.name)} – ${escapeHtml(item.class_name)}</option>`).join("")}</select></label>`
+      : "";
+    $("#progressIntro").textContent = teacher ? "Өөрийн ангийн сурагчийг сонгож ахицыг нь харна." : "Бүлэг бүрийн эзэмшил, долоо хоногийн өсөлт, тэмдгүүд.";
+    $("#progressBody").classList.toggle("hidden", !report);
+    $("#progressEmpty").classList.toggle("hidden", Boolean(report));
+    if (!report) {
+      $("#progressLabel").textContent = "—";
+      $("#progressEmpty").textContent = teacher ? "Таны ангид сурагч алга. “Миний анги” хуудаснаас сурагч нэмнэ үү."
+        : previewStudent ? "Урьдчилан харах горим: сурагч өөрийн ахицыг энд харна. Хувийн мэдээлэл хоосон."
+          : "Ахицаа харахын тулд сурагчийн эрхээр нэвтэрнэ үү.";
+      ["#studentDashboard", "#progressChapters", "#progressGrowth", "#progressBadges", "#errorList", "#assessmentHistory", "#myAssessmentGrades"]
+        .forEach((selector) => { $(selector).innerHTML = ""; });
       return;
     }
+    const { stats, dashboard, journey, weeks } = report;
     const summary = dashboard.summary;
-    const badgeNames = {
-      first_win: "Анхны зөв хариулт",
-      five_wins: "5 зөв хариулт",
-      score_50: "50 онооны медаль",
-      score_100: "100 онооны медаль"
-    };
-    $("#studentDashboard").innerHTML = `
-      <div class="student-metric"><span>Зөв хариултын хувь</span><strong>${summary.accuracy_percent}%</strong></div>
-      <div class="student-metric"><span>Дасгалын оноо</span><strong>${summary.exercise_points}</strong></div>
-      <div class="student-metric"><span>Тоглоомын оноо</span><strong>${summary.game_points}</strong></div>
-      <div class="student-metric"><span>Түвшин</span><strong>${summary.level} <small>дараагийнх хүртэл ${summary.points_to_next_level} оноо</small></strong></div>
-      <div class="badge-list">${dashboard.badges.length ? dashboard.badges.map((badge) => `<span class="badge-pill">🏅 ${escapeHtml(badgeNames[badge.badge_code] || badge.badge_code)}</span>`).join("") : `<span class="empty-state">Одоогоор медаль аваагүй.</span>`}</div>`;
-    $("#errorList").innerHTML = `<h3>Дахин ажиллах буруу хариултууд – ${dashboard.errors.length}</h3>${dashboard.errors.length ? dashboard.errors.map((error) =>
-      `<div class="error-item"><strong>${escapeHtml(error.topic)}: ${escapeHtml(error.prompt)}</strong><button class="filter-button retry-error" type="button" data-exercise="${escapeHtml(error.exercise_id)}">Дахин бодох</button><p>Өмнөх хариулт: ${escapeHtml(error.answer)} / Санамж: ${escapeHtml(error.hint)}</p></div>`
+    const percent = stats.total_topics ? Math.round(stats.mastered_topics * 100 / stats.total_topics) : 0;
+    $("#progressLabel").textContent = `${stats.mastered_topics} / ${stats.total_topics} сэдэв эзэмшсэн`;
+    $("#progressPercent").textContent = `${percent}%`;
+    $("#progressBar").style.width = `${percent}%`;
+    const metric = (label, value) => `<div class="student-metric"><span>${label}</span><strong>${value}</strong></div>`;
+    $("#studentDashboard").innerHTML = (stats.has_activity ? "" : `<p class="empty-state progress-note">${teacher ? "Энэ сурагчийн ажилласан мэдээлэл одоохондоо алга." : NO_DATA}</p>`)
+      + metric("Дундаж гүйцэтгэл", stats.average_percent == null ? "—" : `${stats.average_percent}%`)
+      + metric("Зөв бодсон дасгал", `${stats.solved_exercises} / ${stats.total_exercises}`)
+      + metric("Тоглоомын оноо", summary.game_points)
+      + metric("Түвшин", `${summary.level} <small>дараагийнх хүртэл ${summary.points_to_next_level} оноо</small>`);
+    const work = new Map(dashboard.chapters.map((chapter) => [chapter.id, chapter]));
+    $("#progressChapters").innerHTML = journey.filter((chapter) => chapter.topics.length).map((chapter) => {
+      const parts = masteryParts(chapter.topics);
+      const item = work.get(chapter.chapter_id);
+      return `<li class="mastery-row"><strong>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</strong>${masteryTrack(parts)}<span class="mastery-value">${masteryText(parts)}${item?.available_exercises ? ` – дасгал ${item.attempted_exercises} / ${item.available_exercises} ажилласан` : ""}</span></li>`;
+    }).join("");
+    $("#progressGrowth").innerHTML = growthMarkup(weeks);
+    $("#progressBadges").innerHTML = badgeMarkup(dashboard.badges);
+    $("#errorList").innerHTML = `<h3>${teacher ? "Буруу хариултууд" : "Дахин ажиллах буруу хариултууд"} – ${dashboard.errors.length}</h3>${dashboard.errors.length ? dashboard.errors.map((error) =>
+      `<div class="error-item"><strong>${escapeHtml(error.topic)}: ${escapeHtml(error.prompt)}</strong>${teacher ? `<span>Хариулт: ${escapeHtml(error.answer)}</span>` : `<button class="filter-button retry-error" type="button" data-exercise="${escapeHtml(error.exercise_id)}" data-chapter="${escapeHtml(error.chapter_id)}">Дахин бодох</button>`}</div>`
     ).join("") : `<p class="empty-state">Буруу хариултын түүх алга.</p>`}`;
-    document.querySelectorAll(".retry-error").forEach((button) => button.addEventListener("click", () => {
-      const target = document.querySelector(`.answer-form[data-id="${CSS.escape(button.dataset.exercise)}"]`);
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
-      target?.querySelector("input").focus();
-    }));
-    const gradeHistory = `<h3>Миний шалгалтын үнэлгээ</h3>${dashboard.assessments.length ? dashboard.assessments.map((item) =>
-      `<div class="class-row"><span>${escapeHtml(item.title)}</span><strong>${item.points_earned}/${item.max_points} – ${item.percentage}% <span class="grade-pill g-${escapeHtml(item.grade)}">${escapeHtml(item.grade)} – ${escapeHtml(item.grade_label)}</span></strong></div>`
+    const history = (title) => `<h3>${title}</h3>${dashboard.assessments.length ? dashboard.assessments.map((item) =>
+      `<div class="class-row"><span>${escapeHtml(item.title)}</span><strong>${item.points_earned}/${item.max_points} – ${item.percentage}% <span class="grade-pill g-${escapeHtml(item.grade)}">${escapeHtml(item.grade)}</span></strong></div>`
     ).join("") : `<p class="empty-state">Шалгалтын үр дүн хараахан байхгүй.</p>`}`;
-    $("#assessmentHistory").innerHTML = gradeHistory;
-    if ($("#myAssessmentGrades")) $("#myAssessmentGrades").innerHTML = gradeHistory;
+    $("#assessmentHistory").innerHTML = history(teacher ? "Шалгалтын үнэлгээ" : "Миний шалгалтын үнэлгээ");
+    $("#myAssessmentGrades").innerHTML = teacher ? "" : history("Миний шалгалтын үнэлгээ");
   }
 
   function renderProfile() {
@@ -813,9 +922,45 @@
 
   async function refreshAssessments() {
     const result = await api(`/api/assessments?grade=${encodeURIComponent(selectedStudy.grade)}`);
-    $("#assessmentSelect").innerHTML = `<option value="">Шалгалт сонгоно уу</option>${result.assessments.map((item) =>
+    assessmentItems = result.assessments;
+    $("#assessmentSelect").innerHTML = `<option value="">Шалгалт сонгоно уу</option>${assessmentItems.map((item) =>
       `<option value="${escapeHtml(item.id)}">${escapeHtml(item.title)} – ${item.duration_minutes} минут</option>`).join("")}`;
     selectCurrentTest();
+    renderAssessmentList();
+    const work = $("#assessmentWork");
+    if (work.querySelector(":scope > .empty-state")) work.innerHTML = "";
+  }
+
+  function assessmentStatus(item) {
+    if (item.status === "done") return [item.percentage >= 80 ? "state-mastered" : "state-practicing", `Өгсөн – ${item.points_earned}/${item.max_points} оноо – ${item.percentage}%`];
+    if (item.status === "closed") return ["state-new", "Хаагдсан"];
+    return ["state-open", "Нээлттэй"];
+  }
+
+  function renderAssessmentList() {
+    const host = $("#assessmentList");
+    if (!host) return;
+    if (!currentUser || !assessmentItems.length) {
+      host.innerHTML = currentUser ? `<p class="empty-state">Энэ ангид нэгжийн шалгалт одоогоор алга.</p>` : "";
+      return;
+    }
+    const teacher = currentUser.role === "teacher";
+    const here = teacher || homeData?.role !== "student" ? null : currentPosition().chapterId;
+    const waiting = (item) => item.status !== "done";
+    const main = assessmentItems.find((item) => item.chapter_id === here && waiting(item))
+      || assessmentItems.find((item) => item.assigned && item.status === "open")
+      || assessmentItems.find((item) => item.assigned && waiting(item));
+    host.innerHTML = assessmentItems.map((item) => {
+      const chapter = chapters.find((entry) => entry.id === item.chapter_id);
+      const [state, label] = item.status ? assessmentStatus(item) : [];
+      const action = item.in_progress ? "Үргэлжлүүлэх" : item.status === "done" ? "Дахин өгөх" : item.status === "closed" ? "Хоцорч өгөх" : teacher ? "Нээж үзэх" : "Шалгалт эхлүүлэх";
+      const notes = [`${item.question_count} асуулт`, `${item.duration_minutes} минут`, item.due_at ? `Дуусах ${formatDay(item.due_at)}` : item.assigned ? "Багш оноосон" : ""].filter(Boolean).join(" – ");
+      return `<article class="test-card${item.chapter_id === here ? " current-chapter" : ""}">
+        <div class="test-card-main"><span class="card-kicker">${chapter ? `${escapeHtml(chapter.number)} бүлэг` : "Бүлэг"}${item.chapter_id === here ? ` <span class="here-badge">Одоо энд</span>` : ""}</span><strong>${escapeHtml(plainTitle(item.title))}</strong><span>${escapeHtml(notes)}</span></div>
+        ${label ? `<span class="status-pill ${state}">${label}</span>` : ""}
+        <button class="${item === main ? "primary-button action-button" : "filter-button"}" type="button" data-start-assessment="${escapeHtml(item.id)}">${action}</button>
+      </article>`;
+    }).join("");
   }
 
   // ===== Багшийн "Миний анги": анги сонгосон үед л дэлгэрэнгүй хэсгүүд харагдана =====
@@ -885,7 +1030,7 @@
         students.map((item) => `<tr><td>${escapeHtml(item.display_name)}</td><td>${item.viewed_lessons}</td><td>${item.completed_lessons}</td><td>${item.quiz_attempts}</td><td>${item.quiz_errors}</td><td>${escapeHtml(item.last_quiz_at || "—")}</td></tr>`),
         "Энэ ангид бүртгэлтэй сурагч байхгүй байна."),
       answers: teacherTable(["Сурагч", "Сэдэв", "Түвшин", "Хариулт", "Оноо – багшийн үнэлгээ"],
-        attempts.map((item) => `<tr class="attempt-row" data-student-name="${escapeHtml(item.display_name)}" data-student-id="${escapeHtml(item.user_id)}"><td>${escapeHtml(item.display_name)}</td><td>${escapeHtml(item.topic)}</td><td>${escapeHtml(item.level)}</td><td>${escapeHtml(item.answer)}</td><td><form class="review-form" data-attempt="${escapeHtml(item.id)}"><input type="number" min="0" max="${item.points}" value="${item.reviewed_points ?? item.points_earned}" aria-label="Багшийн оноо"><button class="filter-button">Хадгалах</button></form></td></tr>`),
+        attempts.map((item) => `<tr class="attempt-row" data-student-name="${escapeHtml(item.display_name)}" data-student-id="${escapeHtml(item.user_id)}"><td>${escapeHtml(item.display_name)}</td><td>${escapeHtml(item.topic)}</td><td>${escapeHtml(item.level)}</td><td>${escapeHtml(item.answer)}${item.confidence ? `<small class="confidence-tag">Итгэл: ${escapeHtml(CONFIDENCE_NAMES[item.confidence] || item.confidence)}</small>` : ""}</td><td><form class="review-form" data-attempt="${escapeHtml(item.id)}"><input type="number" min="0" max="${item.points}" value="${item.reviewed_points ?? item.points_earned}" aria-label="Багшийн оноо"><button class="filter-button">Хадгалах</button></form></td></tr>`),
         "Энэ ангийн сурагчдын хариулт хараахан бүртгэгдээгүй байна."),
       exams: teacherTable(["Сурагч", "Шалгалт", "Оноо", "Хувь", "Үнэлгээ", "Илгээсэн"],
         examRows.map((item) => `<tr><td>${escapeHtml(item.display_name)}</td><td>${escapeHtml(item.title)}</td><td>${item.points_earned ?? "—"} / ${item.max_points}</td><td>${item.submitted_at ? `${item.percentage}%` : "—"}</td><td>${item.submitted_at ? `${gradeBadge(item)} ${escapeHtml(item.grade_label)}` : "—"}</td><td>${escapeHtml(item.submitted_at || "Үргэлжилж байна")}</td></tr>`),
@@ -1007,20 +1152,18 @@
         api("/api/assessment-assignments")
       ]);
       host.innerHTML = `<form class="platform-card form-stack" id="joinClassForm"><h3>Багшийн ангидаа элсэх</h3><label for="joinCode">Ангийн 8 тэмдэгт код</label><input id="joinCode" maxlength="8" required autocomplete="off"><button class="primary-button action-button">Ангид элсэх</button></form>
-        <div class="platform-card"><h3>Миний даалгавар</h3>${assignmentResult.assignments.length ? assignmentResult.assignments.map((item) => `<div class="class-row"><span><strong>${escapeHtml(item.topic)}</strong> – ${escapeHtml(item.class_name)} – ${escapeHtml(item.level)}${item.due_at ? ` – Дуусах ${escapeHtml(formatDay(item.due_at))}` : ""}</span><button class="filter-button assignment-go" type="button" data-assignment-exercise="${escapeHtml(item.exercise_id)}">${item.attempts ? "Дахин ажиллах" : "Ажиллах"}</button></div>`).join("") : "<p>Оноосон даалгавар байхгүй байна.</p>"}</div>
+        <div class="platform-card"><h3>Миний даалгавар</h3>${assignmentResult.assignments.length ? assignmentResult.assignments.map((item) => `<div class="class-row"><span><strong>${escapeHtml(item.topic)}</strong> – ${escapeHtml(item.class_name)} – ${escapeHtml(item.level)}${item.due_at ? ` – Дуусах ${escapeHtml(formatDay(item.due_at))}` : ""}</span><button class="filter-button assignment-go" type="button" data-assignment-exercise="${escapeHtml(item.exercise_id)}" data-assignment-chapter="${escapeHtml(item.chapter_id)}">${item.attempts ? "Дахин ажиллах" : "Ажиллах"}</button></div>`).join("") : "<p>Оноосон даалгавар байхгүй байна.</p>"}</div>
         <div class="platform-card"><h3>Оноосон шалгалтууд</h3>${assessmentAssignmentResult.assignments.length ? assessmentAssignmentResult.assignments.map((item) => `<div class="class-row"><span><strong>${escapeHtml(item.title)}</strong> – ${escapeHtml(item.class_name)} – ${item.duration_minutes} минут${item.due_at ? ` – Дуусах ${escapeHtml(formatDay(item.due_at))}` : ""}</span><button class="filter-button assigned-test" type="button" data-assessment="${escapeHtml(item.assessment_id)}">${item.submitted_attempts ? "Дахин өгөх" : "Шалгалт эхлүүлэх"}</button></div>`).join("") : "<p>Оноосон шалгалт байхгүй байна.</p>"}</div>
         <div class="platform-card"><h3>Миний ангиуд</h3>${result.classes.length ? result.classes.map((item) => `<div class="class-row"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.teacher_name || "")}</span></div>`).join("") : "<p>Код ашиглан ангид элсээрэй.</p>"}</div>
         <div class="platform-card"><h3>Математикийн сорил</h3><p>Зөв хариултаар оноо цуглуулж, онооны жагсаалтад ороорой.</p><div class="game-controls"><select id="gameExercise" aria-label="Сорилын бодлого">${exercises.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.topic)} – ${escapeHtml(item.level)}</option>`).join("")}</select><button class="filter-button" id="startGame" type="button">Сорил эхлүүлэх</button></div><div id="gameArea"></div><div id="leaderboard"></div></div>`;
       $("#joinClassForm").addEventListener("submit", joinClass);
       document.querySelectorAll(".assigned-test").forEach((button) => button.addEventListener("click", () => {
         $("#assessmentSelect").value = button.dataset.assessment;
+        showSection("tests");
         startAssessment();
-        $("#tests").scrollIntoView({ behavior: "smooth" });
       }));
       document.querySelectorAll(".assignment-go").forEach((button) => button.addEventListener("click", () => {
-        const target = document.querySelector(`.answer-form[data-id="${CSS.escape(button.dataset.assignmentExercise)}"]`);
-        target?.scrollIntoView({ behavior: "smooth", block: "center" });
-        target?.querySelector("input").focus();
+        openExercise(button.dataset.assignmentExercise, button.dataset.assignmentChapter);
       }));
       $("#startGame").addEventListener("click", startGame);
       refreshLeaderboard();
@@ -1049,6 +1192,8 @@
       $("#exerciseList").innerHTML = `<p class="empty-state">Дасгал ажиллаж, оноогоо хадгалахын тулд <button class="inline-button" id="openLoginFromExercises" type="button">нэвтэрнэ үү</button>.</p>`;
       $("#openLoginFromExercises").addEventListener("click", () => openAuth());
       $("#assessmentWork").innerHTML = `<p class="empty-state">Шалгалт өгөхийн тулд нэвтэрнэ үү.</p>`;
+      assessmentItems = [];
+      renderAssessmentList();
       $("#classroomContent").innerHTML = `<p class="empty-state">Анги болон сорил нэвтэрсний дараа боломжтой.</p>`;
       renderProgress();
       renderIndependentPractice();
@@ -1056,16 +1201,12 @@
     }
     const level = $("#exerciseLevel").value;
     const chapter = $("#exerciseChapter").value;
-    const [exerciseResult, dashboard] = await Promise.all([
-      api(`/api/exercises?grade=${encodeURIComponent(selectedStudy.grade)}&chapter_id=${encodeURIComponent(chapter)}${level ? `&level=${encodeURIComponent(level)}` : ""}`),
-      currentUser.role === "student" ? api("/api/student/dashboard") : Promise.resolve(null)
-    ]);
+    const exerciseResult = await api(`/api/exercises?grade=${encodeURIComponent(selectedStudy.grade)}&chapter_id=${encodeURIComponent(chapter)}${level ? `&level=${encodeURIComponent(level)}` : ""}`);
     exercises = exerciseResult.exercises;
     renderExercises();
     renderIndependentPractice();
-    if (dashboard) renderProgress(dashboard);
-    else renderProgress();
-    if ($("#assessmentForm")) $("#assessmentWork").innerHTML = `<p class="empty-state">Шалгалтаа сонгоод “Шалгалт эхлүүлэх” товчийг дарна уу.</p>`;
+    renderProgress();
+    if ($("#assessmentForm")) $("#assessmentWork").innerHTML = "";
     await Promise.all([refreshAssessments(), refreshClassroom()]);
   }
 
@@ -1117,7 +1258,7 @@
     const gameSection = eesh2018?.game_questions?.length
       ? `<div class="platform-card eesh-game-card"><div class="test-heading"><h3>🎮 ЭЕШ-2018 – Тоглоомон дасгал</h3><strong>3 бодлого</strong></div><p>2018 оны сэдвүүдээс сонгосон богино бодлогуудыг дарааллаар бодож, зөв хариулт бүрээр оноо цуглуулна.</p><div id="eeshGameWork"><button class="primary-button action-button" type="button" data-start-eesh-game>Тоглоом эхлүүлэх ✨</button></div></div>`
       : "";
-    host.innerHTML = `${quizSection}${gameSection}${materialSection}<div id="eeshMaterialWork"></div>`;
+    host.innerHTML = `${quizSection}<div data-pane="game">${gameSection || `<p class="empty-state">Тоглоомон дасгал одоогоор алга.</p>`}</div><div data-pane="materials">${materialSection}<div id="eeshMaterialWork"></div></div>`;
   }
 
   function renderEeshGame() {
@@ -1369,7 +1510,7 @@
     }
     const formulaEntries = learningCatalog.lessons.flatMap((lesson) => lesson.formulas.map((formula) => ({ ...formula, lesson })));
     const termEntries = learningCatalog.lessons.flatMap((lesson) => lesson.glossary.map((entry) => ({ ...entry, lesson })));
-    renderReferenceBanks(formulaReference, glossaryReference, formulaEntries, termEntries);
+    renderReferenceBanks(formulaEntries, termEntries);
     if (!learningCatalog.lessons.length) {
       host.innerHTML = `<p class="empty-state">Эх сурвалжтай тулган бэлтгэсэн цахим хичээл одоогоор алга.</p>`;
       return;
@@ -1392,24 +1533,23 @@
         || lessonChoices[0])?.id || null;
     }
     const active = learningCatalog.lessons.find((lesson) => lesson.id === activeLessonId);
-    const chapterCards = learningCatalog.chapters.map((chapter) => chapter.lesson_count
-      ? `<button class="learning-chapter${chapter.id === selectedLearningChapter ? " selected" : ""}" type="button" data-learning-chapter="${escapeHtml(chapter.id)}"><strong>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</strong><span>${chapter.lesson_count} цахим хичээл</span></button>`
-      : `<div class="learning-chapter unavailable"><strong>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</strong><span>Тун удахгүй</span></div>`
-    ).join("");
     const lessonTabs = lessonChoices.map((lesson) => {
       const progress = lessonProgress(lesson.id);
-      return `<button type="button" class="lesson-tab${lesson.id === activeLessonId ? " selected" : ""}" data-learning-lesson="${escapeHtml(lesson.id)}">
+      return `<button type="button" class="lesson-tab${lesson.id === activeLessonId ? " selected" : ""}" data-learning-lesson="${escapeHtml(lesson.id)}"${lesson.id === activeLessonId ? ` aria-current="true"` : ""}>
         <span class="state-mark state-${lessonState(progress)}" aria-label="${STATE_NAMES[lessonState(progress)]}">${progress?.completed_at ? "✓" : ""}</span><strong>${escapeHtml(lesson.title)}</strong><small>${escapeHtml(lesson.topic)}</small></button>`;
+    }).join("");
+    const tree = learningCatalog.chapters.map((chapter) => {
+      if (!chapter.lesson_count) return `<div class="tree-chapter"><div class="learning-chapter unavailable"><strong>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</strong><span>Тун удахгүй</span></div></div>`;
+      const selected = chapter.id === selectedLearningChapter;
+      return `<div class="tree-chapter"><button class="learning-chapter${selected ? " selected" : ""}" type="button" data-learning-chapter="${escapeHtml(chapter.id)}" aria-expanded="${selected}"><strong>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</strong><span>${chapter.lesson_count} цахим хичээл</span></button>${selected ? `<div class="tree-lessons">${lessonTabs}</div>` : ""}</div>`;
     }).join("");
     const lessonCoverage = available.map((chapter) => `${chapter.number} бүлэг – ${chapter.lesson_count} сэдэв`).join(" – ");
     const unpreparedChapters = chapters.length - available.length;
-    const lessonSelectionPrompt = selectedLearningChapter
-      ? "Үргэлжлүүлэхийн тулд бүлгийн сэдвээс сонгоно уу."
-      : "Эхлээд бүлгээ, дараа нь судлах сэдвээ сонгоно уу.";
+    const lessonSelectionPrompt = "Эхлээд бүлгээ, дараа нь судлах сэдвээ сонгоно уу.";
+    $("#medleLink").classList.toggle("hidden", selectedStudy.grade !== "12");
     host.innerHTML = `<div class="learning-source-note teacher-note"><strong>Хөтөлбөрийн хамрах хүрээ</strong><span>Цахим хичээлтэй бүлэг: ${escapeHtml(lessonCoverage)}.${unpreparedChapters ? ` Бусад ${unpreparedChapters} бүлгийн материал хараахан бэлтгэгдээгүй.` : ""}</span></div>
-      ${selectedStudy.grade === "12" ? `<section class="learning-feature-card medle-resource"><div class="feature-kicker">АЛБАН ЁСНЫ ГАДААД ЭХ СУРВАЛЖ</div><h3>MEDLE – XII ангийн цахим хичээл</h3><p>MEDLE платформ дахь нэгж хичээлийн хуудсыг нээж, нийтэлсэн материалтай танилцаарай.</p><a class="filter-button" href="https://medle.mn/primarySchool/2/12/5" target="_blank" rel="noopener noreferrer">MEDLE дээр хичээл нээх ↗</a></section>` : ""}
-      <div class="learning-chapters">${chapterCards}</div>
-      <div class="learning-layout"><nav class="lesson-list-nav" aria-label="Цахим хичээл">${lessonTabs || `<p class="empty-state">${escapeHtml(lessonSelectionPrompt)}</p>`}</nav>
+      <div class="learning-layout">
+        <nav class="learning-tree${treeOpen ? " open" : ""}" aria-label="Бүлэг, сэдэв"><button class="filter-button tree-toggle" type="button" aria-expanded="${treeOpen}">Бүлэг, сэдэв сонгох</button><div class="tree-body">${tree}</div></nav>
         <div class="lesson-detail">${active ? renderLesson(active) : `<p class="empty-state">${escapeHtml(lessonSelectionPrompt)}</p>`}</div></div>
       <div id="dailyChallenge"></div>
       <div class="learning-tool-grid manage-only teacher-note">
@@ -1421,11 +1561,40 @@
     renderDailyQuiz();
   }
 
-  function renderReferenceBanks(formulaReference, glossaryReference, formulaEntries, termEntries) {
-    const formulas = formulaEntries.map((item) => `<article class="formula-card searchable-formula" data-search="${escapeHtml(`${item.name} ${item.formula} ${item.meaning} ${item.lesson.topic}`.toLocaleLowerCase("mn"))}"><span>${escapeHtml(item.lesson.topic)} – ${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><p>${escapeHtml(item.meaning)}</p></article>`).join("");
-    const terms = termEntries.map((item) => `<article class="glossary-card searchable-term" data-search="${escapeHtml(`${item.term} ${item.definition} ${item.lesson.topic}`.toLocaleLowerCase("mn"))}"><strong>${escapeHtml(item.term)}</strong><span>${escapeHtml(item.definition)}</span></article>`).join("");
-    formulaReference.innerHTML = `<h3 id="formulaReferenceTitle">Бүх бүлгийн томьёоны цахим сан</h3><p class="teacher-note">Нийтлэгдсэн хичээлүүдийн томьёо.</p><label class="reference-search">Томьёо хайх<input id="formulaSearch" type="search" placeholder="Тэмдэглэгээ, нэрээр хайх"></label><div class="formula-grid" id="formulaBank">${formulas || `<p class="empty-state">Одоогоор баталгаажсан томьёо алга.</p>`}</div>`;
-    glossaryReference.innerHTML = `<h3 id="glossaryReferenceTitle">Математикийн нэр томьёоны тайлбар толь</h3><label class="reference-search">Нэр томьёо хайх<input id="glossarySearch" type="search" placeholder="Тайлбар хайх"></label><div class="glossary-grid" id="glossaryBank">${terms || `<p class="empty-state">Одоогоор тайлбар тольд нэр томьёо алга.</p>`}</div>`;
+  function renderReferenceBanks(formulaEntries, termEntries) {
+    referenceEntries = {
+      formula: formulaEntries,
+      glossary: [...termEntries].sort((first, second) => first.term.localeCompare(second.term, "mn"))
+    };
+    paintReference("formula");
+    paintReference("glossary");
+  }
+
+  // Хайлтгүй үед сонгосон бүлэг (анх нь одоо үзэж буй бүлэг); хайхад бүх бүлгээс хайна.
+  function paintReference(kind) {
+    const host = $(`#${kind}Body`);
+    if (!host) return;
+    const isFormula = kind === "formula";
+    if (!host.firstElementChild) {
+      host.innerHTML = `<div class="reference-toolbar"><label class="reference-search">${isFormula ? "Томьёо хайх" : "Нэр томьёо хайх"}<input id="${kind}Search" type="search" placeholder="${isFormula ? "Тэмдэглэгээ, нэрээр хайх" : "Үг, тайлбараар хайх"}" autocomplete="off"></label><label class="reference-search">Бүлэг<select id="${kind}Chapter"></select></label></div><p class="reference-count" id="${kind}Count" aria-live="polite"></p><div class="${isFormula ? "formula-grid" : "glossary-grid"}" id="${kind}Bank"></div>`;
+    }
+    const entries = referenceEntries[kind];
+    const options = learningCatalog.chapters.filter((chapter) => entries.some((item) => item.lesson.chapter_id === chapter.id));
+    const known = (id) => id === "" || options.some((chapter) => chapter.id === id);
+    const position = currentPosition().chapterId;
+    const selected = referenceChapter[kind] != null && known(referenceChapter[kind]) ? referenceChapter[kind]
+      : known(position) ? position : "";
+    $(`#${kind}Chapter`).innerHTML = `<option value="">Бүх бүлэг</option>${options.map((chapter) => `<option value="${escapeHtml(chapter.id)}">${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</option>`).join("")}`;
+    $(`#${kind}Chapter`).value = selected;
+    const query = $(`#${kind}Search`).value.trim().toLocaleLowerCase("mn");
+    const visible = entries.filter((item) => query
+      ? (isFormula ? `${item.name} ${item.formula} ${item.meaning} ${item.lesson.topic}` : `${item.term} ${item.definition} ${item.lesson.topic}`).toLocaleLowerCase("mn").includes(query)
+      : !selected || item.lesson.chapter_id === selected);
+    $(`#${kind}Count`).textContent = `${visible.length} ${isFormula ? "томьёо" : "нэр томьёо"}${query ? " – бүх бүлгээс хайв" : ""}`;
+    $(`#${kind}Bank`).innerHTML = visible.map((item) => isFormula
+      ? `<article class="formula-card searchable-formula"><span>${escapeHtml(item.lesson.topic)} – ${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><p>${escapeHtml(item.meaning)}</p></article>`
+      : `<article class="glossary-card searchable-term"><strong>${escapeHtml(item.term)}</strong><span>${escapeHtml(item.definition)}</span><small>${escapeHtml(item.lesson.topic)}</small></article>`
+    ).join("") || `<p class="empty-state">${entries.length ? "Тохирох зүйл олдсонгүй." : isFormula ? "Одоогоор баталгаажсан томьёо алга." : "Одоогоор тайлбар тольд нэр томьёо алга."}</p>`;
   }
 
   function renderLesson(lesson) {
@@ -1478,7 +1647,7 @@
       ${lesson.id === "absolute-inequalities" ? `<section class="lesson-block"><h4>4. Интерактив графикийн лаборатори</h4><p>Төв a болон зай b-г өөрчилж y=|x−a| график, |x−a|&lt;b шийдийн завсрыг ажигла.</p><div id="graphLab"></div></section>` : ""}
       <section class="lesson-block application-block"><h4>Амьдралтай холбосон бодлого</h4><strong>${escapeHtml(result.prompt)}</strong><details class="worked-example"><summary>Бодолтыг нээх</summary><ol>${result.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(result.answer)}</p></details></section>
       <section class="lesson-block"><h4>Хичээлийн дараах мини сорил</h4><p>Нийт онооны 70%-д хүрвэл хичээлийг судалсанд тооцно. Дүн, алдаа тань таны бүртгэлд хадгалагдана.</p><form class="learning-quiz-form" data-quiz="${escapeHtml(lesson.id)}">${questions}<button class="primary-button action-button">Сорил илгээх</button></form><div class="quiz-feedback" aria-live="polite">${quizResult ? `<strong class="${quizResult.passed ? "correct" : "incorrect"}">${quizResult.passed ? "Хичээл амжилттай судлагдлаа." : "Дахин судлаад сорилоо давтан өгөөрэй."} – ${quizResult.points_earned}/${quizResult.points_possible}</strong>${quizResult.answers.map((item) => `<div class="answer-review"><strong class="${item.correct ? "correct" : "incorrect"}">${item.correct ? "Зөв" : "Зөв хариу: " + escapeHtml(item.expected_answer)}</strong><p>${escapeHtml(item.explanation)}</p></div>`).join("")}` : ""}</div></section>
-      <section class="lesson-block"><h4>Өмнөх алдаагаа засах – ${errors.length}</h4>${errors.length ? errors.slice(0, 5).map((error) => `<div class="learning-error"><strong>${escapeHtml(error.prompt)}</strong><span>Таны хариу: ${escapeHtml(error.answer || "(хоосон)")} / Зөв хариу: ${escapeHtml(error.expected_answer)}</span><p>${escapeHtml(error.explanation)}</p>${error.quiz_type === "mini" ? `<button class="filter-button retry-learning-quiz" type="button" data-retry-lesson="${escapeHtml(lesson.id)}" data-retry-question="${escapeHtml(error.question_id)}">Энэ асуултыг дахин бодох</button>` : `<button class="filter-button retry-learning-exercise" type="button" data-exercise="${escapeHtml(error.question_id)}">Дасгалын санд дахин ажиллах</button>`}</div>`).join("") : `<p class="empty-state">Энэ хичээлийн сорилд одоогоор алдаа бүртгэгдээгүй.</p>`}</section>
+      <section class="lesson-block"><h4>Өмнөх алдаагаа засах – ${errors.length}</h4>${errors.length ? errors.slice(0, 5).map((error) => `<div class="learning-error"><strong>${escapeHtml(error.prompt)}</strong><span>Таны хариу: ${escapeHtml(error.answer || "(хоосон)")} / Зөв хариу: ${escapeHtml(error.expected_answer)}</span><p>${escapeHtml(error.explanation)}</p>${error.quiz_type === "mini" ? `<button class="filter-button retry-learning-quiz" type="button" data-retry-lesson="${escapeHtml(lesson.id)}" data-retry-question="${escapeHtml(error.question_id)}">Энэ асуултыг дахин бодох</button>` : `<button class="filter-button retry-learning-exercise" type="button" data-exercise="${escapeHtml(error.question_id)}" data-chapter="${escapeHtml(lesson.chapter_id)}">Дасгалын санд дахин ажиллах</button>`}</div>`).join("") : `<p class="empty-state">Энэ хичээлийн сорилд одоогоор алдаа бүртгэгдээгүй.</p>`}</section>
       <section class="lesson-block"><h4>Сэдэв хоорондын холбоос</h4><div class="connection-list">${connections}</div></section>
       <section class="lesson-block"><h4>Түлхүүр нэр томьёо</h4><div class="glossary-grid">${glossary}</div></section>
       <section class="lesson-block"><h4>Сэдвийн дүгнэлт</h4><ul class="lesson-recap">${lesson.recap.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>
@@ -1678,13 +1847,19 @@
       $("#exerciseList").innerHTML = `<p class="empty-state">Сонгосон түвшинд нийтлэгдсэн дасгал одоогоор алга.</p>`;
       return;
     }
-    $("#exerciseList").innerHTML = exercises.map((exercise) => `
+    $("#exerciseList").innerHTML = `<div class="exercise-toolbar"><div class="mode-switch" role="group" aria-label="Харах горим"><button type="button" data-exercise-mode="one">Нэг нэгээр</button><button type="button" data-exercise-mode="list">Жагсаалт</button></div><div class="exercise-position"><strong id="exercisePosition"></strong><span id="exerciseSolved"></span><span class="progress-track" aria-hidden="true"><span id="exerciseBar"></span></span></div></div>
+      ${exercises.map((exercise) => `
       <article class="exercise-card" data-exercise="${escapeHtml(exercise.id)}">
-        <div class="exercise-meta"><span>${escapeHtml(exercise.topic)}</span><span class="level-badge ${escapeHtml(exercise.level)}">${{ basic: "Суурь", standard: "Стандарт", advanced: "Ахисан" }[exercise.level]}</span><span>${exercise.points} оноо</span></div>
+        <div class="exercise-meta"><span>${escapeHtml(exercise.topic)}</span><span class="level-badge ${escapeHtml(exercise.level)}">${{ basic: "Суурь", standard: "Стандарт", advanced: "Ахисан" }[exercise.level]}</span><span>${exercise.points} оноо</span>${exerciseStateMarkup(exercise)}</div>
         <h3>${escapeHtml(exercise.prompt)}</h3>
-        <form class="answer-form" data-id="${escapeHtml(exercise.id)}"><label for="answer-${escapeHtml(exercise.id)}">Таны хариу</label><input id="answer-${escapeHtml(exercise.id)}" name="answer" required maxlength="1000" autocomplete="off"><button class="filter-button">Хариуг шалгах</button></form>
+        <form class="answer-form" data-id="${escapeHtml(exercise.id)}"><label for="answer-${escapeHtml(exercise.id)}">Таны хариу</label><input id="answer-${escapeHtml(exercise.id)}" name="answer" required maxlength="1000" autocomplete="off">
+          <fieldset class="confidence-picker"><legend>Хариултдаа хэр итгэлтэй вэ? (заавал биш)</legend>${Object.entries(CONFIDENCE_NAMES).map(([value, name]) => `<label><input type="radio" name="confidence" value="${value}"><span>${name}</span></label>`).join("")}</fieldset>
+          <button class="filter-button check-answer">Хариуг шалгах</button><button class="filter-button hint-button" type="button" data-hint="${escapeHtml(exercise.id)}">Түлхэц авах</button></form>
         <div class="answer-feedback" aria-live="polite"></div>
-      </article>`).join("");
+        <p class="hint-box hidden" aria-live="polite"></p>
+      </article>`).join("")}
+      <div class="exercise-nav"><button class="filter-button" type="button" data-exercise-step="-1">Өмнөх бодлого</button><button class="filter-button" type="button" data-exercise-step="1">Дараагийн бодлого</button></div>`;
+    showExercise();
     document.querySelectorAll(".answer-form").forEach((form) => form.addEventListener("submit", submitExercise));
     if ($("#assignExercise")) {
       $("#assignExercise").innerHTML = exercises.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.topic)} – ${escapeHtml(item.level)} – ${escapeHtml(item.id)}</option>`).join("");
@@ -1697,6 +1872,72 @@
     }));
   }
 
+  function exerciseStateMarkup(exercise) {
+    if (exercise.tried === undefined) return `<span class="exercise-state"></span>`;
+    const state = exercise.solved ? "mastered" : exercise.tried ? "practicing" : "new";
+    const name = exercise.solved ? "Зөв бодсон" : exercise.tried ? "Дахин оролдох" : "Бодоогүй";
+    return `<span class="exercise-state status-pill state-${state}">${name}</span>`;
+  }
+
+  function showExercise() {
+    const list = $("#exerciseList");
+    if (!exercises.length || !$("#exercisePosition")) return;
+    const single = exerciseMode === "one";
+    let index = exercises.findIndex((item) => item.id === exerciseCurrentId);
+    if (index < 0) index = Math.max(0, exercises.findIndex((item) => !item.solved));
+    exerciseCurrentId = exercises[index].id;
+    list.classList.toggle("one-by-one", single);
+    list.querySelectorAll(":scope > .exercise-card").forEach((card) => card.classList.toggle("hidden", single && card.dataset.exercise !== exerciseCurrentId));
+    list.querySelectorAll("[data-exercise-mode]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.exerciseMode === exerciseMode);
+      button.setAttribute("aria-pressed", String(button.dataset.exerciseMode === exerciseMode));
+    });
+    list.querySelectorAll(".check-answer").forEach((button) => { button.className = `${single ? "primary-button action-button" : "filter-button"} check-answer`; });
+    const solved = exercises.filter((item) => item.solved).length;
+    const tracked = exercises[0].tried !== undefined;
+    $("#exercisePosition").textContent = single ? `${index + 1} / ${exercises.length}` : `${exercises.length} бодлого`;
+    $("#exerciseSolved").textContent = tracked ? `Зөв бодсон ${solved} / ${exercises.length}` : "";
+    $("#exerciseBar").style.width = `${(single ? index + 1 : solved) * 100 / exercises.length}%`;
+    list.querySelector(".exercise-position .progress-track").classList.toggle("hidden", !single && !tracked);
+    const nav = list.querySelector(".exercise-nav");
+    nav.classList.toggle("hidden", !single);
+    nav.querySelector('[data-exercise-step="-1"]').disabled = index === 0;
+    nav.querySelector('[data-exercise-step="1"]').disabled = index === exercises.length - 1;
+  }
+
+  async function showHint(button) {
+    if (!currentUser) return openAuth();
+    const box = button.closest(".exercise-card").querySelector(".hint-box");
+    button.disabled = true;
+    try {
+      const { hint } = await api(`/api/exercises/${encodeURIComponent(button.dataset.hint)}/hint`);
+      box.textContent = `Түлхэц: ${hint}`;
+      box.classList.remove("hidden");
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message);
+    }
+  }
+
+  $("#exerciseList").addEventListener("click", (event) => {
+    const mode = event.target.closest("[data-exercise-mode]");
+    if (mode) {
+      exerciseMode = mode.dataset.exerciseMode;
+      localStorage.setItem("tsedo-exercise-mode", exerciseMode);
+      showExercise();
+      return;
+    }
+    const step = event.target.closest("[data-exercise-step]");
+    if (step) {
+      const index = exercises.findIndex((item) => item.id === exerciseCurrentId) + Number(step.dataset.exerciseStep);
+      if (exercises[index]) exerciseCurrentId = exercises[index].id;
+      showExercise();
+      return;
+    }
+    const hint = event.target.closest("[data-hint]");
+    if (hint) showHint(hint);
+  });
+
   async function submitExercise(event) {
     event.preventDefault();
     if (!currentUser) {
@@ -1704,15 +1945,21 @@
       return;
     }
     const form = event.currentTarget;
-    const button = form.querySelector("button");
+    const button = form.querySelector('button:not([type="button"])');
     button.disabled = true;
     try {
-      const answer = new FormData(form).get("answer");
-      const result = await post(`/api/exercises/${encodeURIComponent(form.dataset.id)}/attempts`, { answer });
+      const data = new FormData(form);
+      const result = await post(`/api/exercises/${encodeURIComponent(form.dataset.id)}/attempts`, { answer: data.get("answer"), confidence: data.get("confidence") });
       form.nextElementSibling.innerHTML = `<strong class="${result.correct ? "correct" : "incorrect"}">${result.correct ? "Зөв!" : "Дахин оролдоорой"}</strong><p>${escapeHtml(result.message)} ${result.points_earned}/${result.points_possible} оноо</p><p>${escapeHtml(result.explanation)}</p><p class="hint">Санамж: ${escapeHtml(result.hint)}</p>`;
       showToast(result.correct ? `Зөв хариуллаа! +${result.points_earned} оноо.` : "Хариулт хадгалагдлаа.");
-      const dashboard = await api("/api/student/dashboard");
-      renderProgress(dashboard);
+      const exercise = exercises.find((item) => item.id === form.dataset.id);
+      if (exercise?.tried !== undefined) {
+        Object.assign(exercise, { tried: true, solved: result.correct });
+        const pill = form.closest(".exercise-card").querySelector(".exercise-state");
+        if (pill) pill.outerHTML = exerciseStateMarkup(exercise);
+        showExercise();
+      }
+      renderProgress();
       await refreshClassroom();
     } catch (error) {
       showToast(error.message);
@@ -1729,6 +1976,7 @@
       const attempt = await post(`/api/assessments/${encodeURIComponent(id)}/start`, {});
       const details = await api(`/api/assessments/${encodeURIComponent(id)}`);
       renderAssessment(attempt.questions?.length ? { ...details.assessment, questions: attempt.questions } : details.assessment, attempt);
+      $("#assessmentWork").scrollIntoView({ block: "start" });
     } catch (error) {
       showToast(error.message);
     }
@@ -1821,10 +2069,10 @@
         return `<div class="answer-review"><strong class="${answer.correct ? "correct" : "incorrect"}">${answer.correct ? "Зөв" : "Буруу"}</strong><span>${escapeHtml(exercise?.prompt || id)}</span><p>Таны хариулт: ${escapeHtml(answer.answer || "—")}${answer.correct ? "" : ` / Зөв хариулт: ${escapeHtml(answer.correct_answer || "")}`}</p><p>${escapeHtml(exercise?.explanation || "")}</p></div>`;
       }).join("")}</div>`;
       form.remove();
-      const dashboard = await api("/api/student/dashboard");
-      renderProgress(dashboard);
+      renderProgress();
+      scheduleHome();
       showToast("Шалгалтын үр дүн хадгалагдлаа.");
-      await refreshClassroom();
+      await Promise.all([refreshAssessments(), refreshClassroom()]);
     } catch (error) {
       button.disabled = false;
       showToast(error.message);
@@ -1947,7 +2195,7 @@
           elapsed_seconds: Math.floor((Date.now() - startedAt) / 1000)
         });
         $("#gameResult").innerHTML = `<p class="${result.correct ? "correct" : "incorrect"}">${result.correct ? "Зөв хариулт!" : "Дараагийн удаа амжилт хүсье."} – +${result.points_earned} оноо${result.bonus_points ? ` – хурдны нэмэлт +${result.bonus_points}` : ""}</p>`;
-        renderProgress(await api("/api/student/dashboard"));
+        renderProgress();
         await refreshLeaderboard();
       } catch (error) {
         showToast(error.message);
@@ -2258,6 +2506,21 @@
   $("#exerciseLevel").addEventListener("change", () => refreshData().catch((error) => showToast(error.message)));
   $("#exerciseChapter").addEventListener("change", () => refreshData().catch((error) => showToast(error.message)));
   $("#startAssessment").addEventListener("click", startAssessment);
+  $("#assessmentList").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-start-assessment]");
+    if (!button) return;
+    $("#assessmentSelect").value = button.dataset.startAssessment;
+    startAssessment();
+  });
+  $("#progressPicker").addEventListener("change", (event) => {
+    if (event.target.id !== "progressStudent") return;
+    progressStudentId = event.target.value;
+    renderProgress();
+  });
+  $("#errorList").addEventListener("click", (event) => {
+    const button = event.target.closest(".retry-error");
+    if (button) openExercise(button.dataset.exercise, button.dataset.chapter);
+  });
   $("#eeshQuizContent").addEventListener("click", (event) => {
     if (event.target.closest("#startEeshQuiz")) startEeshQuiz();
     if (event.target.closest("[data-start-eesh-game]")) startEeshGame();
@@ -2344,20 +2607,22 @@
     }
     const retryExercise = event.target.closest(".retry-learning-exercise");
     if (retryExercise) {
-      $("#exerciseLevel").value = "";
-      try {
-        await refreshData();
-        const form = document.querySelector(`.answer-form[data-id="${CSS.escape(retryExercise.dataset.exercise)}"]`);
-        form?.scrollIntoView({ behavior: "smooth", block: "center" });
-        form?.querySelector("input").focus();
-      } catch (error) {
-        showToast(error.message);
-      }
+      await openExercise(retryExercise.dataset.exercise, retryExercise.dataset.chapter);
+      return;
+    }
+    const treeToggle = event.target.closest(".tree-toggle");
+    if (treeToggle) {
+      treeOpen = !treeOpen;
+      treeToggle.setAttribute("aria-expanded", String(treeOpen));
+      treeToggle.closest(".learning-tree").classList.toggle("open", treeOpen);
       return;
     }
     const lessonButton = event.target.closest("[data-learning-lesson]");
     if (lessonButton) {
+      const fromTree = treeOpen && lessonButton.closest(".learning-tree");
+      if (fromTree) treeOpen = false;
       await openLesson(lessonButton.dataset.learningLesson);
+      if (fromTree) document.querySelector(".lesson-detail")?.scrollIntoView({ block: "start" });
       return;
     }
     const chapterButton = event.target.closest("[data-learning-chapter]");
@@ -2370,24 +2635,23 @@
     if (event.target.closest(".exam-prep-start")) {
       if (!requireLogin()) return;
       $("#assessmentSelect").value = event.target.closest(".exam-prep-start").dataset.assessment || "absolute-unit-test";
-      $("#tests").scrollIntoView({ behavior: "smooth" });
+      showSection("tests");
       await startAssessment();
     }
   });
   $("#learning").addEventListener("input", (event) => {
     if (event.target.id === "graphCenter" || event.target.id === "graphRadius") updateGraph();
-    if (event.target.id === "formulaSearch") {
-      const query = event.target.value.trim().toLocaleLowerCase("mn");
-      document.querySelectorAll(".searchable-formula").forEach((item) => {
-        item.classList.toggle("hidden", !item.dataset.search.includes(query));
-      });
-    }
-    if (event.target.id === "glossarySearch") {
-      const query = event.target.value.trim().toLocaleLowerCase("mn");
-      document.querySelectorAll(".searchable-term").forEach((item) => {
-        item.classList.toggle("hidden", !item.dataset.search.includes(query));
-      });
-    }
+  });
+  ["formula", "glossary"].forEach((kind) => {
+    $(`#${kind}Body`).addEventListener("input", (event) => {
+      if (event.target.id === `${kind}Search`) paintReference(kind);
+    });
+    $(`#${kind}Body`).addEventListener("change", (event) => {
+      if (event.target.id !== `${kind}Chapter`) return;
+      referenceChapter[kind] = event.target.value;
+      $(`#${kind}Search`).value = "";
+      paintReference(kind);
+    });
   });
   $("#learningContent").addEventListener("submit", (event) => {
     if (event.target.matches(".learning-quiz-form")) submitLearningQuiz(event);
@@ -2457,13 +2721,23 @@
     renderSimulations();
   }
 
+  // Симуляцид бүлэг заагаагүй тул сэдвийн нэрийг хөтөлбөрийн бүлэг, дэд сэдэвтэй тулгана.
+  function simulationChapter(item) {
+    const topic = item.topic.trim().toLocaleLowerCase("mn");
+    const lower = (value) => value.toLocaleLowerCase("mn");
+    const chapter = chapters.find((entry) => [entry.title, ...entry.topics].some((name) => lower(name) === topic))
+      || chapters.find((entry) => lower(entry.title).includes(topic) || topic.includes(lower(entry.title)));
+    return chapter ? `${chapter.number} бүлэг – ${chapter.title}` : "Бүлэг заагаагүй";
+  }
+
   function renderSimulations() {
     const list = $("#simulationList");
     const isTeacher = isTeacherView();
     list.innerHTML = simulations.length
       ? simulations.map((item) => `<article class="simulation-card">
-          <span class="simulation-topic">${escapeHtml(item.topic)}</span>
+          <span class="card-kicker">${escapeHtml(simulationChapter(item))}</span>
           <h3>${escapeHtml(plainTitle(item.title))}</h3>
+          <span class="simulation-topic">Сэдэв: ${escapeHtml(item.topic)}</span>
           <p>${escapeHtml(item.description)}</p>
           <div class="simulation-actions">
             <button class="primary-button action-button" type="button" data-play-simulation="${escapeHtml(item.id)}">Тоглох ▶</button>

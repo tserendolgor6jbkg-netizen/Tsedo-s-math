@@ -1066,6 +1066,7 @@ def schema() -> None:
             ("eesh_pdf_quizzes", "topics_json", "TEXT"),
             ("classes", "weekly_goal", "INTEGER"),
             ("classes", "eesh_date", "TEXT"),
+            ("exercise_attempts", "confidence", "TEXT"),
         ):
             columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
             if column not in columns:
@@ -1255,6 +1256,8 @@ def seed_assessment(db: sqlite3.Connection) -> None:
 
 # ---- Өнөөдрийн самбар (нүүр хуудас) ----
 LOCAL_ZONE = timezone(timedelta(hours=8))
+CONFIDENCE_LEVELS = ("sure", "unsure", "guess")
+PROGRESS_WEEKS = 8
 MASTERY_MIN_EXERCISES = 5
 MASTERY_PERCENT = 80
 
@@ -1293,6 +1296,117 @@ def topic_state(lessons: list, exercise_ids: list, progress: dict, latest: dict)
     if tried or any(item["id"] in progress for item in lessons):
         return "practicing"
     return "new"
+
+
+def read_student(db: sqlite3.Connection, student_id: str | None, grade: str) -> dict:
+    """Нэг сурагчийн тухайн ангийн бодит ахиц. student_id байхгүй бол бүгд хоосон."""
+    lessons = load_lessons(grade)
+    chapters = lesson_grade_chapters(grade)
+    exercises = db.execute(
+        """SELECT e.id,e.chapter_id,e.topic FROM exercises e JOIN chapters c ON c.id=e.chapter_id
+           WHERE c.grade=? AND e.published=1""", (grade,)).fetchall()
+    progress, attempts, quizzes, tests, visits, activity = {}, [], [], [], [], []
+    if student_id:
+        progress = {row["lesson_id"]: dict(row) for row in db.execute(
+            "SELECT * FROM lesson_progress WHERE user_id=?", (student_id,))}
+        attempts = db.execute(
+            """SELECT a.exercise_id,a.correct,a.points_earned,e.points,a.created_at,e.chapter_id,c.grade
+               FROM exercise_attempts a JOIN exercises e ON e.id=a.exercise_id
+               JOIN chapters c ON c.id=e.chapter_id WHERE a.user_id=? ORDER BY a.created_at,a.rowid""",
+            (student_id,)).fetchall()
+        quizzes = db.execute(
+            "SELECT quiz_id,points_earned,max_points,submitted_at FROM lesson_quiz_attempts WHERE user_id=?",
+            (student_id,)).fetchall()
+        tests = db.execute(
+            """SELECT assessment_id,points_earned,max_points,submitted_at FROM assessment_attempts
+               WHERE user_id=? AND submitted_at IS NOT NULL""", (student_id,)).fetchall()
+        visits = [datetime.strptime(row[0], "%Y-%m-%d").date() for row in db.execute(
+            "SELECT day FROM user_visits WHERE user_id=?", (student_id,))]
+        activity = [row[0] for row in db.execute(
+            """SELECT created_at FROM exercise_attempts WHERE user_id=:u
+               UNION ALL SELECT submitted_at FROM lesson_quiz_attempts WHERE user_id=:u
+               UNION ALL SELECT viewed_at FROM lesson_progress WHERE user_id=:u AND viewed_at IS NOT NULL
+               UNION ALL SELECT submitted_at FROM assessment_attempts WHERE user_id=:u AND submitted_at IS NOT NULL
+               UNION ALL SELECT submitted_at FROM eesh_quiz_attempts WHERE user_id=:u AND submitted_at IS NOT NULL
+               UNION ALL SELECT created_at FROM game_scores WHERE user_id=:u""", {"u": student_id})]
+    grade_ids = {row["id"] for row in exercises}
+    latest = {row["exercise_id"]: 1 if row["correct"] else 0 for row in attempts if row["exercise_id"] in grade_ids}
+    journey, ordered_lessons = [], []
+    for chapter in chapters:
+        topics = []
+        for topic in chapter["topics"]:
+            own = [item for item in lessons if item["chapter_id"] == chapter["id"] and item["topic"] == topic]
+            ids = [row["id"] for row in exercises if row["chapter_id"] == chapter["id"] and row["topic"] == topic]
+            topics.append({"title": topic, "lesson_id": own[0]["id"] if own else None,
+                           "state": topic_state(own, ids, progress, latest)})
+            ordered_lessons += own
+        journey.append({"chapter_id": chapter["id"], "number": chapter["number"],
+                        "title": chapter["title"], "topics": topics})
+    return {"lessons": lessons, "ordered_lessons": ordered_lessons, "exercises": exercises, "grade_ids": grade_ids,
+            "progress": progress, "attempts": attempts, "quizzes": quizzes, "tests": tests, "visits": visits,
+            "activity": activity, "latest": latest, "journey": journey}
+
+
+def scored_work(data: dict) -> list:
+    """(авсан оноо, боломжит оноо, огноо): дасгал, мини сорил, нэгжийн шалгалт."""
+    work = [(row["points_earned"], row["points"], row["created_at"])
+            for row in data["attempts"] if row["exercise_id"] in data["grade_ids"]]
+    work += [(row["points_earned"] or 0, row["max_points"], row["submitted_at"])
+             for row in [*data["quizzes"], *data["tests"]]]
+    return work
+
+
+def percent_of(work: list) -> int | None:
+    possible = sum(item[1] for item in work)
+    return round(sum(item[0] for item in work) * 100 / possible) if possible else None
+
+
+def student_totals(data: dict, today) -> dict:
+    active_days = {local_day(value) for value in data["activity"]}
+    states = [topic["state"] for chapter in data["journey"] for topic in chapter["topics"]]
+    return {
+        "solved_exercises": sum(data["latest"].values()),
+        "total_exercises": len(data["grade_ids"]),
+        "mastered_topics": states.count("mastered"),
+        "total_topics": len(states),
+        "week_days": sum(day >= today - timedelta(days=today.weekday()) for day in active_days),
+        "average_percent": percent_of(scored_work(data)),
+        "has_activity": bool(data["activity"]),
+    }
+
+
+def weekly_growth(data: dict, today, weeks: int = PROGRESS_WEEKS) -> list:
+    """Сүүлийн долоо хоногууд. Ажиллаагүй долоо хоногт тоо бичихгүй (None)."""
+    monday = today - timedelta(days=today.weekday())
+    result = []
+    for offset in range(weeks - 1, -1, -1):
+        start = monday - timedelta(weeks=offset)
+        end = start + timedelta(days=7)
+        work = [item for item in scored_work(data) if start <= local_day(item[2]) < end]
+        solved = {row["exercise_id"] for row in data["attempts"]
+                  if row["correct"] and row["exercise_id"] in data["grade_ids"]
+                  and start <= local_day(row["created_at"]) < end}
+        result.append({"start": start.isoformat(), "solved": len(solved) if work else None,
+                       "percent": percent_of(work)})
+    return result
+
+
+def assessment_status(attempts: list, due_dates: list, now: datetime) -> dict:
+    """done: илгээсэн; closed: оноосон хугацаа өнгөрсөн (өгч болно); open: бусад."""
+    submitted = sorted((row for row in attempts if row["submitted_at"]), key=lambda row: row["submitted_at"])
+    in_progress = any(not row["submitted_at"] and row["expires_at"] > timestamp(now) for row in attempts)
+    due_at = max(due_dates) if due_dates and all(due_dates) else None
+    result = {"status": "open", "in_progress": in_progress, "assigned": bool(due_dates), "due_at": due_at}
+    if submitted:
+        last = submitted[-1]
+        earned, possible = last["points_earned"] or 0, last["max_points"]
+        result.update(status="done", points_earned=earned, max_points=possible,
+                      percentage=round(earned * 100 / possible) if possible else 0)
+    elif due_at:
+        due = datetime.fromisoformat(due_at.replace("Z", "+00:00"))
+        if (due if due.tzinfo else due.replace(tzinfo=timezone.utc)) < now:
+            result["status"] = "closed"
+    return result
 
 
 def class_week_progress(db: sqlite3.Connection, class_id: str, since: str) -> int:
@@ -2558,7 +2672,25 @@ class Handler(BaseHTTPRequestHandler):
                              CASE e.level WHEN 'basic' THEN 1 WHEN 'standard' THEN 2 ELSE 3 END, e.id""",
                         (chapter_id, grade, level, level),
                     ).fetchall()
-                self.send_json(HTTPStatus.OK, {"exercises": [safe_exercise(row) for row in rows]})
+                    latest = {}
+                    if user and user["role"] == "student":
+                        latest = {row["exercise_id"]: bool(row["correct"]) for row in db.execute(
+                            "SELECT exercise_id,correct FROM exercise_attempts WHERE user_id=? ORDER BY created_at,rowid",
+                            (user["id"],))}
+                self.send_json(HTTPStatus.OK, {"exercises": [
+                    safe_exercise(row) | ({"tried": row["id"] in latest, "solved": latest.get(row["id"], False)}
+                                          if user and user["role"] == "student" else {})
+                    for row in rows]})
+                return
+            hint_match = re.fullmatch(r"/api/exercises/([a-z0-9-]+)/hint", path)
+            if hint_match:
+                user = self.current_user()
+                with connect_db() as db:
+                    row = db.execute("""SELECT e.hint,c.grade FROM exercises e JOIN chapters c ON c.id=e.chapter_id
+                                         WHERE e.id=? AND e.published=1""", (hint_match.group(1),)).fetchone()
+                if not row or (user["role"] == "student" and row["grade"] != user_grade(user)):
+                    raise APIError(HTTPStatus.NOT_FOUND, "Дасгал олдсонгүй.")
+                self.send_json(HTTPStatus.OK, {"hint": row["hint"]})
                 return
             if path == "/api/attempts":
                 user = self.current_user()
@@ -2581,6 +2713,21 @@ class Handler(BaseHTTPRequestHandler):
                 student = self.require_role("student")
                 self.send_json(HTTPStatus.OK, self.student_dashboard(student["id"]))
                 return
+            if path == "/api/student/progress":
+                student = self.require_role("student")
+                self.send_json(HTTPStatus.OK, self.student_progress(student["id"]))
+                return
+            if path == "/api/teacher/students":
+                teacher = self.require_role("teacher")
+                self.send_json(HTTPStatus.OK, {"students": self.teacher_students(teacher["id"])})
+                return
+            progress_match = re.fullmatch(r"/api/teacher/students/([A-Za-z0-9-]+)/progress", path)
+            if progress_match:
+                teacher = self.require_role("teacher")
+                if progress_match.group(1) not in {item["id"] for item in self.teacher_students(teacher["id"])}:
+                    raise APIError(HTTPStatus.NOT_FOUND, "Таны ангид ийм сурагч алга.")
+                self.send_json(HTTPStatus.OK, self.student_progress(progress_match.group(1)))
+                return
             if path == "/api/student/errors":
                 student = self.require_role("student")
                 self.send_json(HTTPStatus.OK, self.student_errors(student["id"]))
@@ -2589,10 +2736,28 @@ class Handler(BaseHTTPRequestHandler):
                 user = self.current_user()
                 grade = user_grade(user, query.get("grade", [None])[0])
                 with connect_db() as db:
-                    rows = db.execute("""SELECT a.id,a.chapter_id,a.title,a.duration_minutes
+                    rows = db.execute("""SELECT a.id,a.chapter_id,a.title,a.duration_minutes,a.question_ids
                                         FROM assessments a JOIN chapters c ON c.id=a.chapter_id
-                                        WHERE a.published=1 AND c.grade=? ORDER BY a.title""", (grade,)).fetchall()
-                self.send_json(HTTPStatus.OK, {"assessments": [dict(row) for row in rows]})
+                                        WHERE a.published=1 AND c.grade=? ORDER BY c.rowid,a.title""", (grade,)).fetchall()
+                    attempts, assigned = [], []
+                    if user["role"] == "student":
+                        attempts = db.execute(
+                            """SELECT assessment_id,points_earned,max_points,submitted_at,expires_at
+                               FROM assessment_attempts WHERE user_id=?""", (user["id"],)).fetchall()
+                        assigned = db.execute(
+                            """SELECT aa.assessment_id,aa.due_at FROM assessment_assignments aa
+                               JOIN class_memberships m ON m.class_id=aa.class_id
+                               WHERE m.student_id=?""", (user["id"],)).fetchall()
+                items = []
+                for row in rows:
+                    item = {key: row[key] for key in ("id", "chapter_id", "title", "duration_minutes")}
+                    item["question_count"] = len(json.loads(row["question_ids"]))
+                    if user["role"] == "student":
+                        item.update(assessment_status(
+                            [a for a in attempts if a["assessment_id"] == row["id"]],
+                            [a["due_at"] for a in assigned if a["assessment_id"] == row["id"]], utc_now()))
+                    items.append(item)
+                self.send_json(HTTPStatus.OK, {"assessments": items})
                 return
             assessment_match = re.fullmatch(r"/api/assessments/([a-z0-9-]+)", path)
             if assessment_match:
@@ -2664,7 +2829,7 @@ class Handler(BaseHTTPRequestHandler):
                 with connect_db() as db:
                     rows = db.execute(
                         """SELECT a.id,a.exercise_id,a.due_at,a.created_at,c.name AS class_name,
-                                  e.topic,e.level,e.prompt,
+                                  e.chapter_id,e.topic,e.level,e.prompt,
                                   (SELECT COUNT(*) FROM exercise_attempts x
                                    WHERE x.user_id=? AND x.exercise_id=a.exercise_id) AS attempts
                            FROM assignments a
@@ -3368,6 +3533,9 @@ class Handler(BaseHTTPRequestHandler):
                 elapsed = max(0, min(int(elapsed), 86400))
             except (TypeError, ValueError):
                 elapsed = None
+        confidence = payload.get("confidence")
+        if confidence not in CONFIDENCE_LEVELS:
+            confidence = None
         with connect_db() as db:
             exercise = db.execute("""SELECT e.*,c.grade FROM exercises e JOIN chapters c ON c.id=e.chapter_id
                                       WHERE e.id=? AND e.published=1""", (exercise_id,)).fetchone()
@@ -3380,9 +3548,9 @@ class Handler(BaseHTTPRequestHandler):
             points = exercise["points"] if correct else 0
             attempt_id = str(uuid.uuid4())
             db.execute(
-                """INSERT INTO exercise_attempts(id,exercise_id,user_id,answer,correct,points_earned,elapsed_seconds,created_at)
-                   VALUES(?,?,?,?,?,?,?,?)""",
-                (attempt_id, exercise_id, user["id"], answer, int(correct), points, elapsed, timestamp()),
+                """INSERT INTO exercise_attempts(id,exercise_id,user_id,answer,correct,points_earned,elapsed_seconds,confidence,created_at)
+                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                (attempt_id, exercise_id, user["id"], answer, int(correct), points, elapsed, confidence, timestamp()),
             )
             db.execute(
                 """INSERT INTO learning_progress(user_id,chapter_id,updated_at)
@@ -3515,42 +3683,16 @@ class Handler(BaseHTTPRequestHandler):
         student_id = user["id"] if role == "student" else None
         if preview and role == "teacher":
             role, student_id = "student", "preview"  # багшийн урьдчилан харах: хувийн өгөгдөл хоосон
-        lessons = load_lessons(grade)
-        chapters = lesson_grade_chapters(grade)
         with connect_db() as db:
             if user and not preview:
                 db.execute("INSERT OR IGNORE INTO user_visits(user_id,day) VALUES(?,?)", (user["id"], today.isoformat()))
-            exercises = db.execute(
-                """SELECT e.id,e.chapter_id,e.topic FROM exercises e JOIN chapters c ON c.id=e.chapter_id
-                   WHERE c.grade=? AND e.published=1""", (grade,)).fetchall()
             if role == "teacher":
                 return self.teacher_home(db, user, grade, today, since)
-            progress, attempts, quizzes, tests, visits, activity = {}, [], [], [], [], []
-            if student_id:
-                progress = {row["lesson_id"]: dict(row) for row in db.execute(
-                    "SELECT * FROM lesson_progress WHERE user_id=?", (student_id,))}
-                attempts = db.execute(
-                    """SELECT a.exercise_id,a.correct,a.points_earned,e.points,a.created_at,e.chapter_id,c.grade
-                       FROM exercise_attempts a JOIN exercises e ON e.id=a.exercise_id
-                       JOIN chapters c ON c.id=e.chapter_id WHERE a.user_id=? ORDER BY a.created_at,a.rowid""",
-                    (student_id,)).fetchall()
-                quizzes = db.execute(
-                    "SELECT quiz_id,points_earned,max_points,submitted_at FROM lesson_quiz_attempts WHERE user_id=?",
-                    (student_id,)).fetchall()
-                tests = db.execute(
-                    """SELECT assessment_id,points_earned,max_points,submitted_at FROM assessment_attempts
-                       WHERE user_id=? AND submitted_at IS NOT NULL""", (student_id,)).fetchall()
-                visits = [datetime.strptime(row[0], "%Y-%m-%d").date() for row in db.execute(
-                    "SELECT day FROM user_visits WHERE user_id=?", (student_id,))]
-                activity = [row[0] for row in db.execute(
-                    """SELECT created_at FROM exercise_attempts WHERE user_id=:u
-                       UNION ALL SELECT submitted_at FROM lesson_quiz_attempts WHERE user_id=:u
-                       UNION ALL SELECT viewed_at FROM lesson_progress WHERE user_id=:u AND viewed_at IS NOT NULL
-                       UNION ALL SELECT submitted_at FROM assessment_attempts WHERE user_id=:u AND submitted_at IS NOT NULL
-                       UNION ALL SELECT submitted_at FROM eesh_quiz_attempts WHERE user_id=:u AND submitted_at IS NOT NULL
-                       UNION ALL SELECT created_at FROM game_scores WHERE user_id=:u""", {"u": student_id})]
-            grade_ids = {row["id"] for row in exercises}
-            latest, wrong_before, fixed_today = {}, set(), False
+            data = read_student(db, student_id, grade)
+            lessons, next_lessons, exercises = data["lessons"], data["ordered_lessons"], data["exercises"]
+            progress, attempts, quizzes, tests = data["progress"], data["attempts"], data["quizzes"], data["tests"]
+            grade_ids, latest, journey = data["grade_ids"], data["latest"], data["journey"]
+            wrong_before, fixed_today = set(), False
             for row in attempts:
                 if row["exercise_id"] not in grade_ids:
                     continue
@@ -3558,21 +3700,8 @@ class Handler(BaseHTTPRequestHandler):
                     fixed_today = True
                 if not row["correct"]:
                     wrong_before.add(row["exercise_id"])
-                latest[row["exercise_id"]] = 1 if row["correct"] else 0
 
-            journey, next_lessons = [], []
-            for chapter in chapters:
-                topics = []
-                for topic in chapter["topics"]:
-                    own = [item for item in lessons if item["chapter_id"] == chapter["id"] and item["topic"] == topic]
-                    ids = [row["id"] for row in exercises if row["chapter_id"] == chapter["id"] and row["topic"] == topic]
-                    topics.append({"title": topic, "lesson_id": own[0]["id"] if own else None,
-                                   "state": topic_state(own, ids, progress, latest)})
-                    next_lessons += own
-                journey.append({"chapter_id": chapter["id"], "number": chapter["number"],
-                                "title": chapter["title"], "topics": topics})
-
-            active_days = {local_day(value) for value in activity}
+            active_days = {local_day(value) for value in data["activity"]}
             result = {"role": role, "grade": grade, "journey": journey, "today": [], "classes": [], "badges": [],
                       "upcoming": {"unit_test": None, "eesh": None, "show_eesh": grade == "12"}, "stats": None}
             if not student_id:
@@ -3638,23 +3767,29 @@ class Handler(BaseHTTPRequestHandler):
 
             game_points = db.execute(
                 "SELECT COALESCE(SUM(points),0) FROM game_scores WHERE user_id=?", (student_id,)).fetchone()[0]
-        earned = [(row["points_earned"], row["points"]) for row in attempts if row["exercise_id"] in grade_ids]
-        earned += [(row["points_earned"] or 0, row["max_points"]) for row in [*quizzes, *tests]]
-        possible = sum(item[1] for item in earned)
-        states = [topic["state"] for chapter in journey for topic in chapter["topics"]]
-        result["streak"] = visit_streak(active_days | set(visits), today)
+        result["streak"] = visit_streak(active_days | set(data["visits"]), today)
         result["level"] = game_points // 50 + 1
         result["points_to_next_level"] = 50 - game_points % 50
-        result["stats"] = {
-            "solved_exercises": sum(latest.values()),
-            "total_exercises": len(grade_ids),
-            "mastered_topics": states.count("mastered"),
-            "total_topics": len(states),
-            "week_days": sum(day >= today - timedelta(days=today.weekday()) for day in active_days),
-            "average_percent": round(sum(item[0] for item in earned) * 100 / possible) if possible else None,
-            "has_activity": bool(activity),
-        }
+        result["stats"] = student_totals(data, today)
         return result
+
+    def student_progress(self, student_id: str) -> dict:
+        today = utc_now().astimezone(LOCAL_ZONE).date()
+        with connect_db() as db:
+            student = db.execute("SELECT id,display_name,selected_grade FROM users WHERE id=?", (student_id,)).fetchone()
+            grade = valid_grade(student["selected_grade"])
+            data = read_student(db, student_id, grade)
+        return {"student": {"id": student["id"], "name": student["display_name"]}, "grade": grade,
+                "journey": data["journey"], "stats": student_totals(data, today),
+                "weeks": weekly_growth(data, today), "dashboard": self.student_dashboard(student_id)}
+
+    def teacher_students(self, teacher_id: str) -> list:
+        with connect_db() as db:
+            rows = db.execute(
+                """SELECT u.id,u.display_name AS name,c.name AS class_name FROM classes c
+                   JOIN class_memberships m ON m.class_id=c.id JOIN users u ON u.id=m.student_id
+                   WHERE c.teacher_id=? ORDER BY c.name,u.display_name""", (teacher_id,)).fetchall()
+        return [dict(row) for row in rows]
 
     def teacher_home(self, db: sqlite3.Connection, teacher: sqlite3.Row, grade: str, today, since: str) -> dict:
         classes = db.execute(
@@ -4859,7 +4994,7 @@ class Handler(BaseHTTPRequestHandler):
             ).fetchall()
             attempts = db.execute(
                 """SELECT a.id,a.user_id,u.display_name,a.exercise_id,e.topic,e.level,a.answer,a.correct,
-                          a.points_earned,e.points,a.reviewed_points,a.review_comment,a.created_at
+                          a.points_earned,e.points,a.reviewed_points,a.review_comment,a.confidence,a.created_at
                    FROM classes c JOIN class_memberships m ON m.class_id=c.id
                    JOIN exercise_attempts a ON a.user_id=m.student_id
                    JOIN users u ON u.id=a.user_id JOIN exercises e ON e.id=a.exercise_id

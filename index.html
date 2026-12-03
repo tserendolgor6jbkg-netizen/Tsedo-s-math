@@ -133,11 +133,25 @@
       <section class="content-section learning-section" id="learning" data-manage>
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">ИНТЕРАКТИВ СУРГАЛТ</div><h2>Цахим хичээл ба математик лаборатори</h2><p>Баталгаатай хичээлээ судалж, алхамтай жишээ, томьёо, график, сорилоор бататга.</p></div>
-          <span class="table-count teacher-note" id="learningScope">Эх сурвалжтай уялдсан</span>
+          <div class="heading-actions"><span class="table-count teacher-note" id="learningScope">Эх сурвалжтай уялдсан</span><a class="filter-button heading-link hidden" id="medleLink" href="https://medle.mn/primarySchool/2/12/5" target="_blank" rel="noopener noreferrer">MEDLE – XII анги ↗</a></div>
         </div>
         <div id="learningContent"><p class="empty-state">Цахим хичээлийг ачаалж байна.</p></div>
-        <section class="reference-bank" id="formulaReference" aria-labelledby="formulaReferenceTitle"></section>
-        <section class="reference-bank" id="glossaryReference" aria-labelledby="glossaryReferenceTitle"></section>
+      </section>
+
+      <section class="content-section learning-section" id="formulaReference" aria-labelledby="formulaReferenceTitle">
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">ЛАВЛАХ</div><h2 id="formulaReferenceTitle">Томьёоны лавлах</h2><p>Бүлгээ сонгох эсвэл нэрээр нь хайж томьёогоо олоорой.</p></div>
+          <a class="filter-button heading-link" href="#glossaryReference">Тайлбар толь</a>
+        </div>
+        <div class="reference-bank" id="formulaBody"></div>
+      </section>
+
+      <section class="content-section learning-section" id="glossaryReference" aria-labelledby="glossaryReferenceTitle">
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">ЛАВЛАХ</div><h2 id="glossaryReferenceTitle">Тайлбар толь</h2><p>Нэр томьёо үсгийн дарааллаар. Бүлгээр шүүх эсвэл хайна.</p></div>
+          <a class="filter-button heading-link" href="#formulaReference">Томьёоны лавлах</a>
+        </div>
+        <div class="reference-bank" id="glossaryBody"></div>
       </section>
 
       <section class="content-section learning-section" id="ai">
@@ -167,9 +181,10 @@
       <section class="content-section learning-section" id="tests">
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">ЦАГААРТ ШАЛГАЛТ</div><h2>Нэгжийн шалгалт</h2><p>Шалгалтын хугацаа, оноо таны бүртгэлд хадгалагдана.</p></div>
-          <div class="test-controls"><select id="assessmentSelect" aria-label="Шалгалт сонгох"><option value="">Шалгалт сонгоно уу</option></select><button class="primary-button" id="startAssessment" type="button">Шалгалт эхлүүлэх</button></div>
+          <div class="test-controls hidden"><select id="assessmentSelect" aria-label="Шалгалт сонгох"><option value="">Шалгалт сонгоно уу</option></select><button class="primary-button" id="startAssessment" type="button">Шалгалт эхлүүлэх</button></div>
         </div>
         <div class="assessment-work" id="assessmentWork"><p class="empty-state">Шалгалт эхлүүлэхийн тулд нэвтэрнэ үү.</p></div>
+        <div class="test-list" id="assessmentList"></div>
         <div class="assessment-history" id="myAssessmentGrades"></div>
       </section>
 
@@ -197,14 +212,18 @@
 
       <section class="content-section progress-section" id="progress">
         <div class="section-heading">
-          <div><div class="eyebrow muted-eyebrow">СУРАЛЦАХ ЯВЦ</div><h2>Миний ахиц</h2><p>Таны бодлогын гүйцэтгэл.</p></div>
-          <span class="progress-label" id="progressLabel">0 / 7 бүлэг судалсан</span>
+          <div><div class="eyebrow muted-eyebrow">СУРАЛЦАХ ЯВЦ</div><h2>Миний ахиц</h2><p id="progressIntro">Бүлэг бүрийн эзэмшил, долоо хоногийн өсөлт, тэмдгүүд.</p></div>
+          <span class="progress-label" id="progressLabel">—</span>
         </div>
-        <div class="progress-panel">
-          <div class="progress-top"><div><strong>Сургалтын зураглал</strong><span>Бүлэг бүрээ судалж тэмдэглээрэй</span></div><strong class="progress-percent" id="progressPercent">0%</strong></div>
+        <div id="progressPicker"></div>
+        <p class="empty-state" id="progressEmpty">Ахицаа харахын тулд сурагчийн эрхээр нэвтэрнэ үү.</p>
+        <div class="progress-panel hidden" id="progressBody">
+          <div class="student-dashboard" id="studentDashboard"></div>
+          <div class="progress-top"><div><strong>Бүлэг бүрийн эзэмшил</strong><span class="state-legend"><span class="state-key state-mastered">Эзэмшсэн</span><span class="state-key state-practicing">Дадлага хийж байна</span><span class="state-key state-new">Эхлээгүй</span></span></div><strong class="progress-percent" id="progressPercent">0%</strong></div>
           <div class="progress-track"><span id="progressBar"></span></div>
-          <div class="progress-chapters" id="progressChapters"></div>
-          <div class="student-dashboard" id="studentDashboard"><p class="empty-state">Ахиц, оноо, алдааны түүхээ харахын тулд нэвтэрнэ үү.</p></div>
+          <ul class="mastery-list" id="progressChapters"></ul>
+          <div class="progress-block" id="progressGrowth"></div>
+          <div class="progress-block" id="progressBadges"></div>
           <div class="error-review" id="errorList"></div>
           <div class="assessment-history" id="assessmentHistory"></div>
         </div>
