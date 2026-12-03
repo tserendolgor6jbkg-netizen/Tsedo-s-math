@@ -2497,6 +2497,13 @@ class Handler(BaseHTTPRequestHandler):
                     ).fetchone()
                 self.send_json(HTTPStatus.OK, {"cover_image": row["setting_value"] if row else None})
                 return
+            if path == "/api/site/school-logo":
+                with connect_db() as db:
+                    row = db.execute(
+                        "SELECT setting_value FROM site_settings WHERE setting_key='school_logo'"
+                    ).fetchone()
+                self.send_json(HTTPStatus.OK, {"school_logo": row["setting_value"] if row else None})
+                return
             if path == "/api/site/logo":
                 with connect_db() as db:
                     row = db.execute(
@@ -2991,6 +2998,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/site/logo":
             self.update_site_image(payload, "logo_image", "logo", "site-logo", "Лого зураг")
+            return
+        if path == "/api/site/school-logo":
+            self.update_site_image(payload, "school_logo", "school", "site-school-logo", "Сургуулийн лого")
             return
         lesson_view_match = re.fullmatch(r"/api/learning/lessons/([a-z0-9-]+)/view", path)
         if lesson_view_match:
@@ -3545,8 +3555,7 @@ class Handler(BaseHTTPRequestHandler):
             )
             if old_match:
                 (COVER_IMAGE_DIR / old_match.group(1)).unlink(missing_ok=True)
-        response_key = "cover_image" if setting_key == "cover_image" else "logo_image"
-        self.send_json(HTTPStatus.OK, {response_key: relative_path})
+        self.send_json(HTTPStatus.OK, {setting_key: relative_path})
 
     def request_password_reset(self, payload: dict) -> None:
         ip = self.client_ip()
@@ -5385,7 +5394,7 @@ class Handler(BaseHTTPRequestHandler):
             media_file = True
             media_match = re.fullmatch(r"media/profiles/(profile-[a-f0-9]{32}\.(?:png|jpg|webp))", relative)
             cover_match = re.fullmatch(r"media/cover/(cover-[a-f0-9]{32}\.(?:png|jpg|webp))", relative)
-            logo_match = re.fullmatch(r"media/cover/(logo-[a-f0-9]{32}\.(?:png|jpg|webp))", relative)
+            logo_match = re.fullmatch(r"media/cover/((?:logo|school)-[a-f0-9]{32}\.(?:png|jpg|webp))", relative)
             if media_match:
                 candidate = PROFILE_PHOTO_DIR / media_match.group(1)
             elif cover_match:

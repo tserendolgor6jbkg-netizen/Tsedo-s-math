@@ -2028,7 +2028,7 @@ ul { list-style-type: "– "; }
 #homeContent { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
 .home-greet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; border-radius: 16px; color: #fff; background: linear-gradient(#171d4ab8,#171d4ab8), var(--welcome-cover-image, linear-gradient(112deg,#4b57c9,#8062e8)) center / cover no-repeat; }
 .home-greet-top { display: flex; flex-wrap: wrap; width: 100%; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
-.home-school-logo { width: clamp(96px,11vw,140px); height: auto; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px #0b0f2e59; }
+.home-school-logo { width: clamp(96px,11vw,140px); height: clamp(91px,10.4vw,132px); object-fit: contain; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px #0b0f2e59; }
 .home-greet-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .home-photo-button { min-height: 40px; padding: 8px 14px; color: #fff; border: 1px solid #ffffff80; border-radius: 10px; background: #11143bb3; font-size: 13px; font-weight: 700; }
 .home-photo-button:hover, .home-photo-button:focus-visible { background: #11143b; }

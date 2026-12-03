@@ -254,9 +254,9 @@
     // Зураг солих товчнууд самбар дээрээ: профайл зураг бүх хэрэглэгчид, дэвсгэр зураг зөвхөн багшид.
     const button = (action, label, hint) => `<button class="home-photo-button" type="button" data-home="${action}" title="${hint}">${label}</button>`;
     const tools = currentUser && !previewStudent
-      ? `<div class="home-greet-tools">${data.role === "teacher" ? button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.") : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
+      ? `<div class="home-greet-tools">${data.role === "teacher" ? `${button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.")}${button("schoollogo", "Лого солих", "Самбарын сургуулийн лого. PNG, JPEG, WebP – 4 MB хүртэл.")}` : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
       : "";
-    const school = `<img class="home-school-logo" src="school-logo.png" alt="176-р сургуулийн лого" width="360" height="338">`;
+    const school = `<img class="home-school-logo" src="${escapeHtml(schoolLogo || "school-logo.png")}" alt="Сургуулийн лого">`;
     return `<header class="home-greet"><div class="home-greet-top">${school}${tools}</div>${avatar}<h1>Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</h1><div class="home-facts">${facts}</div></header>`;
   }
 
@@ -412,6 +412,7 @@
     if (action === "login") return openAuth();
     if (action === "cover") return $("#coverImageInput").click();
     if (action === "photo") return $("#profilePhotoInput").click();
+    if (action === "schoollogo") return $("#schoolLogoInput").click();
     if (action === "classroom") return showSection("classroom");
     if (action === "more") return showSection("exercises");
     if (["goals", "students", "assess"].includes(action)) {
@@ -921,6 +922,22 @@
   async function loadSiteCover() {
     const result = await api("/api/site/cover");
     applySiteCover(result.cover_image);
+  }
+
+  // Өнөөдрийн самбарын сургуулийн лого. Багш солиогүй бол үндсэн лого.
+  let schoolLogo = "";
+
+  function applySchoolLogo(image) {
+    if (image && !/^\/media\/cover\/school-[a-f0-9]{32}\.(?:png|jpg|webp)$/.test(image)) {
+      throw new Error("Сургуулийн логоны холбоос буруу байна.");
+    }
+    schoolLogo = image || "";
+    const element = $(".home-school-logo");
+    if (element) element.src = schoolLogo || "school-logo.png";
+  }
+
+  async function loadSchoolLogo() {
+    applySchoolLogo((await api("/api/site/school-logo")).school_logo);
   }
 
   async function loadSiteLogo() {
@@ -2343,6 +2360,27 @@
   });
   $("#changeLogoButton").addEventListener("click", () => $("#logoImageInput").click());
   $("#changeCoverButton").addEventListener("click", () => $("#coverImageInput").click());
+  $("#schoolLogoInput").addEventListener("change", async (event) => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("PNG, JPEG эсвэл WebP зураг сонгоно уу.");
+      if (file.size > 4 * 1024 * 1024) throw new Error("Логоны хэмжээ 4 MB-аас хэтрэхгүй байна.");
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => resolve(reader.result));
+        reader.addEventListener("error", () => reject(new Error("Зургийн файлыг уншиж чадсангүй.")));
+        reader.readAsDataURL(file);
+      });
+      applySchoolLogo((await post("/api/site/school-logo", { data_url: dataUrl })).school_logo);
+      showToast("Сургуулийн логог сольж хадгаллаа.");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      input.value = "";
+    }
+  });
   $("#coverImageInput").addEventListener("change", async (event) => {
     const input = event.currentTarget;
     const file = input.files[0];
@@ -2762,6 +2800,7 @@
     console.error("Лого зургийг ачаалж чадсангүй.", error);
     showToast("Лого зургийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.");
   });
+  loadSchoolLogo().catch((error) => console.error("Сургуулийн логог ачаалж чадсангүй.", error));
   loadSiteCover().catch((error) => {
     console.error("Нүүр зургийг ачаалж чадсангүй.", error);
     showToast("Нүүр зургийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.");

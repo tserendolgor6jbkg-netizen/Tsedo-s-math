@@ -1,5 +1,7 @@
 """Сурагчийн хуудсууд: түлхэц, итгэл, шалгалтын төлөв, ахицын тайлан."""
+import base64
 import unittest
+import urllib.request
 from datetime import timedelta
 
 import server
@@ -46,6 +48,19 @@ class StudentPageTests(unittest.TestCase):
         answers = teacher.request("GET", "/api/teacher/dashboard")[1]["attempts"]
         self.assertEqual(sorted(str(item["confidence"]) for item in answers), ["None", "guess"])
         self.assertNotIn("tried", teacher.request("GET", "/api/exercises?grade=12&chapter_id=absolute")[1]["exercises"][0])
+
+    def test_school_logo_upload(self):
+        teacher, _, student = self.classroom()
+        data = {"data_url": "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 32).decode()}
+        self.assertEqual(student.request("GET", "/api/site/school-logo")[1], {"school_logo": None})
+        self.assertEqual(student.request("POST", "/api/site/school-logo", data)[0], 403)
+        code, saved = teacher.request("POST", "/api/site/school-logo", data)
+        self.assertEqual(code, 200, saved)
+        self.assertRegex(saved["school_logo"], r"^/media/cover/school-[a-f0-9]{32}\.png$")
+        self.assertEqual(student.request("GET", "/api/site/school-logo")[1], saved)
+        with urllib.request.urlopen(self.base + saved["school_logo"]) as response:
+            self.assertEqual(response.headers["Content-Type"], "image/png")
+        self.assertIsNone(student.request("GET", "/api/site/logo")[1]["logo_image"])
 
     def test_assessment_status(self):
         teacher, classroom, student = self.classroom()
