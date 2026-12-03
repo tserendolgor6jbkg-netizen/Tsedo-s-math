@@ -185,9 +185,10 @@ class AssessmentCenterTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(plain)) as archive:
             self.assertNotIn("xl/styles.xml", archive.namelist())
 
-    def test_new_script_is_served(self):
-        with urllib.request.urlopen(f"{self.base}/assessment.js") as response:
-            self.assertEqual(response.status, 200)
+    def test_new_files_are_served(self):
+        for name in ("assessment.js", "school-logo.png"):
+            with urllib.request.urlopen(f"{self.base}/{name}") as response:
+                self.assertEqual(response.status, 200)
 
 
 if __name__ == "__main__":

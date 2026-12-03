@@ -256,7 +256,8 @@
     const tools = currentUser && !previewStudent
       ? `<div class="home-greet-tools">${data.role === "teacher" ? button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.") : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
       : "";
-    return `<header class="home-greet">${tools}${avatar}<h1>Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</h1><div class="home-facts">${facts}</div></header>`;
+    const school = `<img class="home-school-logo" src="school-logo.png" alt="176-р сургуулийн лого" width="360" height="338">`;
+    return `<header class="home-greet"><div class="home-greet-top">${school}${tools}</div>${avatar}<h1>Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</h1><div class="home-facts">${facts}</div></header>`;
   }
 
   function homeToday(data) {
