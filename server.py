@@ -560,7 +560,7 @@ def eesh_pdf_summary(row: sqlite3.Row, user: sqlite3.Row, attempt: sqlite3.Row |
     key = json.loads(row["key_json"])
     record = {
         "id": row["id"], "year": row["year"], "variant": row["variant"],
-        "title": f'{row["year"]} · {row["variant"]} хувилбар', "duration_minutes": row["duration_minutes"],
+        "title": f'{row["year"]} – {row["variant"]} хувилбар', "duration_minutes": row["duration_minutes"],
         "question_count": len(key), "max_points": sum(item["points"] for item in key),
         "choice_count": row["choice_count"],
         "can_delete": user["role"] == "teacher" and row["created_by"] == user["id"],
@@ -1011,6 +1011,11 @@ def schema() -> None:
                 updated_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS simulations_grade_idx ON simulations(grade, created_at);
+            CREATE TABLE IF NOT EXISTS user_visits (
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                day TEXT NOT NULL,
+                PRIMARY KEY (user_id, day)
+            );
             CREATE TABLE IF NOT EXISTS badges (
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 badge_code TEXT NOT NULL,
@@ -1059,6 +1064,8 @@ def schema() -> None:
             ("eesh_pdf_quizzes", "choice_count", "INTEGER NOT NULL DEFAULT 4"),
             ("eesh_pdf_quizzes", "scale_json", "TEXT"),
             ("eesh_pdf_quizzes", "topics_json", "TEXT"),
+            ("classes", "weekly_goal", "INTEGER"),
+            ("classes", "eesh_date", "TEXT"),
         ):
             columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
             if column not in columns:
@@ -1238,12 +1245,74 @@ def seed_assessment(db: sqlite3.Connection) -> None:
             db.execute(
                 """INSERT OR IGNORE INTO assessments(id, chapter_id, title, duration_minutes, question_ids)
                    VALUES(?, ?, ?, ?, ?)""",
-                (f'{chapter_id}-unit-test', chapter_id, f'{chapter["title"]} · нэгжийн сорил', ASSESSMENT_MINUTES, json.dumps(question_ids)),
+                (f'{chapter_id}-unit-test', chapter_id, f'{chapter["title"]} – нэгжийн сорил', ASSESSMENT_MINUTES, json.dumps(question_ids)),
             )
             db.execute(
                 "UPDATE assessments SET title=?, question_ids=?, published=1 WHERE id=?",
-                (f'{chapter["title"]} · нэгжийн сорил', json.dumps(question_ids), f'{chapter_id}-unit-test'),
+                (f'{chapter["title"]} – нэгжийн сорил', json.dumps(question_ids), f'{chapter_id}-unit-test'),
             )
+
+
+# ---- Өнөөдрийн самбар (нүүр хуудас) ----
+LOCAL_ZONE = timezone(timedelta(hours=8))
+MASTERY_MIN_EXERCISES = 5
+MASTERY_PERCENT = 80
+
+
+def local_day(value: str):
+    return datetime.fromisoformat(value).astimezone(LOCAL_ZONE).date()
+
+
+def week_start_timestamp(today) -> str:
+    monday = today - timedelta(days=today.weekday())
+    return timestamp(datetime(monday.year, monday.month, monday.day, tzinfo=LOCAL_ZONE).astimezone(timezone.utc))
+
+
+def visit_streak(days: set, today) -> int:
+    """Өнөөдрөөс (эсвэл өчигдрөөс) ухрааж тасралтгүй орсон өдрийг тоолно."""
+    day = today if today in days else today - timedelta(days=1)
+    count = 0
+    while day in days:
+        count += 1
+        day -= timedelta(days=1)
+    return count
+
+
+def topic_state(lessons: list, exercise_ids: list, progress: dict, latest: dict) -> str:
+    """new (саарал), practicing (шар), mastered (ногоон).
+
+    Эзэмшсэн: тухайн сэдвийн бүх хичээлийн мини сорилд 70%+ авсан, ЭСВЭЛ дор хаяж 5 (түүнээс цөөн бол бүх)
+    дасгал ажиллаад сүүлчийн хариултуудын 80%+ нь зөв.
+    """
+    if lessons and all(progress.get(item["id"], {}).get("completed_at") for item in lessons):
+        return "mastered"
+    tried = [latest[item] for item in exercise_ids if item in latest]
+    needed = min(MASTERY_MIN_EXERCISES, len(exercise_ids))
+    if tried and len(tried) >= needed and sum(tried) * 100 >= len(tried) * MASTERY_PERCENT:
+        return "mastered"
+    if tried or any(item["id"] in progress for item in lessons):
+        return "practicing"
+    return "new"
+
+
+def class_week_progress(db: sqlite3.Connection, class_id: str, since: str) -> int:
+    """Энэ долоо хоногт ангийн сурагчдын зөв бодсон (сурагч, дасгал) давхардаагүй тоо."""
+    return db.execute(
+        """SELECT COUNT(*) FROM (
+               SELECT DISTINCT a.user_id,a.exercise_id FROM class_memberships m
+               JOIN exercise_attempts a ON a.user_id=m.student_id
+               JOIN classes c ON c.id=m.class_id
+               JOIN exercises e ON e.id=a.exercise_id JOIN chapters h ON h.id=e.chapter_id AND h.grade=c.grade
+               WHERE m.class_id=? AND a.correct=1 AND a.created_at>=?)""",
+        (class_id, since),
+    ).fetchone()[0]
+
+
+def days_until(value: str | None, today) -> int | None:
+    if not value:
+        return None
+    day = local_day(value) if "T" in value else datetime.strptime(value, "%Y-%m-%d").date()
+    return (day - today).days if day >= today else None
 
 
 def row_dict(row: sqlite3.Row | None) -> dict | None:
@@ -2033,7 +2102,7 @@ def send_password_reset(email: str, token: str) -> None:
     if not sender or not username or not password:
         raise RuntimeError("SMTP_FROM, SMTP_USERNAME, SMTP_PASSWORD тохиргоо дутуу байна.")
     message = EmailMessage()
-    message["Subject"] = "Tsedo's math · нууц үг сэргээх"
+    message["Subject"] = "Tsedo's math – нууц үг сэргээх"
     message["From"] = sender
     message["To"] = email
     message.set_content(
@@ -2504,6 +2573,10 @@ class Handler(BaseHTTPRequestHandler):
                 attempts = [dict(row) | {"criteria": json.loads(row["criteria_json"])} for row in rows]
                 self.send_json(HTTPStatus.OK, {"attempts": attempts})
                 return
+            if path == "/api/home":
+                user = self.current_user(required=False)
+                self.send_json(HTTPStatus.OK, self.home_board(user_grade(user, query.get("grade", [None])[0])))
+                return
             if path == "/api/student/dashboard":
                 student = self.require_role("student")
                 self.send_json(HTTPStatus.OK, self.student_dashboard(student["id"]))
@@ -2740,6 +2813,10 @@ class Handler(BaseHTTPRequestHandler):
         remove_student_match = re.fullmatch(r"/api/classes/([a-f0-9-]+)/students/([a-f0-9-]+)/remove", path)
         if remove_student_match:
             self.remove_student_from_class(remove_student_match.group(1), remove_student_match.group(2))
+            return
+        goals_match = re.fullmatch(r"/api/classes/([a-f0-9-]+)/goals", path)
+        if goals_match:
+            self.set_class_goals(goals_match.group(1), payload)
             return
         assignment_match = re.fullmatch(r"/api/classes/([a-z0-9-]+)/assignments", path)
         if assignment_match:
@@ -3430,6 +3507,187 @@ class Handler(BaseHTTPRequestHandler):
                 ).fetchall()
         return {"classes": [dict(row) for row in rows]}
 
+    def home_board(self, grade: str) -> dict:
+        user = self.current_user(required=False)
+        today = utc_now().astimezone(LOCAL_ZONE).date()
+        since = week_start_timestamp(today)
+        role = user["role"] if user else "guest"
+        student_id = user["id"] if role == "student" else None
+        lessons = load_lessons(grade)
+        chapters = lesson_grade_chapters(grade)
+        with connect_db() as db:
+            if user:
+                db.execute("INSERT OR IGNORE INTO user_visits(user_id,day) VALUES(?,?)", (user["id"], today.isoformat()))
+            exercises = db.execute(
+                """SELECT e.id,e.chapter_id,e.topic FROM exercises e JOIN chapters c ON c.id=e.chapter_id
+                   WHERE c.grade=? AND e.published=1""", (grade,)).fetchall()
+            if role == "teacher":
+                return self.teacher_home(db, user, grade, today, since)
+            progress, attempts, quizzes, tests, visits, activity = {}, [], [], [], [], []
+            if student_id:
+                progress = {row["lesson_id"]: dict(row) for row in db.execute(
+                    "SELECT * FROM lesson_progress WHERE user_id=?", (student_id,))}
+                attempts = db.execute(
+                    """SELECT a.exercise_id,a.correct,a.points_earned,e.points,a.created_at,e.chapter_id,c.grade
+                       FROM exercise_attempts a JOIN exercises e ON e.id=a.exercise_id
+                       JOIN chapters c ON c.id=e.chapter_id WHERE a.user_id=? ORDER BY a.created_at,a.rowid""",
+                    (student_id,)).fetchall()
+                quizzes = db.execute(
+                    "SELECT quiz_id,points_earned,max_points,submitted_at FROM lesson_quiz_attempts WHERE user_id=?",
+                    (student_id,)).fetchall()
+                tests = db.execute(
+                    """SELECT assessment_id,points_earned,max_points,submitted_at FROM assessment_attempts
+                       WHERE user_id=? AND submitted_at IS NOT NULL""", (student_id,)).fetchall()
+                visits = [datetime.strptime(row[0], "%Y-%m-%d").date() for row in db.execute(
+                    "SELECT day FROM user_visits WHERE user_id=?", (student_id,))]
+                activity = [row[0] for row in db.execute(
+                    """SELECT created_at FROM exercise_attempts WHERE user_id=:u
+                       UNION ALL SELECT submitted_at FROM lesson_quiz_attempts WHERE user_id=:u
+                       UNION ALL SELECT viewed_at FROM lesson_progress WHERE user_id=:u AND viewed_at IS NOT NULL
+                       UNION ALL SELECT submitted_at FROM assessment_attempts WHERE user_id=:u AND submitted_at IS NOT NULL
+                       UNION ALL SELECT submitted_at FROM eesh_quiz_attempts WHERE user_id=:u AND submitted_at IS NOT NULL
+                       UNION ALL SELECT created_at FROM game_scores WHERE user_id=:u""", {"u": student_id})]
+            grade_ids = {row["id"] for row in exercises}
+            latest, wrong_before, fixed_today = {}, set(), False
+            for row in attempts:
+                if row["exercise_id"] not in grade_ids:
+                    continue
+                if row["correct"] and row["exercise_id"] in wrong_before and local_day(row["created_at"]) == today:
+                    fixed_today = True
+                if not row["correct"]:
+                    wrong_before.add(row["exercise_id"])
+                latest[row["exercise_id"]] = 1 if row["correct"] else 0
+
+            journey, next_lessons = [], []
+            for chapter in chapters:
+                topics = []
+                for topic in chapter["topics"]:
+                    own = [item for item in lessons if item["chapter_id"] == chapter["id"] and item["topic"] == topic]
+                    ids = [row["id"] for row in exercises if row["chapter_id"] == chapter["id"] and row["topic"] == topic]
+                    topics.append({"title": topic, "lesson_id": own[0]["id"] if own else None,
+                                   "state": topic_state(own, ids, progress, latest)})
+                    next_lessons += own
+                journey.append({"chapter_id": chapter["id"], "number": chapter["number"],
+                                "title": chapter["title"], "topics": topics})
+
+            active_days = {local_day(value) for value in activity}
+            result = {"role": role, "grade": grade, "journey": journey, "today": [], "classes": [], "badges": [],
+                      "upcoming": {"unit_test": None, "eesh": None, "show_eesh": grade == "12"}, "stats": None}
+            if not student_id:
+                return result
+
+            unfinished = sorted((item for item in next_lessons
+                                 if item["id"] in progress and not progress[item["id"]].get("completed_at")),
+                                key=lambda item: progress[item["id"]]["updated_at"], reverse=True)
+            finished_today = any(
+                progress.get(item["id"], {}).get("completed_at")
+                and local_day(progress[item["id"]]["completed_at"]) == today for item in next_lessons)
+            upcoming_lesson = unfinished[0] if unfinished else next(
+                (item for item in next_lessons if not progress.get(item["id"], {}).get("completed_at")), None)
+            if upcoming_lesson:
+                started = any(item["id"] in progress for item in next_lessons)
+                result["today"].append({
+                    "kind": "lesson", "done": finished_today, "lesson_id": upcoming_lesson["id"],
+                    "title": "Хичээлээ үргэлжлүүлэх" if started else "Эхний хичээлээ үзэх",
+                    "detail": upcoming_lesson["title"]})
+            if lessons:
+                prefix = f"daily-g{grade}-" if grade in ("10", "11") else "daily-"
+                daily_id = prefix + today.strftime("%Y%m%d")
+                result["today"].append({
+                    "kind": "daily", "done": any(row["quiz_id"] == daily_id for row in quizzes),
+                    "title": "Өдрийн бодлого", "detail": "Өдөрт нэг шинэ бодлого"})
+            wrong = [key for key, correct in latest.items() if not correct]
+            if wrong:
+                chapter_of = {row["id"]: row["chapter_id"] for row in exercises}
+                result["today"].append({
+                    "kind": "errors", "done": False, "title": "Алдаагаа давтах",
+                    "detail": f"{len(wrong)} бодлого дахин бодох",
+                    "exercise_id": wrong[-1], "chapter_id": chapter_of[wrong[-1]]})
+            elif fixed_today:
+                result["today"].append({"kind": "errors", "done": True, "title": "Алдаагаа давтах",
+                                        "detail": "Алдсан бодлогуудаа зассан"})
+
+            classes = db.execute(
+                """SELECT c.id,c.name,c.weekly_goal,c.eesh_date FROM class_memberships m
+                   JOIN classes c ON c.id=m.class_id WHERE m.student_id=? AND c.grade=? ORDER BY m.joined_at""",
+                (student_id, grade)).fetchall()
+            result["classes"] = [{"id": row["id"], "name": row["name"], "goal": row["weekly_goal"],
+                                  "progress": class_week_progress(db, row["id"], since)} for row in classes]
+            result["badges"] = [dict(row) for row in db.execute(
+                "SELECT badge_code,awarded_at FROM badges WHERE user_id=? AND awarded_at>=? ORDER BY awarded_at",
+                (student_id, since))]
+            assigned = db.execute(
+                """SELECT aa.assessment_id,aa.due_at,s.title FROM assessment_assignments aa
+                   JOIN class_memberships m ON m.class_id=aa.class_id AND m.student_id=?
+                   JOIN classes c ON c.id=aa.class_id AND c.grade=?
+                   JOIN assessments s ON s.id=aa.assessment_id ORDER BY aa.created_at DESC""",
+                (student_id, grade)).fetchall()
+            taken = {row["assessment_id"] for row in tests}
+            waiting = [{"assessment_id": row["assessment_id"], "title": row["title"], "due_at": row["due_at"],
+                        "days_left": days_until(row["due_at"], today)}
+                       for row in assigned if row["assessment_id"] not in taken]
+            dated = sorted((item for item in waiting if item["days_left"] is not None), key=lambda item: item["due_at"])
+            undated = [item for item in waiting if not item["due_at"]]
+            result["upcoming"]["unit_test"] = (dated or undated or [None])[0]
+            eesh = sorted((days_until(row["eesh_date"], today), row["eesh_date"], row["name"]) for row in classes
+                          if days_until(row["eesh_date"], today) is not None)
+            if eesh and grade == "12":
+                result["upcoming"]["eesh"] = {"days_left": eesh[0][0], "date": eesh[0][1], "class_name": eesh[0][2]}
+
+            game_points = db.execute(
+                "SELECT COALESCE(SUM(points),0) FROM game_scores WHERE user_id=?", (student_id,)).fetchone()[0]
+        earned = [(row["points_earned"], row["points"]) for row in attempts if row["exercise_id"] in grade_ids]
+        earned += [(row["points_earned"] or 0, row["max_points"]) for row in [*quizzes, *tests]]
+        possible = sum(item[1] for item in earned)
+        states = [topic["state"] for chapter in journey for topic in chapter["topics"]]
+        result["streak"] = visit_streak(active_days | set(visits), today)
+        result["level"] = game_points // 50 + 1
+        result["points_to_next_level"] = 50 - game_points % 50
+        result["stats"] = {
+            "solved_exercises": sum(latest.values()),
+            "total_exercises": len(grade_ids),
+            "mastered_topics": states.count("mastered"),
+            "total_topics": len(states),
+            "week_days": sum(day >= today - timedelta(days=today.weekday()) for day in active_days),
+            "average_percent": round(sum(item[0] for item in earned) * 100 / possible) if possible else None,
+            "has_activity": bool(activity),
+        }
+        return result
+
+    def teacher_home(self, db: sqlite3.Connection, teacher: sqlite3.Row, grade: str, today, since: str) -> dict:
+        classes = db.execute(
+            """SELECT c.id,c.name,c.grade,c.weekly_goal,c.eesh_date,
+                      (SELECT COUNT(*) FROM class_memberships m WHERE m.class_id=c.id) AS student_count,
+                      (SELECT COUNT(*) FROM class_memberships m JOIN exercise_attempts a ON a.user_id=m.student_id
+                       WHERE m.class_id=c.id AND a.reviewed_points IS NULL AND a.correct=0) AS pending_review,
+                      (SELECT ROUND(AVG(a.points_earned*100.0/e.points))
+                       FROM class_memberships m JOIN exercise_attempts a ON a.user_id=m.student_id
+                       JOIN exercises e ON e.id=a.exercise_id WHERE m.class_id=c.id) AS average_percent
+               FROM classes c WHERE c.teacher_id=? ORDER BY c.created_at DESC""",
+            (teacher["id"],)).fetchall()
+        return {"role": "teacher", "grade": grade, "classes": [
+            {**dict(row), "goal": row["weekly_goal"], "progress": class_week_progress(db, row["id"], since),
+             "eesh_days_left": days_until(row["eesh_date"], today)} for row in classes]}
+
+    def set_class_goals(self, class_id: str, payload: dict) -> None:
+        teacher = self.require_role("teacher")
+        goal = str(payload.get("weekly_goal") or "").strip()
+        eesh_date = str(payload.get("eesh_date") or "").strip()
+        if goal and not (goal.isdigit() and 1 <= int(goal) <= 10000):
+            raise APIError(HTTPStatus.BAD_REQUEST, "Долоо хоногийн зорилт 1-10000 хооронд бүхэл тоо байна.")
+        if eesh_date:
+            try:
+                eesh_date = datetime.strptime(eesh_date, "%Y-%m-%d").date().isoformat()
+            except ValueError as error:
+                raise APIError(HTTPStatus.BAD_REQUEST, "ЭЕШ-ын сорилын огноо буруу байна.") from error
+        with connect_db() as db:
+            cursor = db.execute(
+                "UPDATE classes SET weekly_goal=?,eesh_date=? WHERE id=? AND teacher_id=?",
+                (int(goal) if goal else None, eesh_date or None, class_id, teacher["id"]))
+            if not cursor.rowcount:
+                raise APIError(HTTPStatus.NOT_FOUND, "Таны удирдах анги олдсонгүй.")
+        self.send_json(HTTPStatus.OK, {"weekly_goal": int(goal) if goal else None, "eesh_date": eesh_date or None})
+
     def create_assignment(self, class_id: str, payload: dict) -> None:
         teacher = self.require_role("teacher")
         exercise_id = str(payload.get("exercise_id", ""))
@@ -3701,7 +3959,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(HTTPStatus.CREATED, {
             "attempt_id": attempt_id, "started_at": started, "expires_at": expires,
             "duration_minutes": row["duration_minutes"], "questions": eesh_question_list(key, row["choice_count"]),
-            "file_url": f"/api/eesh/pdf-quizzes/{quiz_id}/file", "title": f'{row["year"]} · {row["variant"]} хувилбар',
+            "file_url": f"/api/eesh/pdf-quizzes/{quiz_id}/file", "title": f'{row["year"]} – {row["variant"]} хувилбар',
         })
 
     def submit_eesh_pdf(self, attempt_id: str, payload: dict) -> None:
@@ -3849,7 +4107,7 @@ class Handler(BaseHTTPRequestHandler):
             "scale_source": eesh_scaled(0, 1, quiz)["scale_source"],
         }
         class_name = next((c["name"] for c in owned if c["id"] == class_id), "")
-        title = " · ".join(p for p in (f'ЭЕШ-ын сорил {quiz["year"]} {quiz["variant"]}', class_name and f"{class_name} анги", topic) if p)
+        title = " – ".join(p for p in (f'ЭЕШ-ын сорил {quiz["year"]} {quiz["variant"]}', class_name and f"{class_name} анги", topic) if p)
         if not as_xlsx:
             self.send_json(HTTPStatus.OK, {
                 "quiz": {"id": quiz_id, "title": title, "year": quiz["year"], "variant": quiz["variant"],
@@ -3936,7 +4194,7 @@ class Handler(BaseHTTPRequestHandler):
         sheets = []
         for chapter in chapters:
             topics = [topic] if topic else chapter["topics"]
-            rows = [[f'{classroom["name"]} анги · {chapter["number"]} бүлэг: {chapter["title"]}'], [],
+            rows = [[f'{classroom["name"]} анги – {chapter["number"]} бүлэг: {chapter["title"]}'], [],
                     ["ДАСГАЛ АЖИЛ (сэдэв тус бүрээр)"],
                     ["Сэдэв", "Сурагч", "Бодсон бодлого", "Оролдлого", "Оноо", "Боломжит оноо", "Хувь"]]
             in_chapter = [a for a in attempts if a["chapter_id"] == chapter["id"] and a["topic"] in topics]
@@ -3969,7 +4227,7 @@ class Handler(BaseHTTPRequestHandler):
                         rows.append([name, s["display_name"], 0, None, None, "Өгөөгүй", None])
             rows += [[], ["НЭГЖИЙН ШАЛГАЛТ (бүлгийн хэмжээнд)"],
                      ["Сурагч", "Төлөв", "Оноо", "Боломжит оноо", "Хувь", "Үнэлгээ", "Илгээсэн"]]
-            summary_head += [f'{chapter["number"]} бүлэг · дасгал %', f'{chapter["number"]} бүлэг · шалгалт %']
+            summary_head += [f'{chapter["number"]} бүлэг – дасгал %', f'{chapter["number"]} бүлэг – шалгалт %']
             for s in students:
                 mine = [e for e in exams if e["user_id"] == s["id"] and e["chapter_id"] == chapter["id"]]
                 done = sorted((e for e in mine if e["submitted_at"]), key=lambda e: e["submitted_at"])
@@ -3979,7 +4237,7 @@ class Handler(BaseHTTPRequestHandler):
                     exam_percent = percent(last["points_earned"] or 0, last["max_points"])
                     grade = grade_for_percent(round(exam_percent or 0))
                     rows.append([s["display_name"], "Илгээсэн", last["points_earned"], last["max_points"], exam_percent,
-                                 f'{grade["grade"]} · {grade["grade_label"]}', last["submitted_at"]])
+                                 f'{grade["grade"]} – {grade["grade_label"]}', last["submitted_at"]])
                 else:
                     rows.append([s["display_name"], "Илгээгээгүй" if mine else "Өгөөгүй"])
                 solved = [v for (user_id, _), v in best.items() if user_id == s["id"]]
@@ -3991,7 +4249,7 @@ class Handler(BaseHTTPRequestHandler):
                 rows.append([a["topic"], names[a["user_id"]], levels.get(a["level"], a["level"]), a["prompt"], a["answer"],
                              "Зөв" if a["correct"] else "Буруу", a["points_earned"], a["reviewed_points"], a["created_at"]])
             sheets.append((f'Бүлэг {len(sheets) + 1 if not chapter_id else chapter["number"]}', rows))
-        title = f'{classroom["name"]} анги' + (f' · {topic}' if topic else "")
+        title = f'{classroom["name"]} анги' + (f' – {topic}' if topic else "")
         sheets.insert(0, ("Нэгтгэл", [[title], [], summary_head, *summary_rows.values()]))
         parts = [classroom["name"], f'{chapters[0]["number"]}-бүлэг' if chapter_id else "бүх-бүлэг", topic]
         filename = re.sub(r'[\\/:*?"<>|\s]+', "-", "_".join(p for p in parts if p))[:100] + ".xlsx"
@@ -4574,7 +4832,7 @@ class Handler(BaseHTTPRequestHandler):
     def teacher_dashboard(self, teacher_id: str) -> dict:
         with connect_db() as db:
             classes = db.execute(
-                """SELECT c.id,c.name,c.created_at,
+                """SELECT c.id,c.name,c.grade,c.created_at,c.weekly_goal,c.eesh_date,
                           (SELECT COUNT(*) FROM class_memberships m WHERE m.class_id=c.id) AS student_count,
                           (SELECT COUNT(*) FROM assignments a WHERE a.class_id=c.id) AS assignment_count,
                           (SELECT COUNT(*) FROM assessment_assignments aa WHERE aa.class_id=c.id) AS assessment_assignment_count,

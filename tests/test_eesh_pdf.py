@@ -84,7 +84,7 @@ class EeshPdfTests(unittest.TestCase):
 
         status, listing = student_a.request("GET", "/api/eesh/pdf-quizzes")
         quiz = listing["quizzes"][0]
-        self.assertEqual((quiz["duration_minutes"], quiz["status"], quiz["title"]), (100, "new", "2018 · B хувилбар"))
+        self.assertEqual((quiz["duration_minutes"], quiz["status"], quiz["title"]), (100, "new", "2018 – B хувилбар"))
         self.assertNotIn("answer", json.dumps(listing))  # түлхүүр сурагчид харагдахгүй
 
         # эхлүүлэхээс өмнө PDF нээгдэхгүй

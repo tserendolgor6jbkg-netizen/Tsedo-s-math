@@ -49,3 +49,7 @@ welcome-decoration. (Утасны @media дүрмүүд дотор ч welcome-ar
 
 Өөрчлөлтийн өмнөх нөөц: `ui-cleanup` салбарын "Нөөц: интерфейс цэгцлэхээс өмнөх байдал" commit.
 `data/curriculum/` (сурах бичгийн PDF), `data/ocr/`, `venv/`, `.venv/`-ийг `.gitignore`-д нэмсэн.
+
+## Өнөөдрийн самбар (2026-12-03)
+
+Хуучин нүүр хуудсыг сольсон тул styles.css дахь `.welcome-*`, `.stats-grid`, `.stat-card`, `.stat-icon`, `.study-picker-section`, `.study-picker-controls` дүрмүүд ашиглагдахаа больсон. Устгаагүй.
