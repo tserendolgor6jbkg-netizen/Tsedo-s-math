@@ -2083,8 +2083,20 @@ ul { list-style-type: "– "; }
 .home-count small { color: var(--muted); font-size: 13px; }
 .home-class + .home-class { margin-top: 16px; }
 .home-class h3 small { color: var(--muted); font-size: 13px; font-weight: 600; }
-.home-class-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 18px; }
-.home-class-grid .home-class { margin: 0; }
+.home-class-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(290px,1fr)); gap: 14px; }
+.teacher-class { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fbfcfe; }
+.teacher-class header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.teacher-class h3 { margin: 0 auto 0 0; color: var(--ink); font-size: 20px; }
+.teacher-class header span { padding: 4px 10px; color: #3f4a66; border-radius: 99px; background: #e9ecf6; font-size: 13px; font-weight: 700; }
+.class-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 0; }
+.class-stats > div { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.class-stats dt { color: #4d576e; font-size: 13px; line-height: 1.35; }
+.class-stats dd { margin: 0; color: var(--ink); font-size: 22px; font-weight: 800; }
+.class-stats > .alert { border-color: #eeb020; background: #fff8e8; }
+.class-goal p { margin: 0; color: #4d576e; font-size: 14px; line-height: 1.7; }
+.class-none { display: grid; flex: 1; min-height: 76px; place-items: center; margin: 0; color: #4d576e; border: 1px dashed #cfd6e6; border-radius: 10px; font-size: 14px; }
+.class-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.class-actions .home-button { flex: 1 1 130px; padding: 0 10px; }
 .goal-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
 .goal-track { height: 12px; margin: 7px 0 5px; overflow: hidden; border-radius: 99px; background: #e6e9f2; }
 .goal-track span { display: block; height: 100%; background: var(--blue); }
@@ -2112,6 +2124,13 @@ body.dark-mode .home-count strong { color: #aab8ff; }
 body.dark-mode .home-ring { background: conic-gradient(var(--state-mastered) calc(var(--done) * 1%), #333c55 0); }
 body.dark-mode .home-ring span { background: #191f31; }
 body.dark-mode .goal-track { background: #333c55; }
+body.dark-mode .teacher-class { border-color: #30384f; background: #1e2538; }
+body.dark-mode .class-stats > div { border-color: #353f59; background: #191f31; }
+body.dark-mode .class-stats > .alert { border-color: #b98b24; background: #352f22; }
+body.dark-mode :is(.teacher-class h3, .class-stats dd) { color: #e6e9f2; }
+body.dark-mode :is(.class-stats dt, .class-goal p, .class-none) { color: #c2c9d8; }
+body.dark-mode .teacher-class header span { color: #e0e5f3; background: #2d3652; }
+body.dark-mode .class-none { border-color: #414b68; }
 body.dark-mode .journey-mark { color: #fff; background: color-mix(in srgb, var(--state) 30%, #191f31); }
 body.dark-mode .state-mastered .journey-mark { background: var(--state); }
 body.dark-mode .progress-dot.state-new, body.dark-mode .progress-dot.state-practicing, body.dark-mode .progress-dot.state-mastered { border-color: var(--state); background: color-mix(in srgb, var(--state) 14%, #191f31); }

@@ -325,15 +325,28 @@
     return `<section class="home-stats" aria-label="Миний үзүүлэлт">${items.map(([label, value, note]) => `<article class="home-stat"><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`).join("")}</section>`;
   }
 
+  // Нүүрний "Ангиуд": анги бүр ижил бүтэцтэй карт.
+  function teacherClassCard(item) {
+    const id = escapeHtml(item.id);
+    const button = (action, label) => `<button class="filter-button home-button" type="button" data-home="${action}" data-class="${id}">${label}</button>`;
+    const stat = (label, value, alert = false) => `<div${alert ? ` class="alert"` : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
+    const body = item.student_count
+      ? `<dl class="class-stats">${stat("Дасгалын дундаж", item.average_percent == null ? "—" : `${item.average_percent}%`)}${stat("7 хоногт зөв бодсон", item.progress)}${stat("Шалгах хариулт", item.pending_review, item.pending_review > 0)}</dl>
+        <div class="class-goal">${item.goal ? goalBar(item) : `<p>Долоо хоногийн зорилт тавиагүй.</p>`}${item.grade === "12" ? `<p>ЭЕШ-ын сорил: <b>${item.eesh_days_left == null ? "өдөр оруулаагүй" : daysText(item.eesh_days_left)}</b></p>` : ""}</div>
+        <div class="class-actions">${button("assess", "Үнэлгээ харах")}${button("goals", "Зорилт тавих")}</div>`
+      : `<p class="class-none">Сурагч элсээгүй байна.</p><div class="class-actions">${button("students", "Сурагч нэмэх")}</div>`;
+    return `<article class="teacher-class"><header><h3>${escapeHtml(item.name)}</h3><span>${escapeHtml(item.grade)}-р анги</span><span>${item.student_count} сурагч</span></header>${body}</article>`;
+  }
+
   function homeTeacher(data) {
     const pending = data.classes.reduce((sum, item) => sum + item.pending_review, 0);
     const students = data.classes.reduce((sum, item) => sum + item.student_count, 0);
     const summary = data.classes.length
       ? `${data.classes.length} анги, ${students} сурагч. ${pending ? `${pending} хариулт шалгахыг хүлээж байна.` : "Шалгах хариулт алга."}`
       : "Одоогоор анги үүсгээгүй байна.";
-    const classes = data.classes.map((item) => `<div class="home-class"><h3>${escapeHtml(item.name)} <small>${escapeHtml(item.grade)}-р анги, ${item.student_count} сурагч</small></h3>${goalBar(item)}
-      <p class="class-meta">Дундаж гүйцэтгэл: ${item.average_percent == null ? "мэдээлэл алга" : `${item.average_percent}%`}${item.grade === "12" ? `. ЭЕШ-ын сорил: ${item.eesh_days_left == null ? "өдөр оруулаагүй" : daysText(item.eesh_days_left)}` : ""}</p>
-      <button class="filter-button home-button" type="button" data-home="goals" data-class="${escapeHtml(item.id)}">Зорилт, өдөр тохируулах</button></div>`).join("");
+    const classes = [...data.classes]
+      .sort((a, b) => String(a.grade).localeCompare(String(b.grade)) || a.name.localeCompare(b.name, "mn"))
+      .map(teacherClassCard).join("");
     return `<section class="home-card home-today"><div class="home-card-head"><div><h2>Өнөөдрийн ажил</h2><p>${summary}</p></div></div><div class="home-start"><button class="primary-button home-primary" type="button" data-home="classroom">${data.classes.length ? "Миний анги нээх" : "Анги үүсгэх"}</button></div></section>
       ${classes ? `<section class="home-card"><div class="home-card-head"><h2>Ангиуд</h2></div><div class="home-class-grid">${classes}</div></section>` : ""}`;
   }
@@ -393,12 +406,14 @@
     if (action === "login") return openAuth();
     if (action === "classroom") return showSection("classroom");
     if (action === "more") return showSection("exercises");
-    if (action === "goals") {
+    if (["goals", "students", "assess"].includes(action)) {
       teacherClassId = button.dataset.class;
-      teacherTab = "assign";
+      teacherTab = action === "goals" ? "assign" : "students";
+      classroomView = action === "assess" ? "center" : "classes";
       showSection("classroom");
       await refreshClassroom();
-      return $("#classGoalForm")?.scrollIntoView({ block: "center" });
+      const target = { goals: "#classGoalForm", students: "#addStudentForm" }[action];
+      return target ? $(target)?.scrollIntoView({ block: "center" }) : null;
     }
     if (action === "test") {
       await refreshAssessments();
