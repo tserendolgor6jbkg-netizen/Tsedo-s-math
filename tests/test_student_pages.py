@@ -81,6 +81,10 @@ class StudentPageTests(unittest.TestCase):
 
         students = teacher.request("GET", "/api/teacher/students")[1]["students"]
         self.assertEqual([item["class_name"] for item in students], ["12А"])
+        empty_class = teacher.request("POST", "/api/classes", {"name": "12Б", "grade": "12"})[1]["class"]
+        listing = teacher.request("GET", "/api/teacher/students")[1]
+        self.assertEqual([item["name"] for item in listing["classes"]], ["12А", "12Б"])
+        self.assertNotIn(empty_class["id"], [item["class_id"] for item in listing["students"]])
         url = f"/api/teacher/students/{students[0]['id']}/progress"
         self.assertEqual(teacher.request("GET", url)[1]["weeks"], report["weeks"])
         other = self.user("other@example.test", "teacher")

@@ -14,6 +14,7 @@
   let progressRequest = 0;
   let progressTimer;
   let progressStudentId = "";
+  let progressClassId = "";
   let treeOpen = false;
   let exerciseMode = localStorage.getItem("tsedo-exercise-mode") === "list" ? "list" : "one";
   let exerciseCurrentId = null;
@@ -749,14 +750,22 @@
     const request = ++progressRequest;
     const teacher = isTeacherView();
     let report = null;
+    let classes = [];
     let students = [];
     if (currentUser?.role === "student") report = await api("/api/student/progress");
     else if (teacher) {
-      students = (await api("/api/teacher/students")).students;
+      const result = await api("/api/teacher/students");
+      classes = result.classes;
+      // Эхлээд анги, дараа нь зөвхөн тэр ангийн сурагчид. Анх нь сурагчтай эхний ангийг сонгоно.
+      if (!classes.some((item) => item.id === progressClassId)) {
+        progressClassId = (classes.find((item) => result.students.some((student) => student.class_id === item.id)) || classes[0])?.id || "";
+      }
+      students = result.students.filter((item) => item.class_id === progressClassId)
+        .sort((first, second) => first.name.localeCompare(second.name, "mn"));
       if (!students.some((item) => item.id === progressStudentId)) progressStudentId = students[0]?.id || "";
       if (progressStudentId) report = await api(`/api/teacher/students/${encodeURIComponent(progressStudentId)}/progress`);
     }
-    if (request === progressRequest) paintProgress(report, students, teacher);
+    if (request === progressRequest) paintProgress(report, classes, students, teacher);
   }
 
   function shortDay(value) {
@@ -798,16 +807,17 @@
       `<li class="badge-card${earned.has(code) ? " earned" : ""}"><strong>${escapeHtml(name)}</strong><span>${earned.has(code) ? `Авсан ${escapeHtml(formatDay(earned.get(code)))}` : escapeHtml(hints[code])}</span></li>`).join("")}</ul>`;
   }
 
-  function paintProgress(report, students, teacher) {
-    $("#progressPicker").innerHTML = students.length
-      ? `<label class="student-picker">Сурагч сонгох<select id="progressStudent">${students.map((item) => `<option value="${escapeHtml(item.id)}"${item.id === progressStudentId ? " selected" : ""}>${escapeHtml(item.name)} – ${escapeHtml(item.class_name)}</option>`).join("")}</select></label>`
+  function paintProgress(report, classes, students, teacher) {
+    const options = (items, selected) => items.map((item) => `<option value="${escapeHtml(item.id)}"${item.id === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("");
+    $("#progressPicker").innerHTML = classes.length
+      ? `<div class="progress-picker"><label class="student-picker">Анги сонгох<select id="progressClass">${options(classes, progressClassId)}</select></label><label class="student-picker">Сурагч сонгох – ${students.length}<select id="progressStudent"${students.length ? "" : " disabled"}>${students.length ? options(students, progressStudentId) : "<option>Сурагч алга</option>"}</select></label></div>`
       : "";
     $("#progressIntro").textContent = teacher ? "Өөрийн ангийн сурагчийг сонгож ахицыг нь харна." : "Бүлэг бүрийн эзэмшил, долоо хоногийн өсөлт, тэмдгүүд.";
     $("#progressBody").classList.toggle("hidden", !report);
     $("#progressEmpty").classList.toggle("hidden", Boolean(report));
     if (!report) {
       $("#progressLabel").textContent = "—";
-      $("#progressEmpty").textContent = teacher ? "Таны ангид сурагч алга. “Миний анги” хуудаснаас сурагч нэмнэ үү."
+      $("#progressEmpty").textContent = teacher ? (classes.length ? "Энэ ангид сурагч алга. “Миний анги” хуудаснаас сурагч нэмнэ үү." : "Танд анги алга. “Миний анги” хуудаснаас анги үүсгэнэ үү.")
         : previewStudent ? "Урьдчилан харах горим: сурагч өөрийн ахицыг энд харна. Хувийн мэдээлэл хоосон."
           : "Ахицаа харахын тулд сурагчийн эрхээр нэвтэрнэ үү.";
       ["#studentDashboard", "#progressChapters", "#progressGrowth", "#progressBadges", "#errorList", "#assessmentHistory", "#myAssessmentGrades"]
@@ -2513,8 +2523,11 @@
     startAssessment();
   });
   $("#progressPicker").addEventListener("change", (event) => {
-    if (event.target.id !== "progressStudent") return;
-    progressStudentId = event.target.value;
+    if (event.target.id === "progressClass") {
+      progressClassId = event.target.value;
+      progressStudentId = "";
+    } else if (event.target.id === "progressStudent") progressStudentId = event.target.value;
+    else return;
     renderProgress();
   });
   $("#errorList").addEventListener("click", (event) => {

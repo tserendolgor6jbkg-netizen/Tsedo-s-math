@@ -2719,7 +2719,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/teacher/students":
                 teacher = self.require_role("teacher")
-                self.send_json(HTTPStatus.OK, {"students": self.teacher_students(teacher["id"])})
+                self.send_json(HTTPStatus.OK, {"classes": self.teacher_class_names(teacher["id"]),
+                                               "students": self.teacher_students(teacher["id"])})
                 return
             progress_match = re.fullmatch(r"/api/teacher/students/([A-Za-z0-9-]+)/progress", path)
             if progress_match:
@@ -3783,10 +3784,15 @@ class Handler(BaseHTTPRequestHandler):
                 "journey": data["journey"], "stats": student_totals(data, today),
                 "weeks": weekly_growth(data, today), "dashboard": self.student_dashboard(student_id)}
 
+    def teacher_class_names(self, teacher_id: str) -> list:
+        with connect_db() as db:
+            rows = db.execute("SELECT id,name FROM classes WHERE teacher_id=? ORDER BY name", (teacher_id,)).fetchall()
+        return [dict(row) for row in rows]
+
     def teacher_students(self, teacher_id: str) -> list:
         with connect_db() as db:
             rows = db.execute(
-                """SELECT u.id,u.display_name AS name,c.name AS class_name FROM classes c
+                """SELECT u.id,u.display_name AS name,c.id AS class_id,c.name AS class_name FROM classes c
                    JOIN class_memberships m ON m.class_id=c.id JOIN users u ON u.id=m.student_id
                    WHERE c.teacher_id=? ORDER BY c.name,u.display_name""", (teacher_id,)).fetchall()
         return [dict(row) for row in rows]

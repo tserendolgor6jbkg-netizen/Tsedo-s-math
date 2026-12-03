@@ -2395,3 +2395,6 @@ body.dark-mode .main-content .week-chart { border-color: #30384f; }
 
 body.dark-mode .main-content .error-item strong { color: #e6e9f2; }
 body.dark-mode .main-content .class-card.active em { color: #ffbab2; }
+
+.progress-picker { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.progress-picker .student-picker { flex: 1 1 220px; max-width: 340px; }
