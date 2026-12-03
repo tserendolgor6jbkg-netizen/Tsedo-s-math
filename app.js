@@ -251,7 +251,12 @@
     const facts = data.role === "student"
       ? `<span class="home-fact">${data.streak ? `${data.streak} өдөр дараалан` : "Цуваа эхлээгүй"}</span><span class="home-fact" title="Дараагийн түвшин хүртэл ${data.points_to_next_level} тоглоомын оноо">Түвшин ${data.level}</span>`
       : `<span class="home-fact">${data.role === "teacher" ? "Багш" : "Зочин"}</span>`;
-    return `<header class="home-greet">${avatar}<h1>Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</h1><div class="home-facts">${facts}</div></header>`;
+    // Зураг солих товчнууд самбар дээрээ: профайл зураг бүх хэрэглэгчид, дэвсгэр зураг зөвхөн багшид.
+    const button = (action, label, hint) => `<button class="home-photo-button" type="button" data-home="${action}" title="${hint}">${label}</button>`;
+    const tools = currentUser && !previewStudent
+      ? `<div class="home-greet-tools">${data.role === "teacher" ? button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.") : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
+      : "";
+    return `<header class="home-greet">${tools}${avatar}<h1>Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</h1><div class="home-facts">${facts}</div></header>`;
   }
 
   function homeToday(data) {
@@ -404,6 +409,8 @@
     const action = button.dataset.home;
     if (action === "reload") return loadHome();
     if (action === "login") return openAuth();
+    if (action === "cover") return $("#coverImageInput").click();
+    if (action === "photo") return $("#profilePhotoInput").click();
     if (action === "classroom") return showSection("classroom");
     if (action === "more") return showSection("exercises");
     if (["goals", "students", "assess"].includes(action)) {
@@ -899,6 +906,7 @@
 
   function applySiteCover(coverImage) {
     const cover = $("#homeBoard");
+    cover.classList.toggle("has-cover", Boolean(coverImage));
     if (!coverImage) {
       cover.style.removeProperty("--welcome-cover-image");
       return;

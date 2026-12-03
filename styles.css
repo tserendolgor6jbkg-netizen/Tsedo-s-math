@@ -2027,6 +2027,14 @@ ul { list-style-type: "– "; }
 #homeBoard { padding-top: 4px; }
 #homeContent { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
 .home-greet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; border-radius: 16px; color: #fff; background: linear-gradient(#171d4ab8,#171d4ab8), var(--welcome-cover-image, linear-gradient(112deg,#4b57c9,#8062e8)) center / cover no-repeat; }
+.home-greet-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; order: 3; margin-left: auto; }
+.home-photo-button { min-height: 40px; padding: 8px 14px; color: #fff; border: 1px solid #ffffff80; border-radius: 10px; background: #11143bb3; font-size: 13px; font-weight: 700; }
+.home-photo-button:hover, .home-photo-button:focus-visible { background: #11143b; }
+/* Дэвсгэр зурагтай бол самбар өндөр болж зураг тод харагдана; бичиг доод хэсгийн сүүдэр дээр. */
+.has-cover .home-greet { min-height: clamp(190px,24vw,300px); align-content: space-between; align-items: flex-end; background: linear-gradient(180deg,#11143b1a 35%,#11143bd9 100%), var(--welcome-cover-image) center / cover no-repeat; }
+.has-cover .home-greet-tools { order: -1; width: 100%; }
+.has-cover .home-greet h1 { text-shadow: 0 2px 8px #000000a6; }
+.has-cover .home-fact { background: #11143bb3; }
 .home-avatar { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; object-fit: cover; border: 2px solid #ffffffb0; border-radius: 14px; background: #ffffff2e; font-size: 18px; font-weight: 800; }
 .home-greet h1 { flex: 1 1 180px; margin: 0; overflow-wrap: anywhere; font-size: clamp(18px,2.2vw,24px); }
 .home-facts { display: flex; flex-wrap: wrap; gap: 8px; }
