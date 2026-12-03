@@ -587,7 +587,7 @@
     return `<article class="chapter-card" data-chapter="${escapeHtml(chapter.id)}">
       <button class="chapter-summary" type="button" aria-expanded="false" aria-controls="detail-${escapeHtml(chapter.id)}">
         <span class="chapter-number">${escapeHtml(chapter.number)}</span>
-        <span class="chapter-main"><strong>${escapeHtml(chapter.title)}</strong><span class="chapter-meta"><span>${chapter.topics.length} дэд сэдэв</span><span>${chapter.criteria.length} шалгуур</span><span>${chapter.hours} цаг</span></span><span class="chapter-mastery"></span></span>
+        <span class="chapter-main"><strong>${escapeHtml(chapter.title)}</strong><span class="chapter-meta"><span>${chapter.topics.length} дэд сэдэв</span><span>${chapter.criteria.length} шалгуур</span>${chapter.hours ? `<span>${chapter.hours} цаг</span>` : ""}</span><span class="chapter-mastery"></span></span>
         <span class="chapter-arrow" aria-hidden="true">›</span>
       </button>
       <div class="chapter-detail" id="detail-${escapeHtml(chapter.id)}">

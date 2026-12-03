@@ -273,6 +273,10 @@ def numbers_equal(value, expected: Fraction) -> bool:
     return abs(float(value) - float(expected)) < 1e-9 * max(1, abs(float(expected)))
 
 
+# Бүлгийн цаг: багшийн нэгж хөтөлбөрүүдийн нийт цаг. Төлөвлөгөөнд байхгүй бүлэг 0.
+CHAPTER_HOURS = {"I": 6, "II": 7, "III": 11, "IV": 6, "V": 12, "VI": 3, "VII": 8, "VIII": 19, "IX": 16, "X": 10}
+
+
 def build():
     modules = load_modules()
     errors: list[str] = []
@@ -286,7 +290,7 @@ def build():
         criteria_ids = {cid for cid, _, _ in meta["criteria"]}
         chapters_out.append({
             "id": chapter_id, "number": meta["number"], "title": meta["title"], "goal": meta["goal"],
-            "hours": 0, "topics": [t["title"] for t in topics],
+            "hours": CHAPTER_HOURS.get(meta["number"], 0), "topics": [t["title"] for t in topics],
             "objectives": [{"code": c, "text": t} for c, t in meta["objectives"]],
             "outcomes": meta["outcomes"],
             "criteria": [{"id": i, "text": t, "objectives": o} for i, t, o in meta["criteria"]],
