@@ -82,24 +82,37 @@
     return saved && Object.hasOwn(GRADE_BANNERS, saved) ? saved : "default";
   }
 
-  function bannerFile(key) {
-    if (!bannerFiles.has(key)) {
-      const request = fetch(`assets/illustrations/banner-${key}.svg`).then((response) => {
-        if (!response.ok) throw new Error(`Баннерын зураг олдсонгүй (${response.status}).`);
+  function illustration(name) {
+    if (!bannerFiles.has(name)) {
+      const request = fetch(`assets/illustrations/${name}.svg`).then((response) => {
+        if (!response.ok) throw new Error(`Зураг олдсонгүй: ${name} (${response.status}).`);
         return response.text();
       });
-      request.catch(() => bannerFiles.delete(key));
-      bannerFiles.set(key, request);
+      request.catch(() => bannerFiles.delete(name));
+      bannerFiles.set(name, request);
     }
-    return bannerFiles.get(key);
+    return bannerFiles.get(name);
   }
 
+  // data-icon="нэр" гэсэн хоосон газруудад ангийн дүрсийг оруулна.
+  function fillIcons(root) {
+    root.querySelectorAll("[data-icon]:empty").forEach(async (slot) => {
+      try {
+        slot.innerHTML = await illustration(`icon-${slot.dataset.icon}`);
+      } catch (error) {
+        console.error("Дүрсийг ачаалж чадсангүй.", error);
+      }
+    });
+  }
+  const GRADE_ICONS = { 10: "graph", 11: "unitcircle", 12: "integral" };
+
   async function updateGradeBanner(key = bannerKey()) {
+    gradeBannerElement.querySelectorAll("[data-grade-card]").forEach((card) => card.setAttribute("aria-pressed", String(card.dataset.gradeCard === key)));
     if (key === bannerShown) return;
     const request = ++bannerRequest;
     let markup;
     try {
-      markup = await bannerFile(key);
+      markup = await illustration(`banner-${key}`);
     } catch (error) {
       console.error("Ангийн баннерыг ачаалж чадсангүй.", error);
       if (key !== "default") return updateGradeBanner("default");
@@ -407,7 +420,8 @@
         <div class="class-goal">${item.goal ? goalBar(item) : `<p>Долоо хоногийн зорилт тавиагүй.</p>`}${item.grade === "12" ? `<p>ЭЕШ-ын сорил: <b>${item.eesh_days_left == null ? "өдөр оруулаагүй" : daysText(item.eesh_days_left)}</b></p>` : ""}</div>
         <div class="class-actions">${button("assess", "Үнэлгээ харах")}${button("goals", "Зорилт тавих")}</div>`
       : `<p class="class-none">Сурагч элсээгүй байна.</p><div class="class-actions">${button("students", "Сурагч нэмэх")}</div>`;
-    return `<article class="teacher-class"><header><h3>${escapeHtml(item.name)}</h3><span>${escapeHtml(item.grade)}-р анги</span><span>${item.student_count} сурагч</span></header>${body}</article>`;
+    const symbol = GRADE_ICONS[item.grade] ? `<span class="class-icon" data-icon="${GRADE_ICONS[item.grade]}" aria-hidden="true"></span>` : "";
+    return `<article class="teacher-class"><header>${symbol}<h3>${escapeHtml(item.name)}</h3><span>${escapeHtml(item.grade)}-р анги</span><span>${item.student_count} сурагч</span></header>${body}</article>`;
   }
 
   function homeTeacher(data) {
@@ -435,6 +449,7 @@
       : `${homeToday(data)}${homeJourney(data)}<div class="home-columns">${homeUpcoming(data)}${homeClass(data)}</div>${homeStats(data)}`);
     // Ангийн баннер мэндчилгээний доор байрлана (дахин ачаалахгүй, нэг элементийг зөөнө).
     host.querySelector(".home-greet")?.after(gradeBannerElement);
+    fillIcons(host);
     // Аяллын замыг сурагчийн одоогийн сэдэв рүү гүйлгэнэ.
     const road = host.querySelector(".journey-road");
     const current = road?.querySelector(".state-practicing") || (road?.querySelector(".state-mastered") && road.querySelector(".state-new"));
@@ -2996,13 +3011,21 @@
   updateSectionView();
   updateGradeBanner();
 
-  $("#gradeSelect")?.addEventListener("change", (event) => {
-    selectedStudy.grade = event.target.value;
+  fillIcons(gradeBannerElement);
+  gradeBannerElement.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-grade-card]");
+    if (card) chooseGrade(card.dataset.gradeCard);
+  });
+  $("#gradeSelect")?.addEventListener("change", (event) => chooseGrade(event.target.value));
+
+  function chooseGrade(grade) {
+    selectedStudy.grade = grade;
     writeStored("tsedo-grade", selectedStudy.grade);
     renderStudyPicker();
+    updateGradeBanner();
     refreshData().catch((error) => console.error("Анги солиход тухайн ангийн санг шинэчилж чадсангүй.", error));
     loadLearning().catch((error) => console.error("Анги солиход цахим хичээлийг шинэчилж чадсангүй.", error));
-  });
+  }
   $("#subjectSelect")?.addEventListener("change", (event) => {
     selectedStudy.subject = event.target.value;
     writeStored("tsedo-subject", selectedStudy.subject);

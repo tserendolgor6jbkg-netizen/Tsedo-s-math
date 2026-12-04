@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-graph-title icon-graph-desc">
+  <title id="icon-graph-title">Функцийн график</title>
+  <desc id="icon-graph-desc">Координатын тэнхлэгүүд дээр долгиолсон муруй график.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M24 96L108 96" style="fill:none;stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M24 106L24 14" style="fill:none;stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M100 89L108 96L100 103M17 22L24 14L31 22" style="fill:none;stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M28 84C44 40 56 34 66 54S86 82 104 34" style="fill:none;stroke:var(--il-olive);stroke-width:6;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="66" cy="54" r="6" style="fill:var(--il-pink);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="94" cy="78" r="8" style="fill:var(--il-sun)"/>
+</svg>

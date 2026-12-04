@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-fraction-title icon-fraction-desc">
+  <title id="icon-fraction-title">Хуваасан бялуу: бутархай</title>
+  <desc id="icon-fraction-desc">Дөрөв хуваасан бялуугаас нэг хэсгийг нь салгаж харуулсан.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="56" cy="64" r="40" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M66 54L106.0 54.0A40 40 0 0 0 66.0 14.0Z" style="fill:var(--il-pink);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 64L56 24" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 64L16 64" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 64L56 104" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 64L96 64" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

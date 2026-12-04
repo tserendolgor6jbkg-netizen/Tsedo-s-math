@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-numberline-title icon-numberline-desc">
+  <title id="icon-numberline-title">Тоон шулуун</title>
+  <desc id="icon-numberline-desc">Тоон шулуун дээр −2, 0, +2 цэгүүд тэмдэглэгдсэн.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M12 70L108 70" style="fill:none;stroke:var(--il-olive-dark);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M20 62L12 70L20 78M100 62L108 70L100 78" style="fill:none;stroke:var(--il-olive-dark);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M32 62L32 78" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M46 62L46 78" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 62L60 78" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M74 62L74 78" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M88 62L88 78" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="32" cy="70" r="8" style="fill:var(--il-pink);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="88" cy="70" r="8" style="fill:var(--il-sun);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="60" y="100" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700">0</text>
+  <text x="32" y="46" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700">−2</text>
+  <text x="88" y="46" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700">+2</text>
+</svg>

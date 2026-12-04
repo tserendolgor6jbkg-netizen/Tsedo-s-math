@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-coin-title icon-coin-desc">
+  <title id="icon-coin-title">Зоос: магадлал</title>
+  <desc id="icon-coin-desc">Төгрөгийн тэмдэгтэй хоёр зоос.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="66" cy="66" r="36" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="54" cy="54" r="36" style="fill:var(--il-sun);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="54" cy="54" r="26" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="54" y="66" text-anchor="middle" style="fill:var(--il-wood);font-size:34px;font-weight:700">₮</text>
+</svg>

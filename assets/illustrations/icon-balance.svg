@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-balance-title icon-balance-desc">
+  <title id="icon-balance-title">Жинлүүр: тэгшитгэл</title>
+  <desc id="icon-balance-desc">Тэнцвэртэй жинлүүрийн нэг тавганд x, нөгөөд нь 5 байна.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 32L60 96" style="fill:none;stroke:var(--il-wood);stroke-width:7;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="36" y="94" width="48" height="10" rx="5" style="fill:var(--il-wood)"/>
+  <path d="M22 34L98 34" style="fill:none;stroke:var(--il-wood);stroke-width:6;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="34" r="8" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M28 36L12 70M28 36L44 70" style="fill:none;stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="15" y="49" width="26" height="21" rx="5" style="fill:var(--il-pink-light);stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="28" y="65" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:17px;font-weight:700">x</text>
+  <path d="M9 71H47Q40 84 28 84Q16 84 9 71Z" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M92 36L76 70M92 36L108 70" style="fill:none;stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="79" y="49" width="26" height="21" rx="5" style="fill:var(--il-sky);stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="92" y="65" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:17px;font-weight:700">5</text>
+  <path d="M73 71H111Q104 84 92 84Q80 84 73 71Z" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="60" y="21" text-anchor="middle" style="fill:var(--il-olive);font-size:20px;font-weight:700">=</text>
+</svg>

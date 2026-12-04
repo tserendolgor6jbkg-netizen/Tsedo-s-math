@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-unitcircle-title icon-unitcircle-desc">
+  <title id="icon-unitcircle-title">Нэгж тойрог</title>
+  <desc id="icon-unitcircle-desc">Нэгж тойрог дээр α өнцгийн синус, косинусын хэрчмүүд.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="60" r="40" style="fill:var(--il-sky);stroke:var(--il-wood);stroke-width:6;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M10 60L110 60" style="fill:none;stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 10L60 110" style="fill:none;stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 60L88.2843 31.7157" style="fill:none;stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 60L88.2843 60" style="fill:none;stroke:var(--il-pink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M88.2843 60L88.2843 31.7157" style="fill:none;stroke:var(--il-olive);stroke-width:6;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M74.0 60.0A14 14 0 0 0 69.9 50.1" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="88.2843" cy="31.7157" r="5" style="fill:var(--il-sun);stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="47" y="51" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:17px;font-weight:700;font-style:italic">α</text>
+</svg>

@@ -19,6 +19,8 @@ class IllustrationTests(unittest.TestCase):
     def test_files_have_text_alternatives_and_shared_colours(self):
         files = sorted(FOLDER.glob("*.svg"))
         self.assertTrue({f"banner-{key}.svg" for key in ("default", *range(6, 13))} <= {path.name for path in files})
+        icons = ("fraction", "numberline", "balance", "pythagoras", "graph", "unitcircle", "integral", "dice", "coin")
+        self.assertTrue({f"icon-{name}.svg" for name in icons} <= {path.name for path in files})
         for path in files:
             source = path.read_text(encoding="utf-8")
             root = ET.fromstring(source)

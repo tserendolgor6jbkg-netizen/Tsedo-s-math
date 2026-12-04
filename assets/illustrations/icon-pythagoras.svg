@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-pythagoras-title icon-pythagoras-desc">
+  <title id="icon-pythagoras-title">Пифагорын гурвалжин</title>
+  <desc id="icon-pythagoras-desc">a, b катет, c гипотенузтай тэгш өнцөгт гурвалжин.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M24 92L88 28V92Z" style="fill:var(--il-olive);stroke:var(--il-olive-dark);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M76 92V80H88" style="fill:none;stroke:var(--il-cream);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="101" y="66" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700;font-style:italic">a</text>
+  <text x="56" y="111" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700;font-style:italic">b</text>
+  <text x="44" y="54" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700;font-style:italic">c</text>
+</svg>
