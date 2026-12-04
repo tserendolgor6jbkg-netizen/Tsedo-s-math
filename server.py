@@ -5588,6 +5588,8 @@ class Handler(BaseHTTPRequestHandler):
             # Файл өөрчлөгдөхөд хаяг нь өөрчлөгдөнө: Cloudflare болон хөтөч хуучин хувилбарыг өгөхгүй.
             data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js|banner\.js)"',
                           lambda m: b'%s="%s?v=%d"' % (m[1], m[2], (ROOT / m[2].decode()).stat().st_mtime_ns), data)
+            art = max(path.stat().st_mtime_ns for path in (ROOT / "assets" / "illustrations").glob("*.svg"))
+            data = data.replace(b'<meta name="art-version" content="0">', b'<meta name="art-version" content="%d">' % art)
         self.send_response(HTTPStatus.OK)
         if not media_file:
             self.send_header("Cache-Control", "no-cache")

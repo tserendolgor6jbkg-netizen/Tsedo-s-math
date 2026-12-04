@@ -85,7 +85,9 @@
 
   function illustration(name) {
     if (!bannerFiles.has(name)) {
-      const request = fetch(`assets/illustrations/${name}.svg`).then((response) => {
+      // Хувилбарын дугаар: зураг өөрчлөгдөхөд хөтөч, Cloudflare хуучин зургийг өгөхгүй.
+      const version = document.querySelector('meta[name="art-version"]')?.content || "0";
+      const request = fetch(`assets/illustrations/${name}.svg?v=${version}`).then((response) => {
         if (!response.ok) throw new Error(`Зураг олдсонгүй: ${name} (${response.status}).`);
         return response.text();
       });
@@ -364,12 +366,34 @@
       : `<span class="home-fact">${data.role === "teacher" ? "Багш" : "Зочин"}</span>`;
     const school = `<img class="home-school-logo" src="${escapeHtml(schoolLogo || "school-logo.png")}" alt="Сургуулийн лого">`;
     $("#heroGreet").innerHTML = `<div class="hero-greet">${heroPortrait()}<div><p class="hero-hello">Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</p><div class="home-facts">${school}${facts}</div></div></div>`;
-    // Зураг солих товчнууд: профайл зураг бүх хэрэглэгчид, нүүр зураг ба лого зөвхөн багшид.
-    const button = (action, label, hint) => `<button class="home-photo-button" type="button" data-home="${action}" title="${hint}">${label}</button>`;
+    renderHeroEdit(data.role);
+  }
+
+  // Нэг "Засах" товчны цэс: профайл зураг бүх хэрэглэгчид, нүүр зураг ба лого зөвхөн багшид.
+  // Зочин болон "Сурагчаар харах" горимд товч огт байхгүй.
+  function renderHeroEdit(role) {
+    const item = (action, label, hint) => `<button type="button" data-home="${action}"><strong>${label}</strong><small>${hint}</small></button>`;
     $("#heroTools").innerHTML = currentUser && !previewStudent
-      ? `<div class="home-greet-tools">${data.role === "teacher" ? `${button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.")}${button("schoollogo", "Лого солих", "Сургуулийн лого. PNG, JPEG, WebP – 4 MB хүртэл.")}` : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
+      ? `<div class="hero-edit"><button class="hero-edit-toggle" type="button" aria-expanded="false" aria-controls="heroEditMenu"><span aria-hidden="true">✎</span> Засах</button><div class="hero-edit-menu" id="heroEditMenu" hidden>${role === "teacher" ? `${item("cover", "Нүүр зураг солих", "4 MB хүртэл, бүгдэд харагдана")}${item("schoollogo", "Лого солих", "Сургуулийн лого, 4 MB хүртэл")}` : ""}${item("photo", "Миний зураг солих", "2 MB хүртэл")}</div></div>`
       : "";
   }
+
+  function setHeroMenu(open) {
+    const toggle = $("#heroTools .hero-edit-toggle");
+    if (!toggle) return;
+    toggle.setAttribute("aria-expanded", String(open));
+    $("#heroEditMenu").hidden = !open;
+  }
+
+  document.addEventListener("click", (event) => {
+    const toggle = event.target.closest(".hero-edit-toggle");
+    setHeroMenu(Boolean(toggle) && toggle.getAttribute("aria-expanded") !== "true");
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || $("#heroEditMenu")?.hidden !== false) return;
+    setHeroMenu(false);
+    $("#heroTools .hero-edit-toggle").focus();
+  });
 
   function homeToday(data) {
     if (data.role === "guest") {
@@ -1026,11 +1050,45 @@
     renderManageTabs();
     document.body.classList.toggle("is-teacher", isTeacher);
     document.querySelectorAll(".teacher-only").forEach((element) => element.classList.toggle("hidden", !isTeacher));
-    $(".saved-state").textContent = isTeacher ? "Сервертэй холбогдсон" : "";
+    if (previewStudent) $("#heroTools").innerHTML = "";
+    if (isTeacher) checkServer();
     $("#classroom").classList.toggle("hidden", !currentUser);
     $("#changeLogoButton").classList.toggle("hidden", !isTeacherView());
     scheduleHome();
   }
+
+  // ===== Серверийн холболтын цэг (зөвхөн багшид): ногоон холбогдсон, улаан тасарсан =====
+  let serverChecking = false;
+
+  function showServerState(state) {
+    const text = state === "ok" ? "Сервертэй холбогдсон" : "Серверийн холболт тасарсан";
+    const element = $("#serverState");
+    element.dataset.state = state;
+    element.setAttribute("aria-label", text);
+    element.querySelector(".server-tip").textContent = text;
+  }
+
+  async function checkServer() {
+    if (serverChecking || document.hidden) return;
+    serverChecking = true;
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), 8000);
+    try {
+      const response = await fetch("/api/health", { cache: "no-store", signal: abort.signal });
+      showServerState(response.ok && (await response.json()).status === "ok" ? "ok" : "down");
+    } catch {
+      showServerState("down");
+    } finally {
+      window.clearTimeout(timer);
+      serverChecking = false;
+    }
+  }
+
+  window.setInterval(() => { if (isTeacherView()) checkServer(); }, 15000);
+  window.addEventListener("offline", () => showServerState("down"));
+  window.addEventListener("online", () => { if (isTeacherView()) checkServer(); });
+  document.addEventListener("visibilitychange", () => { if (isTeacherView()) checkServer(); });
+  $("#serverState").addEventListener("click", checkServer);
 
   function applySiteCover(coverImage) {
     if (coverImage && !/^\/media\/cover\/cover-[a-f0-9]{32}\.(?:png|jpg|webp)$/.test(coverImage)) {

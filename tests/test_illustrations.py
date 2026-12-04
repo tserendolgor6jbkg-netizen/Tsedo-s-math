@@ -61,6 +61,14 @@ class IllustrationTests(unittest.TestCase):
             with urllib.request.urlopen(f"{self.base}/{found[1]}") as response:
                 self.assertEqual(response.headers["Cache-Control"], "no-cache")
 
+    def test_illustration_addresses_carry_a_version(self):
+        with urllib.request.urlopen(f"{self.base}/") as response:
+            page = response.read().decode("utf-8")
+        found = re.search(r'<meta name="art-version" content="(\d{6,})">', page)
+        self.assertIsNotNone(found)
+        with urllib.request.urlopen(f"{self.base}/assets/illustrations/banner-12.svg?v={found[1]}") as response:
+            self.assertEqual(response.status, 200)
+
     def test_every_banner_has_the_parts_the_animation_moves(self):
         script = (server.ROOT / "banner.js").read_text(encoding="utf-8")
         scenes = re.split(r"\n    (default|\d+): \(svg\)", script.split("const SCENES = {")[1].split("window.bannerMotion")[0])
