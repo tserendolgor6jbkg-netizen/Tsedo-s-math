@@ -424,16 +424,85 @@
       <div class="journey-road">${road}</div></section>`;
   }
 
-  function homeUpcoming(data) {
-    const test = data.upcoming.unit_test;
-    const eesh = data.upcoming.eesh;
-    const testRow = test
-      ? `<div class="home-event"><div class="home-count"><strong>${test.days_left ?? "–"}</strong><small>хоног</small></div><div><strong>${escapeHtml(test.title)}</strong><span>${test.days_left == null ? (test.due_at ? "Хугацаа өнгөрсөн" : "Багш өдөр заагаагүй") : `${daysText(test.days_left)}, ${escapeHtml(formatDay(test.due_at))}`}</span></div><button class="filter-button home-button" type="button" data-home="test" data-assessment="${escapeHtml(test.assessment_id)}">Нээх</button></div>`
-      : `<p class="home-empty">${data.role === "student" ? "Багшийн оноосон нэгжийн шалгалт одоогоор алга." : "Нэвтэрвэл оноосон шалгалт энд харагдана."}</p>`;
-    const eeshRow = !data.upcoming.show_eesh ? "" : eesh
-      ? `<div class="home-event"><div class="home-count"><strong>${eesh.days_left}</strong><small>хоног</small></div><div><strong>ЭЕШ-ын сорил</strong><span>${daysText(eesh.days_left)}, ${escapeHtml(eesh.date)}</span></div><a class="filter-button home-button" href="#eesh">Бэлдэх</a></div>`
-      : `<div class="home-event empty"><p class="home-empty">ЭЕШ-ын сорилын өдрийг багш хараахан оруулаагүй.</p><a class="filter-button home-button" href="#eesh">Сорил үзэх</a></div>`;
-    return `<section class="home-card"><div class="home-card-head"><h2>Удахгүй болох</h2></div>${testRow}${eeshRow}</section>`;
+  // ===== Өнөөдрийн картууд =====
+  function dayCard(kind, title, body, note = "") {
+    return `<section class="home-card day-card day-${kind}"><div class="home-card-head"><h2>${title}</h2>${note ? `<span class="day-note">${note}</span>` : ""}</div>${body}</section>`;
+  }
+
+  function dueText(task) {
+    if (!task.due_at) return "Хугацаагүй";
+    return task.days_left == null ? "Хугацаа өнгөрсөн" : `${daysText(task.days_left)}, ${escapeHtml(formatDay(task.due_at))}`;
+  }
+
+  function lessonCard(data) {
+    const index = data.today.findIndex((task) => task.kind === "lesson");
+    const task = data.today[index];
+    const body = task
+      ? `<p class="day-topic">${escapeHtml(task.detail)}</p><button class="filter-button home-button" type="button" data-home="task" data-index="${index}">Цахим хичээл нээх</button>`
+      : `<p class="home-empty">${data.role === "student" ? "Энэ ангид үзэх хичээл алга." : "Нэвтэрвэл таны дараагийн хичээл энд гарна."}</p><a class="filter-button home-button" href="#learning">Цахим хичээл</a>`;
+    return dayCard("lesson", "Өнөөдрийн хичээл", body, task?.done ? "Өнөөдөр үзсэн" : "");
+  }
+
+  function tasksCard(data) {
+    const rows = data.tasks.map((task) => {
+      const target = task.kind === "test" ? `data-home="test" data-assessment="${escapeHtml(task.assessment_id)}"` : `data-home="exercise" data-exercise="${escapeHtml(task.exercise_id)}" data-chapter="${escapeHtml(task.chapter_id)}"`;
+      const late = task.due_at && task.days_left == null;
+      return `<li><button type="button" class="day-row" ${target}><strong>${escapeHtml(task.title)}</strong><small>${task.kind === "test" ? "Шалгалт" : "Дасгал"}, ${escapeHtml(task.class_name)}</small><small class="day-due${late ? " late" : ""}">${dueText(task)}</small></button></li>`;
+    }).join("");
+    const rest = data.tasks_total - data.tasks.length;
+    return dayCard("tasks", "Хийх даалгавар", rows ? `<ul class="day-list">${rows}</ul>${rest > 0 ? `<a class="day-more" href="#classroom">Бусад ${rest} даалгавар</a>` : ""}` : `<p class="home-empty">Хийх даалгавар алга.</p>`);
+  }
+
+  function eeshCard(data) {
+    const eesh = data.weekly_eesh;
+    if (!eesh) return "";
+    const date = eesh.date ? `<p class="day-topic">${daysText(eesh.days_left)}, ${escapeHtml(eesh.date)}</p>` : `<p class="home-empty">Сорилын өдрийг багш хараахан оруулаагүй.</p>`;
+    const top = eesh.top
+      ? `<div class="day-top"><span class="award-icon" data-icon="trophy" aria-hidden="true"></span><div><small>Энэ долоо хоногийн шилдэг сурагч</small><strong>${escapeHtml(eesh.top.name)}, ${eesh.top.percent}%</strong></div></div>`
+      : `<p class="home-empty">${eesh.joined ? "Энэ долоо хоногт сорил өгсөн сурагч алга." : "Ангид элсвэл долоо хоногийн шилдэг сурагч энд гарна."}</p>`;
+    return dayCard("eesh", "Долоо хоногийн ЭЕШ сорил", `${date}${top}<a class="filter-button home-button" href="#eesh">Сорил үзэх</a>`);
+  }
+
+  // Сүүлийн долоо хоногуудын дундаж гүйцэтгэл. Ажиллаагүй долоо хоногт цэг зурахгүй, шугам тасарна.
+  function sparkline(weeks) {
+    const x = (i) => 10 + i * (260 / Math.max(weeks.length - 1, 1)), y = (percent) => 72 - percent * 0.62;
+    const lines = weeks.slice(1).map((week, i) => week.percent == null || weeks[i].percent == null ? "" : `<path d="M${x(i)} ${y(weeks[i].percent)}L${x(i + 1)} ${y(week.percent)}"/>`).join("");
+    const points = weeks.map((week, i) => week.percent == null ? "" : `<circle cx="${x(i)}" cy="${y(week.percent)}" r="4.5"><title>${escapeHtml(week.start)}-нд эхэлсэн долоо хоног: ${week.percent}%</title></circle>`).join("");
+    const summary = weeks.filter((week) => week.percent != null).map((week) => `${week.start}: ${week.percent}%`).join(", ");
+    return `<svg class="spark" viewBox="0 0 280 82" role="img" aria-label="Долоо хоногийн дундаж гүйцэтгэл. ${escapeHtml(summary)}"><path class="spark-grid" d="M10 10H270M10 41H270M10 72H270"/><g class="spark-line">${lines}</g><g class="spark-points">${points}</g></svg>
+      <div class="spark-axis"><span>${weeks.length} долоо хоногийн өмнөөс</span><span>энэ долоо хоног</span></div>`;
+  }
+
+  function growthCard(data) {
+    const known = data.weeks.filter((week) => week.percent != null);
+    const body = known.length
+      ? `<p class="day-figure"><strong>${known[known.length - 1].percent}%</strong><span>сүүлд ажилласан долоо хоногийн дундаж</span></p>${sparkline(data.weeks)}<a class="day-more" href="#progress">Дэлгэрэнгүй ахиц</a>`
+      : `<p class="home-empty">${data.role === "student" ? NO_DATA : "Нэвтэрвэл таны долоо хоногийн ахиц энд гарна."}</p><a class="filter-button home-button" href="#progress">Миний ахиц</a>`;
+    return dayCard("growth", "Миний ахиц", body);
+  }
+
+  function linksCard() {
+    const link = (hash, icon, label) => `<a class="day-link" href="#${hash}"><span aria-hidden="true">${icon}</span>${label}</a>`;
+    return dayCard("links", "Шуурхай холбоос", `<div class="day-links">${link("simulations", "◈", "Симуляци")}${link("formulaReference", "∑", "Томьёоны лавлах")}${link("ai", "✦", "AI туслах")}</div>`);
+  }
+
+  function studentCards(data) {
+    return `<div class="today-grid">${lessonCard(data)}${data.role === "student" ? tasksCard(data) : ""}${eeshCard(data)}${growthCard(data)}${linksCard()}</div>`;
+  }
+
+  function teacherCards(data) {
+    const pending = data.classes.reduce((sum, item) => sum + item.pending_review, 0);
+    const students = data.classes.reduce((sum, item) => sum + item.student_count, 0);
+    const sorted = [...data.classes].sort((a, b) => b.pending_review - a.pending_review);
+    const waiting = sorted.filter((item) => item.pending_review > 0).slice(0, 3)
+      .map((item) => `<li><button type="button" class="day-row day-pair" data-home="assess" data-class="${escapeHtml(item.id)}"><strong>${escapeHtml(item.name)}</strong><span>${item.pending_review} хариулт</span></button></li>`).join("");
+    const review = dayCard("tasks", "Шалгах ажил", `<p class="day-figure"><strong>${pending}</strong><span>${data.classes.length ? `хариулт. ${data.classes.length} анги, ${students} сурагч` : "Одоогоор анги үүсгээгүй байна"}</span></p>${waiting ? `<ul class="day-list">${waiting}</ul>` : ""}<div class="home-start"><button class="primary-button home-primary" type="button" data-home="classroom">${data.classes.length ? "Миний анги нээх" : "Анги үүсгэх"}</button></div>`);
+    const averages = [...data.classes].sort((a, b) => String(a.grade).localeCompare(String(b.grade), "mn", { numeric: true }) || a.name.localeCompare(b.name, "mn"))
+      .map((item) => `<li class="day-average"><span>${escapeHtml(item.name)}</span><span class="day-bar" aria-hidden="true"><i style="width:${item.average_percent ?? 0}%"></i></span><strong>${item.average_percent == null ? "—" : `${Math.round(item.average_percent)}%`}</strong></li>`).join("");
+    const average = dayCard("growth", "Ангийн дундаж оноо", averages ? `<ul class="day-list day-averages">${averages}</ul><p class="day-hint">Дасгалын хариултын дундаж</p>` : `<p class="home-empty">Анги үүсгэсний дараа энд гарна.</p>`);
+    const rows = data.messages.map((item) => `<li><button type="button" class="day-row" data-home="message" data-contact="${escapeHtml(item.sender_id)}"><strong>${escapeHtml(item.name)}${item.unread ? ` <em>Шинэ</em>` : ""}</strong><span class="day-body">${escapeHtml(item.body)}</span><small>${escapeHtml(chatTime(item.created_at))}</small></button></li>`).join("");
+    const messages = dayCard("eesh", "Сүүлийн мессежүүд", rows ? `<ul class="day-list">${rows}</ul><a class="day-more" href="#chat">Бүх чат</a>` : `<p class="home-empty">Сурагчаас ирсэн мессеж алга.</p><a class="filter-button home-button" href="#chat">Чат нээх</a>`);
+    return `<div class="today-grid">${review}${average}${messages}</div>`;
   }
 
   function goalBar(classroom) {
@@ -481,18 +550,13 @@
   }
 
   function homeTeacher(data) {
-    const pending = data.classes.reduce((sum, item) => sum + item.pending_review, 0);
-    const students = data.classes.reduce((sum, item) => sum + item.student_count, 0);
-    const summary = data.classes.length
-      ? `${data.classes.length} анги, ${students} сурагч. ${pending ? `${pending} хариулт шалгахыг хүлээж байна.` : "Шалгах хариулт алга."}`
-      : "Одоогоор анги үүсгээгүй байна.";
     const classes = [...data.classes]
       .sort((a, b) => String(a.grade).localeCompare(String(b.grade)) || a.name.localeCompare(b.name, "mn"))
       .map(teacherClassCard).join("");
     const waiting = data.pending_registrations
       ? `<section class="home-card"><div class="home-card-head"><div><h2>Шинэ бүртгэл</h2><p>${data.pending_registrations} сурагч таны зөвшөөрлийг хүлээж байна.</p></div><button class="primary-button home-button" type="button" data-home="registrations">Харах</button></div></section>`
       : "";
-    return `${waiting}<section class="home-card home-today"><div class="home-card-head"><div><h2>Өнөөдрийн ажил</h2><p>${summary}</p></div></div><div class="home-start"><button class="primary-button home-primary" type="button" data-home="classroom">${data.classes.length ? "Миний анги нээх" : "Анги үүсгэх"}</button></div></section>
+    return `${waiting}${teacherCards(data)}
       ${classes ? `<section class="home-card"><div class="home-card-head"><h2>Ангиуд</h2></div><div class="home-class-grid">${classes}</div></section>` : ""}`;
   }
 
@@ -503,7 +567,7 @@
     renderHero(data);
     host.innerHTML = (data.role === "teacher"
       ? homeTeacher(data)
-      : `${homeToday(data)}${homeJourney(data)}<div class="home-columns">${homeUpcoming(data)}${homeClass(data)}</div>${homeStats(data)}`);
+      : `${studentCards(data)}${homeToday(data)}${homeJourney(data)}${homeClass(data)}${homeStats(data)}`);
     fillIcons(host);
     // Аяллын замыг сурагчийн одоогийн сэдэв рүү гүйлгэнэ.
     const road = host.querySelector(".journey-road");
@@ -570,6 +634,11 @@
       await refreshClassroom();
       const target = { goals: "#classGoalForm", students: "#addStudentForm" }[action];
       return target ? $(target)?.scrollIntoView({ block: "center" }) : null;
+    }
+    if (action === "exercise") return openExercise(button.dataset.exercise, button.dataset.chapter);
+    if (action === "message") {
+      chatActive = button.dataset.contact;
+      return showSection("chat");
     }
     if (action === "test") {
       await refreshAssessments();

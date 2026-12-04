@@ -1291,6 +1291,51 @@ def local_day(value: str):
     return datetime.fromisoformat(value).astimezone(LOCAL_ZONE).date()
 
 
+def due_tasks(db: sqlite3.Connection, student_id: str, grade: str, today) -> list:
+    """Гүйцэтгээгүй даалгасан дасгал, шалгалт: дуусах хугацаагаар (хугацаагүй нь төгсгөлд)."""
+    exercises = db.execute(
+        """SELECT a.exercise_id,a.due_at,e.chapter_id,e.topic AS title,c.name AS class_name
+           FROM assignments a
+           JOIN class_memberships m ON m.class_id=a.class_id AND m.student_id=:s
+           JOIN classes c ON c.id=a.class_id AND c.grade=:g
+           JOIN exercises e ON e.id=a.exercise_id
+           WHERE (a.student_id IS NULL OR a.student_id=:s)
+             AND NOT EXISTS (SELECT 1 FROM exercise_attempts x
+                             WHERE x.user_id=:s AND x.exercise_id=a.exercise_id AND x.created_at>=a.created_at)
+           ORDER BY a.created_at DESC""", {"s": student_id, "g": grade}).fetchall()
+    tests = db.execute(
+        """SELECT aa.assessment_id,aa.due_at,s.title,c.name AS class_name
+           FROM assessment_assignments aa
+           JOIN class_memberships m ON m.class_id=aa.class_id AND m.student_id=:s
+           JOIN classes c ON c.id=aa.class_id AND c.grade=:g
+           JOIN assessments s ON s.id=aa.assessment_id
+           WHERE NOT EXISTS (SELECT 1 FROM assessment_attempts x
+                             WHERE x.user_id=:s AND x.assessment_id=aa.assessment_id AND x.submitted_at IS NOT NULL)
+           ORDER BY aa.created_at DESC""", {"s": student_id, "g": grade}).fetchall()
+    tasks = [{"kind": "exercise", **dict(row)} for row in exercises] + [{"kind": "test", **dict(row)} for row in tests]
+    for task in tasks:
+        task["days_left"] = days_until(task["due_at"], today)
+    return sorted(tasks, key=lambda task: (task["due_at"] is None, task["due_at"] or ""))
+
+
+def weekly_eesh(db: sqlite3.Connection, student_id: str | None, since: str, today) -> dict:
+    """Миний 12-р ангийн бүлгийн ЭЕШ: сорилын өдөр ба энэ долоо хоногийн шилдэг сурагч."""
+    classes = db.execute(
+        """SELECT c.id,c.eesh_date FROM class_memberships m JOIN classes c ON c.id=m.class_id
+           WHERE m.student_id=? AND c.grade='12'""", (student_id,)).fetchall()
+    dates = sorted(row["eesh_date"] for row in classes if days_until(row["eesh_date"], today) is not None)
+    best = db.execute(
+        """SELECT u.display_name AS name,ROUND(a.points_earned*100.0/a.max_points) AS percent
+           FROM eesh_quiz_attempts a JOIN users u ON u.id=a.user_id
+           WHERE a.submitted_at>=? AND a.max_points>0 AND a.user_id IN (
+               SELECT m.student_id FROM class_memberships m WHERE m.class_id IN (
+                   SELECT mine.class_id FROM class_memberships mine
+                   JOIN classes c ON c.id=mine.class_id AND c.grade='12' WHERE mine.student_id=?))
+           ORDER BY percent DESC,a.submitted_at LIMIT 1""", (since, student_id)).fetchone()
+    return {"date": dates[0] if dates else None, "days_left": days_until(dates[0], today) if dates else None,
+            "joined": bool(classes), "top": {"name": best["name"], "percent": int(best["percent"] or 0)} if best else None}
+
+
 def week_start_timestamp(today) -> str:
     monday = today - timedelta(days=today.weekday())
     return timestamp(datetime(monday.year, monday.month, monday.day, tzinfo=LOCAL_ZONE).astimezone(timezone.utc))
@@ -3936,9 +3981,15 @@ class Handler(BaseHTTPRequestHandler):
 
             active_days = {local_day(value) for value in data["activity"]}
             result = {"role": role, "grade": grade, "journey": journey, "today": [], "classes": [], "badges": [],
-                      "upcoming": {"unit_test": None, "eesh": None, "show_eesh": grade == "12"}, "stats": None}
+                      "upcoming": {"unit_test": None, "eesh": None, "show_eesh": grade == "12"}, "stats": None,
+                      "tasks": [], "tasks_total": 0, "weeks": [], "weekly_eesh": None}
+            if grade == "12" and role == "student":
+                result["weekly_eesh"] = weekly_eesh(db, student_id, since, today)
             if not student_id:
                 return result
+            tasks = due_tasks(db, student_id, grade, today)
+            result["tasks"], result["tasks_total"] = tasks[:3], len(tasks)
+            result["weeks"] = weekly_growth(data, today)
 
             unfinished = sorted((item for item in next_lessons
                                  if item["id"] in progress and not progress[item["id"]].get("completed_at")),
@@ -4068,7 +4119,12 @@ class Handler(BaseHTTPRequestHandler):
                        JOIN exercises e ON e.id=a.exercise_id WHERE m.class_id=c.id) AS average_percent
                FROM classes c WHERE c.teacher_id=? ORDER BY c.created_at DESC""",
             (teacher["id"],)).fetchall()
-        return {"role": "teacher", "grade": grade, "classes": [
+        messages = db.execute(
+            """SELECT m.sender_id,u.display_name AS name,substr(m.body,1,140) AS body,m.created_at,
+                      m.read_at IS NULL AS unread
+               FROM chat_messages m JOIN users u ON u.id=m.sender_id
+               WHERE m.recipient_id=? ORDER BY m.rowid DESC LIMIT 3""", (teacher["id"],)).fetchall()
+        return {"role": "teacher", "grade": grade, "messages": [dict(row) for row in messages], "classes": [
             {**dict(row), "goal": row["weekly_goal"], "progress": class_week_progress(db, row["id"], since),
              "eesh_days_left": days_until(row["eesh_date"], today)} for row in classes]}
 

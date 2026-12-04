@@ -2840,3 +2840,59 @@ body.dark-mode .hero-edit-menu small { color: #b4bbdc; }
   .main-content .topbar #previewToggle, .main-content .topbar .role-switch { padding: 0 7px; font-size: 13px; white-space: nowrap; }
   .server-state { width: 18px; flex-basis: 18px; }
 }
+
+/* ===== Өнөөдрийн картууд: баннерын доорх сүлжээ ===== */
+.today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.main-content .day-card { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; padding: 16px; border-top-width: 5px; }
+.main-content .day-card .home-card-head { margin: 0; }
+.main-content .day-card h2 { margin: 0; font-size: 17px; }
+.main-content .day-card .home-empty { margin: 0; }
+.main-content .day-lesson { border-top-color: var(--primary); }
+.main-content .day-tasks { border-top-color: var(--orange-deep); }
+.main-content .day-eesh { border-top-color: var(--pink); }
+.main-content .day-growth { border-top-color: var(--green); }
+.main-content .day-links { border-top-color: var(--violet); }
+.main-content .day-card > .day-links { border: 0; }
+.main-content .day-card > .home-button { align-self: flex-start; margin-top: auto; }
+.day-note { padding: 3px 9px; border-radius: 999px; color: #05603a; background: #d1fadf; font-size: 13px; font-weight: 700; }
+.day-topic { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.day-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.day-row { display: grid; width: 100%; gap: 2px; min-height: 44px; padding: 9px 12px; text-align: left; color: inherit; border: 1px solid var(--border); border-radius: 12px; background: var(--soft); font-size: 14px; cursor: pointer; }
+.day-row:hover { border-color: var(--primary); }
+.day-row:focus-visible, .day-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.day-row small { color: var(--muted); font-size: 13px; }
+.day-row .day-due { font-weight: 700; }
+.day-row .day-due.late { color: #b42318; }
+.day-row em { padding: 1px 7px; border-radius: 999px; color: #fff; background: #be185d; font-size: 13px; font-style: normal; }
+.day-body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-pair { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.day-more { align-self: flex-start; margin-top: auto; color: var(--primary); font-size: 14px; font-weight: 700; }
+.day-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; color: #4a3200; background: #fff1bf; }
+.day-top .award-icon { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; }
+.day-top small { display: block; font-size: 13px; }
+.day-top strong { font-size: 16px; overflow-wrap: anywhere; }
+.day-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; }
+.day-figure strong { font-size: 32px; line-height: 1.1; }
+.day-figure span, .day-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.spark { display: block; width: 100%; height: auto; }
+.spark-grid { fill: none; stroke: var(--chart-grid); stroke-width: 1; }
+.spark-line { fill: none; stroke: var(--chart-series); stroke-width: 2.5; stroke-linecap: round; }
+.spark-points circle { fill: var(--chart-series); stroke: var(--surface); stroke-width: 2; }
+.spark-axis { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 13px; }
+.day-links { display: grid; gap: 8px; }
+.day-link { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; font-weight: 700; }
+.day-link span { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 9px; color: #1e1147; background: #c4b5fd; }
+.day-link:nth-child(1) span { background: #f9a8d4; }
+.day-link:nth-child(3) span { background: #6ee7f9; }
+.day-average { display: grid; grid-template-columns: minmax(44px, auto) minmax(0, 1fr) 46px; align-items: center; gap: 10px; font-size: 14px; }
+.day-average strong { text-align: right; }
+.day-bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--soft); }
+.day-bar i { display: block; height: 100%; border-radius: 999px; background: var(--chart-series); }
+.day-averages { max-height: 230px; overflow-y: auto; }
+body.dark-mode .day-row .day-due.late { color: #ffaaa0; }
+body.dark-mode .day-more { color: #b9c2ff; }
+body.dark-mode .day-top { color: #ffe9a8; background: #4a3a10; }
+/* 12-р ангийн урт цэс нэг дэлгэцэнд багтана */
+@media (min-width: 761px) { body .sidebar .nav-link, body.dark-mode .sidebar .nav-link { height: clamp(24px, calc(5.9vh - 13.5px), 43px); } }
+/* Утсан дээр байршлын нэр сонголтын цэстэй давхцахгүй */
+@media (max-width: 480px) { .topbar .breadcrumb { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
