@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Машины хурд ба уламжлал</title>
+<style>
+:root{--olive:#6B7F3A;--dark:#4E5E2A;--pinkl:#EFE3EF;--pink:#C98BB9;--cream:#F4F1E8;--wood:#8A5A2B;--gold:#E7B96A;--sun:#F2C14E;--sky:#DCEBF2}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--cream);color:#2f3a19;font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{margin:0 0 4px;font-size:22px;color:var(--dark)}
+p{margin:6px 0}
+.goal{padding:10px 12px;border:2px solid var(--pink);border-radius:12px;background:var(--pinkl);font-weight:600}
+svg{display:block;width:100%;height:auto;margin:10px 0;border:2px solid var(--olive);border-radius:12px;background:var(--sky)}
+svg text{font:600 14px system-ui,"Segoe UI",sans-serif;fill:#2f3a19}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.control{display:block;padding:8px 12px;border-radius:12px;background:#fff;font-weight:600}
+.control input{width:100%;height:34px;accent-color:var(--olive)}
+.control output{float:right;color:var(--dark)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+button{min-height:46px;padding:8px 20px;border:2px solid var(--dark);border-radius:12px;background:var(--olive);color:#fff;font:700 16px system-ui,"Segoe UI",sans-serif;cursor:pointer}
+button.alt{background:#fff;color:var(--dark)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.msg{min-height:24px;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700}
+.msg.ok{background:#e4eecb;color:var(--dark)}
+.msg.no{background:var(--pinkl);color:#6d2f5b}
+.facts{padding:10px 12px;border-radius:12px;background:#fff}
+.score{font-weight:700;color:var(--wood)}
+@media (max-width:500px){svg text{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Машины хурд ба уламжлал</h1>
+<p>Замын функцээс хурдыг олж, хэрэгтэй агшинг сонгоорой.</p>
+<p class="goal" id="goal"></p>
+<svg id="scene" viewBox="0 0 640 330" role="img" aria-label="Машины хурд ба уламжлал"></svg>
+<div class="controls"><label class="control">Агшин t<output id="tOut"></output><input type="range" id="t" min="0" max="8" step="0.5" value="0"></label></div>
+<div class="buttons"><button type="button" id="go">Хөдлөх</button><button type="button" class="alt" id="next">Шинэ даалгавар</button></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="facts" id="facts"></div>
+<p class="score" id="score"></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const num = (value, digits) => Number(value.toFixed(digits)).toString();
+const money = (value) => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "₮";
+let wins = 0, tries = 0, timer = 0, busy = false;
+function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+function score() { $("score").textContent = "Оносон: " + wins + ", оролдлого: " + tries; }
+function stop() { cancelAnimationFrame(timer); busy = false; $("go").disabled = false; }
+function animate(duration, frame, done) {
+  cancelAnimationFrame(timer); busy = true; $("go").disabled = true;
+  const finish = () => { frame(1); busy = false; $("go").disabled = false; done(); };
+  if (still) return finish();
+  let start = null;
+  const step = (now) => {
+    if (start === null) start = now;
+    const p = (now - start) / duration;
+    if (p >= 1) return finish();
+    frame(p); timer = requestAnimationFrame(step);
+  };
+  timer = requestAnimationFrame(step);
+}
+function bind(ids, handler) { ids.forEach((id) => $(id).addEventListener("input", () => { if (busy) stop(); handler(); })); }
+
+let a = 1, b = 2, goal = 8, solved = false;
+const s = (t) => a * t * t + b * t, v = (t) => 2 * a * t + b;
+const polar = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
+function draw(p) {
+  const t = +$("t").value, now = p === null ? 0 : t * p, far = s(8);
+  const car = 20 + s(now) / far * 540;
+  let body = `<rect y="76" width="640" height="26" fill="#4E5E2A"/><path d="M0 89H640" stroke="#F4F1E8" stroke-width="3" stroke-dasharray="20 14"/><g transform="translate(${car} 80)"><path d="M0 0V-16H10L20 -30H42L52 -16H62V0Z" fill="#C98BB9" stroke="#4E5E2A" stroke-width="2"/><circle cx="14" cy="2" r="8" fill="#8A5A2B"/><circle cx="48" cy="2" r="8" fill="#8A5A2B"/></g><text x="12" y="22">s(t) = ${num(s(now), 1)} м, t = ${num(now, 1)} с</text>`;
+  // Хурд хэмжигч (0–60 м/с)
+  const cx = 150, cy = 272, angle = (value) => 180 - value * 3;
+  body += `<path d="M${cx - 112} ${cy}A112 112 0 0 1 ${cx + 112} ${cy}Z" fill="#fff" stroke="#6B7F3A" stroke-width="5"/>`;
+  for (let k = 0; k <= 60; k += 10) { const [x1, y1] = polar(cx, cy, 96, angle(k)), [x2, y2] = polar(cx, cy, 108, angle(k)), [tx, ty] = polar(cx, cy, 80, angle(k)); body += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#4E5E2A" stroke-width="3"/><text x="${tx}" y="${ty + 4}" text-anchor="middle">${k}</text>`; }
+  const [gx, gy] = polar(cx, cy, 108, angle(goal));
+  body += `<circle cx="${gx}" cy="${gy}" r="7" fill="#F2C14E" stroke="#8A5A2B" stroke-width="2"/>`;
+  const [nx, ny] = polar(cx, cy, 66, angle(v(now)));
+  body += `<path d="M${cx} ${cy}L${nx} ${ny}" stroke="#8A5A2B" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="10" fill="#4E5E2A"/><text x="${cx}" y="${cy + 28}" text-anchor="middle">${p === 1 ? "v = " + num(v(now), 1) + " м/с" : "хурд, м/с"}</text>`;
+  // s(t) график ба шүргэгч
+  const GX = (x) => 320 + x * 36, GY = (y) => 300 - y / far * 168;
+  body += `<path d="M320 118V300H626" fill="none" stroke="#4E5E2A" stroke-width="3"/><text x="330" y="130">s, м</text><text x="626" y="288" text-anchor="end">t, с</text>`;
+  for (let x = 0; x <= 8; x += 2) body += `<text x="${GX(x)}" y="318" text-anchor="middle">${x}</text>`;
+  let d = "";
+  for (let i = 0; i <= 80; i++) { const x = i / 10; d += (i ? "L" : "M") + GX(x) + " " + GY(s(x)); }
+  body += `<path d="${d}" fill="none" stroke="#6B7F3A" stroke-width="4"/>`;
+  if (p !== null) {
+    const left = Math.max(0, now - 1.5), right = Math.min(8, now + 1.5), line = (x) => s(now) + v(now) * (x - now);
+    const from = Math.max(left, now - s(now) / (v(now) || 1)), to = Math.min(right, now + (far - s(now)) / (v(now) || 1));
+    body += `<path d="M${GX(from)} ${GY(line(from))}L${GX(to)} ${GY(line(to))}" stroke="#C98BB9" stroke-width="4"/><circle cx="${GX(now)}" cy="${GY(s(now))}" r="6" fill="#F2C14E" stroke="#8A5A2B" stroke-width="2"/>`;
+  }
+  $("scene").innerHTML = body;
+}
+const formula = () => `s(t) = ${a === 1 ? "" : a}t²${b ? " + " + b + "t" : ""}`;
+function refresh() {
+  $("tOut").textContent = $("t").value + " с";
+  $("facts").innerHTML = `<p>Машины туулсан зам: <b>${formula()}</b></p><p>Санамж: хурд бол замын уламжлал, v(t) = s′(t).</p>`;
+  say("Агшнаа сонгоод машиныг хөдөлгөөрэй."); draw(null);
+}
+function drive() {
+  const t = +$("t").value;
+  animate(1800, draw, () => {
+    tries++;
+    const ok = v(t) === goal;
+    if (ok && !solved) { wins++; solved = true; }
+    say(ok ? `Зөв! t = ${t} с үед хурд яг ${goal} м/с.` : `t = ${t} с үед хурд ${num(v(t), 1)} м/с, зорилгоос ${v(t) < goal ? "бага" : "их"} байна. Дахиад оролдоорой!`, ok ? "ok" : "no");
+    $("facts").innerHTML += `<p>Ягаан шугам бол графикийн шүргэгч: түүний налалт тухайн агшны хурдтай тэнцүү.</p>` + (ok ? `<p>v(t) = s′(t) = ${2 * a}t${b ? " + " + b : ""} = ${goal}, эндээс t = ${t}</p>` : "");
+    score();
+  });
+}
+function round() {
+  stop(); solved = false; a = pick([1, 2, 3]); b = pick([0, 2, 4, 6]);
+  const when = pick([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]); goal = v(when);
+  $("t").value = 0;
+  $("goal").textContent = `Даалгавар: ${formula()}. Машины хурд яг ${goal} м/с болох агшин t-г ол.`;
+  refresh(); score();
+}
+bind(["t"], refresh); $("go").addEventListener("click", drive); $("next").addEventListener("click", round); round();
+</script>
+</body>
+</html>

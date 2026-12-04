@@ -15,12 +15,15 @@ SVG = "{http://www.w3.org/2000/svg}"
 class IllustrationTests(unittest.TestCase):
     setUp = test_eesh_pdf.EeshPdfTests.setUp
     tearDown = test_eesh_pdf.EeshPdfTests.tearDown
+    user = test_eesh_pdf.EeshPdfTests.user
+    raw_get = test_eesh_pdf.EeshPdfTests.raw_get
 
     def test_files_have_text_alternatives_and_shared_colours(self):
         files = sorted(FOLDER.glob("*.svg"))
         self.assertTrue({f"banner-{key}.svg" for key in ("default", *range(6, 13))} <= {path.name for path in files})
         icons = ("fraction", "numberline", "balance", "pythagoras", "graph", "unitcircle", "integral", "dice", "coin",
-                 "rocket", "basketball", "bank", "speed", "joystick")
+                 "rocket", "basketball", "bank", "speed", "joystick",
+                 "clock", "testpaper", "pencil", "trophy", "medal", "star", "celebrate", "marmot")
         self.assertTrue({f"icon-{name}.svg" for name in icons} <= {path.name for path in files})
         for path in files:
             source = path.read_text(encoding="utf-8")
@@ -31,6 +34,22 @@ class IllustrationTests(unittest.TestCase):
             self.assertIsNone(re.search(r"#[0-9A-Fa-f]{6}|Gradient|filter|<image|<script|href=", source), path.name)
             with urllib.request.urlopen(f"{self.base}/assets/illustrations/{path.name}") as response:
                 self.assertEqual(response.headers["Content-Type"], "image/svg+xml")
+
+    def test_builtin_games_are_listed_by_grade_and_served_in_sandbox(self):
+        teacher = self.user("games.teacher@example.test", role="teacher")
+        expected = {"10": {"builtin-game-rocket", "builtin-game-basketball"}, "11": {"builtin-game-bank", "builtin-game-speed"}, "12": set()}
+        for grade, games in expected.items():
+            listed = teacher.request("GET", f"/api/simulations?grade={grade}")[1]["simulations"]
+            self.assertEqual({item["id"] for item in listed if item["id"].startswith("builtin-game-")}, games)
+            self.assertNotIn("path", listed[0] if listed else {})
+        for identifier in expected["10"] | expected["11"]:
+            status, headers, body = self.raw_get(teacher, f"/api/simulations/{identifier}/frame")
+            self.assertEqual(status, 200)
+            self.assertIn("sandbox allow-scripts", headers["Content-Security-Policy"])
+            self.assertIn(b"<script>", body)
+        for path in server.GAMES_DIR.glob("*.html"):
+            source = path.read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"<script[^>]+src=|<form|localStorage|fetch\(", source), path.name)
 
     def test_other_asset_paths_are_not_served(self):
         for path in ("assets/illustrations/missing.svg", "assets/illustrations/..%2F..%2Fserver.py", "assets/other.svg"):

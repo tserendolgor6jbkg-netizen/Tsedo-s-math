@@ -2620,3 +2620,26 @@ body.dark-mode .sim-theme h3 { color: var(--il-olive-dark); }
 .sim-theme-action { display: flex; flex: 1; align-items: flex-end; justify-content: center; min-height: 44px; }
 .sim-theme small { font-size: 13px; line-height: 1.35; }
 @media (max-width: 900px) { .sim-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ЭЕШ-ын чимэглэл, шагнал, урамшуулал */
+.sim-theme-action { flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.section-art { display: flex; gap: 10px; }
+.section-art .sim-icon { width: 64px; height: 64px; }
+.award-icon { display: inline-block; width: 28px; height: 28px; margin-right: 6px; vertical-align: middle; }
+.award-icon svg { display: block; width: 100%; height: 100%; }
+.leader-title .award-icon { width: 36px; height: 36px; }
+.badge-pill .award-icon { width: 22px; height: 22px; }
+.cheer { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 10px 14px; border: 2px solid var(--il-olive); border-radius: 14px; background: var(--il-cream); color: var(--il-olive-dark); }
+.cheer strong { color: var(--il-olive-dark); font-size: 18px; }
+.cheer-try { border-color: var(--il-pink); background: var(--il-pink-light); }
+body.dark-mode .cheer strong { color: var(--il-olive-dark); }
+.cheer .sim-icon { width: 76px; height: 76px; }
+.cheer .confetti, .cheer .cheer-star { transform-origin: 60px 60px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cheer-ok .cheer-star { animation: cheer-pop .6s ease-out both; }
+  .cheer-ok .confetti { animation: cheer-burst .9s ease-out both; }
+  .cheer-try .sim-icon { animation: cheer-nod .5s ease-in-out 2; }
+}
+@keyframes cheer-pop { 0% { transform: scale(.2) rotate(-40deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: none; } }
+@keyframes cheer-burst { 0% { transform: scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes cheer-nod { 50% { transform: translateY(-6px); } }

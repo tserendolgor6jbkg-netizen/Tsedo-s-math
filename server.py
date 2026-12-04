@@ -59,6 +59,7 @@ MAX_BODY = (MAX_COVER_IMAGE_BYTES * 4 // 3) + 32 * 1024
 MAX_LESSON_MEDIA_BYTES = 100 * 1024 * 1024
 MAX_SIMULATION_HTML_BYTES = 2 * 1024 * 1024
 SIMULATION_DIR = ROOT / "data" / "simulations_12"
+GAMES_DIR = ROOT / "games"  # 10, 11-р ангийн сэдэвт тоглоомууд
 SIMULATION_FRAME_CSP = (
     "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
     "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; "
@@ -5290,11 +5291,14 @@ class Handler(BaseHTTPRequestHandler):
     # ---- Симуляци ----
     @staticmethod
     def builtin_simulations() -> list[dict]:
-        path = SIMULATION_DIR / "simulations.json"
-        if not path.is_file():
-            return []
-        records = json.loads(path.read_text(encoding="utf-8"))
-        return [item for item in records if (SIMULATION_DIR / item["filename"]).is_file()]
+        items = []
+        for folder in (SIMULATION_DIR, GAMES_DIR):
+            path = folder / "simulations.json"
+            if not path.is_file():
+                continue
+            records = json.loads(path.read_text(encoding="utf-8"))
+            items += [{**item, "path": folder / item["filename"]} for item in records if (folder / item["filename"]).is_file()]
+        return items
 
     @staticmethod
     def simulation_public(row: dict, user: sqlite3.Row) -> dict:
@@ -5502,7 +5506,7 @@ class Handler(BaseHTTPRequestHandler):
             record = next((item for item in self.builtin_simulations() if item["id"] == simulation_id), None)
             if record is None:
                 raise APIError(HTTPStatus.NOT_FOUND, "Симуляци олдсонгүй.", "not_found")
-            data = (SIMULATION_DIR / record["filename"]).read_bytes()
+            data = record["path"].read_bytes()
         else:
             with connect_db() as db:
                 row = db.execute("SELECT kind,html FROM simulations WHERE id=?", (simulation_id,)).fetchone()

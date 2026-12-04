@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сагсан бөмбөг шидэх</title>
+<style>
+:root{--olive:#6B7F3A;--dark:#4E5E2A;--pinkl:#EFE3EF;--pink:#C98BB9;--cream:#F4F1E8;--wood:#8A5A2B;--gold:#E7B96A;--sun:#F2C14E;--sky:#DCEBF2}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--cream);color:#2f3a19;font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{margin:0 0 4px;font-size:22px;color:var(--dark)}
+p{margin:6px 0}
+.goal{padding:10px 12px;border:2px solid var(--pink);border-radius:12px;background:var(--pinkl);font-weight:600}
+svg{display:block;width:100%;height:auto;margin:10px 0;border:2px solid var(--olive);border-radius:12px;background:var(--sky)}
+svg text{font:600 14px system-ui,"Segoe UI",sans-serif;fill:#2f3a19}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.control{display:block;padding:8px 12px;border-radius:12px;background:#fff;font-weight:600}
+.control input{width:100%;height:34px;accent-color:var(--olive)}
+.control output{float:right;color:var(--dark)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+button{min-height:46px;padding:8px 20px;border:2px solid var(--dark);border-radius:12px;background:var(--olive);color:#fff;font:700 16px system-ui,"Segoe UI",sans-serif;cursor:pointer}
+button.alt{background:#fff;color:var(--dark)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.msg{min-height:24px;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700}
+.msg.ok{background:#e4eecb;color:var(--dark)}
+.msg.no{background:var(--pinkl);color:#6d2f5b}
+.facts{padding:10px 12px;border-radius:12px;background:#fff}
+.score{font-weight:700;color:var(--wood)}
+@media (max-width:500px){svg text{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Сагсан бөмбөг шидэх</h1>
+<p>Квадрат функцийн коэффициентоор шидэлтийн траекторыг тохируулна.</p>
+<p class="goal" id="goal"></p>
+<svg id="scene" viewBox="0 0 640 400" role="img" aria-label="Сагсан бөмбөг шидэх"></svg>
+<div class="controls"><label class="control">a коэффициент<output id="aOut"></output><input type="range" id="a" min="-0.6" max="-0.05" step="0.01" value="-0.2"></label><label class="control">b коэффициент<output id="bOut"></output><input type="range" id="b" min="0.2" max="4" step="0.05" value="1.8"></label></div>
+<div class="buttons"><button type="button" id="go">Шидэх</button><button type="button" class="alt" id="next">Шинэ даалгавар</button></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="facts" id="facts"></div>
+<p class="score" id="score"></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const num = (value, digits) => Number(value.toFixed(digits)).toString();
+const money = (value) => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "₮";
+let wins = 0, tries = 0, timer = 0, busy = false;
+function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+function score() { $("score").textContent = "Оносон: " + wins + ", оролдлого: " + tries; }
+function stop() { cancelAnimationFrame(timer); busy = false; $("go").disabled = false; }
+function animate(duration, frame, done) {
+  cancelAnimationFrame(timer); busy = true; $("go").disabled = true;
+  const finish = () => { frame(1); busy = false; $("go").disabled = false; done(); };
+  if (still) return finish();
+  let start = null;
+  const step = (now) => {
+    if (start === null) start = now;
+    const p = (now - start) / duration;
+    if (p >= 1) return finish();
+    frame(p); timer = requestAnimationFrame(step);
+  };
+  timer = requestAnimationFrame(step);
+}
+function bind(ids, handler) { ids.forEach((id) => $(id).addEventListener("input", () => { if (busy) stop(); handler(); })); }
+
+const S = 66, X0 = 36, Y0 = 372, H = 3;
+let d = 5, solved = false;
+const X = (x) => X0 + x * S, Y = (y) => Y0 - y * S;
+const values = () => ({ a: +$("a").value, b: +$("b").value });
+const f = ({ a, b }, x) => a * x * x + b * x + 2;
+const ball = (x, y) => `<g transform="translate(${x} ${y})"><circle r="10" fill="#E7B96A" stroke="#8A5A2B" stroke-width="2"/><path d="M-10 0H10M0 -10V10" stroke="#8A5A2B"/></g>`;
+// Бөмбөг цагирагийн өндөрт доош чиглэж орвол онолоо; үгүй бол газарт хүрэх эсвэл самбар мөргөх хүртэл нисэнэ.
+function outcome(s) {
+  const y = f(s, d), slope = 2 * s.a * d + s.b;
+  const hit = Math.abs(y - H) <= 0.15 && slope < 0;
+  const ground = (-s.b - Math.sqrt(s.b * s.b - 8 * s.a)) / (2 * s.a);
+  let end = ground;
+  if (hit) end = d;
+  else if (y > 0 && y < 4.1) end = Math.min(ground, d + 0.3);
+  return { y, slope, hit, end: Math.min(end, 8.9) };
+}
+function draw(p) {
+  const s = values();
+  let body = `<rect y="${Y0}" width="640" height="40" fill="#E7B96A"/>`;
+  for (let x = 1; x <= 8; x++) body += `<path d="M${X(x)} ${Y0}v6" stroke="#8A5A2B" stroke-width="2"/><text x="${X(x)}" y="${Y0 + 22}" text-anchor="middle">${x}</text>`;
+  const rim = X(d), top = Y(H);
+  body += `<path d="M${rim + 24} ${Y0}V${Y(4)}" stroke="#8A5A2B" stroke-width="7"/><rect x="${rim + 18}" y="${Y(4.1)}" width="8" height="${1.2 * S}" fill="#fff" stroke="#4E5E2A" stroke-width="2"/><path d="M${rim - 16} ${top}L${rim - 9} ${top + 30}H${rim + 9}L${rim + 16} ${top}" fill="none" stroke="#4E5E2A" stroke-width="2"/><path d="M${rim - 18} ${top}H${rim + 20}" stroke="#C98BB9" stroke-width="6"/><text x="${rim}" y="${Y(4.25)}" text-anchor="middle">(${d}; 3)</text>`;
+  body += `<path d="M${X(0) - 8} ${Y0}V${Y(1.5)}" stroke="#4E5E2A" stroke-width="9" stroke-linecap="round"/><circle cx="${X(0) - 8}" cy="${Y(1.75)}" r="11" fill="#6B7F3A"/><text x="${X(0) + 8}" y="${Y(2) + 22}">(0; 2)</text>`;
+  const end = p === null ? 1.2 : outcome(s).end * p;
+  let path = "";
+  for (let i = 0; i <= 80; i++) { const x = end * i / 80; path += (i ? "L" : "M") + X(x) + " " + Y(f(s, x)); }
+  body += `<path d="${path}" fill="none" stroke="#6B7F3A" stroke-width="4" stroke-dasharray="9 6"/>` + (p === null ? ball(X(0), Y(2)) : ball(X(end), Y(f(s, end))));
+  if (p === 1) { const px = -s.b / (2 * s.a), py = f(s, px); if (px < 9 && py < 5.5) body += `<circle cx="${X(px)}" cy="${Y(py)}" r="5" fill="#F2C14E" stroke="#8A5A2B" stroke-width="2"/><text x="${X(px)}" y="${Y(py) - 10}" text-anchor="middle">орой</text>`; }
+  $("scene").innerHTML = body;
+}
+function refresh() {
+  const s = values();
+  $("aOut").textContent = s.a.toFixed(2); $("bOut").textContent = s.b.toFixed(2);
+  $("facts").innerHTML = `<p>Траектор: <b>y = ${s.a.toFixed(2)}x² + ${s.b.toFixed(2)}x + 2</b></p><p>a нь параболын нумыг, b нь шидэх эхний чиглэлийг өөрчилнө.</p>`;
+  say("a, b коэффициентоо тохируулаад шидээрэй."); draw(null);
+}
+function shoot() {
+  const s = values(), r = outcome(s);
+  animate(1300, draw, () => {
+    tries++;
+    if (r.hit && !solved) { wins++; solved = true; }
+    let why = r.y > H + 0.15 ? "Бөмбөг цагирагаас дээгүүр өнгөрлөө." : r.y < H - 0.15 ? "Бөмбөг цагирагт хүрсэнгүй, доогуур байна." : "Бөмбөг цагирагт доороос нь очлоо. Нумыг илүү өндөр болго.";
+    say(r.hit ? "Орлоо! Гоё шидэлт." : why + " Дахиад оролдоорой!", r.hit ? "ok" : "no");
+    const px = -s.b / (2 * s.a);
+    $("facts").innerHTML += `<p>y(${d}) = <b>${num(r.y, 2)} м</b></p><p>Орой: x₀ = −b / (2a) = <b>${num(px, 2)}</b>, y₀ = <b>${num(f(s, px), 2)} м</b></p>`;
+    score();
+  });
+}
+function round() {
+  stop(); d = pick([4, 5, 6, 7].filter((n) => n !== d)); solved = false;
+  $("goal").textContent = `Даалгавар: (0; 2) цэгээс шидэж, (${d}; 3) цэг дэх сагсанд доош чиглэсэн бөмбөг оруул.`;
+  refresh(); score();
+}
+bind(["a", "b"], refresh); $("go").addEventListener("click", shoot); $("next").addEventListener("click", round); round();
+</script>
+</body>
+</html>

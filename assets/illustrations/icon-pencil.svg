@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-pencil-title icon-pencil-desc">
+  <title id="icon-pencil-title">Харандаа</title>
+  <desc id="icon-pencil-desc">Сорил бөглөх харандаа.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <g transform="rotate(45 60 60)">
+  <rect x="48" y="22" width="24" height="62" rx="2" style="fill:var(--il-sun);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 24L60 82" style="fill:none;stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="48" y="8" width="24" height="16" rx="5" style="fill:var(--il-pink);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M48 84H72L60 108Z" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M55.5 99H64.5L60 108Z" style="fill:var(--il-olive-dark)"/>
+  </g>
+</svg>

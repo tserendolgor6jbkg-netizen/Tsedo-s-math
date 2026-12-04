@@ -104,6 +104,10 @@
       }
     });
   }
+  // Зөв бол баяр хүргэх дүрс, буруу бол урам өгөх тарвага. Нэмсний дараа fillIcons дуудна.
+  const cheerMarkup = (correct, label = correct ? "Зөв!" : "Дахиад оролдоорой!") =>
+    `<div class="cheer ${correct ? "cheer-ok" : "cheer-try"}"><span class="sim-icon" data-icon="${correct ? "celebrate" : "marmot"}" aria-hidden="true"></span><strong>${label}</strong></div>`;
+  const AWARD_ICONS = ["trophy", "medal", "star"];
   const GRADE_ICONS = { 10: "graph", 11: "unitcircle", 12: "integral" };
 
   async function updateGradeBanner(key = bannerKey()) {
@@ -392,7 +396,7 @@
       ? data.classes.map((item) => `<div class="home-class"><h3>${escapeHtml(item.name)}</h3>${goalBar(item)}</div>`).join("")
       : `<p class="home-empty">Та энэ түвшний ангид элсээгүй байна.</p><a class="filter-button home-button" href="#classroom">Ангид элсэх</a>`;
     const badges = data.badges.length
-      ? `<div class="badge-list">${data.badges.map((badge) => `<span class="badge-pill">🏅 ${escapeHtml(BADGE_NAMES[badge.badge_code] || badge.badge_code)}</span>`).join("")}</div>`
+      ? `<div class="badge-list">${data.badges.map((badge) => `<span class="badge-pill"><span class="award-icon" data-icon="medal" aria-hidden="true"></span>${escapeHtml(BADGE_NAMES[badge.badge_code] || badge.badge_code)}</span>`).join("")}</div>`
       : `<p class="home-empty">Энэ долоо хоногт тэмдэг аваагүй байна.</p>`;
     return `<section class="home-card"><div class="home-card-head"><h2>Анги ба амжилт</h2></div>${classes}<h3 class="home-sub">Энэ долоо хоногийн тэмдэг</h3>${badges}</section>`;
   }
@@ -680,7 +684,7 @@
 
     const exercise = game.questions[game.index];
     const feedback = game.feedback
-      ? `<div class="chapter-game-feedback ${game.feedback.correct ? "correct" : "incorrect"}">${game.feedback.correct ? `Зөв! +${game.feedback.points_earned} оноо${game.feedback.bonus_points ? ` – хурдны бонус +${game.feedback.bonus_points}` : ""}` : "Одоохондоо оноо нэмэгдсэнгүй. Дараагийн бодлогоо оролдоорой."}</div><button class="filter-button chapter-game-next" type="button" data-next-chapter-game="${escapeHtml(chapter.id)}">${game.index === game.questions.length - 1 ? "Дүн харах" : "Дараагийн бодлого →"}</button>`
+      ? `${cheerMarkup(game.feedback.correct)}<div class="chapter-game-feedback ${game.feedback.correct ? "correct" : "incorrect"}">${game.feedback.correct ? `Зөв! +${game.feedback.points_earned} оноо${game.feedback.bonus_points ? ` – хурдны бонус +${game.feedback.bonus_points}` : ""}` : "Одоохондоо оноо нэмэгдсэнгүй. Дараагийн бодлогоо оролдоорой."}</div><button class="filter-button chapter-game-next" type="button" data-next-chapter-game="${escapeHtml(chapter.id)}">${game.index === game.questions.length - 1 ? "Дүн харах" : "Дараагийн бодлого →"}</button>`
       : `<form class="chapter-game-form" data-chapter-game="${escapeHtml(chapter.id)}"><label for="game-answer-${escapeHtml(chapter.id)}">Хариулт<input id="game-answer-${escapeHtml(chapter.id)}" name="answer" required maxlength="1000" autocomplete="off"></label><button class="primary-button action-button" type="submit">Шалгах ✨</button></form>`;
 
     return `<div class="chapter-game-card"><div class="chapter-game-intro"><span class="chapter-game-icon">🎯</span><div><strong>${escapeHtml(title)} – ${game.index + 1}/3</strong><span>${escapeHtml(exercise.topic)} – Оноо: ${game.score}</span></div></div><div class="chapter-game-progress" role="progressbar" aria-label="Тоглоомын явц" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${game.index + (game.feedback ? 1 : 0)}"><span style="width:${((game.index + (game.feedback ? 1 : 0)) / 3) * 100}%"></span></div><h4 class="chapter-game-question">${escapeHtml(exercise.prompt)}</h4><div class="chapter-game-area" id="chapter-game-${escapeHtml(chapter.id)}">${feedback}</div></div>`;
@@ -841,6 +845,7 @@
       return !query || text.includes(query);
     });
     chapterGrid.innerHTML = visible.map(chapterCard).join("");
+    fillIcons(chapterGrid);
     const currentCard = !query && !filterStarred ? chapterGrid.querySelector(`[data-chapter="${CSS.escape(currentPosition().chapterId || "")}"]`) : null;
     currentCard?.classList.add("expanded");
     currentCard?.querySelector(".chapter-summary").setAttribute("aria-expanded", "true");
@@ -1546,8 +1551,9 @@
     }
     const question = eeshGame.questions[eeshGame.index];
     const feedback = eeshGame.feedback
-      ? `<div class="chapter-game-feedback ${eeshGame.feedback.correct ? "correct" : "incorrect"}">${eeshGame.feedback.correct ? `Зөв! +${question.points} оноо` : `Буруу. Зөв хариу: ${escapeHtml(question.answer)}`}<p>${escapeHtml(question.explanation)}</p></div><button class="filter-button" type="button" data-next-eesh-game>${eeshGame.index === eeshGame.questions.length - 1 ? "Дүн харах" : "Дараагийн бодлого →"}</button>`
+      ? `${cheerMarkup(eeshGame.feedback.correct)}<div class="chapter-game-feedback ${eeshGame.feedback.correct ? "correct" : "incorrect"}">${eeshGame.feedback.correct ? `Зөв! +${question.points} оноо` : `Буруу. Зөв хариу: ${escapeHtml(question.answer)}`}<p>${escapeHtml(question.explanation)}</p></div><button class="filter-button" type="button" data-next-eesh-game>${eeshGame.index === eeshGame.questions.length - 1 ? "Дүн харах" : "Дараагийн бодлого →"}</button>`
       : `<form class="chapter-game-form" id="eeshGameForm"><label for="eeshGameAnswer">Хариулт<input id="eeshGameAnswer" name="answer" required maxlength="1000" autocomplete="off"></label><button class="primary-button action-button" type="submit">Шалгах</button></form>`;
+    queueMicrotask(() => fillIcons(host));
     host.innerHTML = `<div class="chapter-game-intro"><span class="chapter-game-icon">🎯</span><div><strong>${escapeHtml(question.topic)} – ${eeshGame.index + 1}/${eeshGame.questions.length}</strong><span>Оноо: ${eeshGame.score}</span></div></div><div class="chapter-game-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${eeshGame.questions.length}" aria-valuenow="${eeshGame.index + (eeshGame.feedback ? 1 : 0)}"><span style="width:${((eeshGame.index + (eeshGame.feedback ? 1 : 0)) / eeshGame.questions.length) * 100}%"></span></div><h4 class="chapter-game-question">${escapeHtml(question.prompt)}</h4>${feedback}`;
   }
 
@@ -2027,9 +2033,10 @@
     const question = dailyQuiz.questions[0];
     const prior = learningState.attempts.find((attempt) => attempt.quiz_id === dailyQuiz.quiz_id);
     const results = dailyResult?.quiz_id === dailyQuiz.quiz_id
-    ? `<div class="quiz-feedback"><strong class="${dailyResult.answers[0].correct ? "correct" : "incorrect"}">${dailyResult.answers[0].correct ? "Зөв хариуллаа!" : `Зөв хариу: ${escapeHtml(dailyResult.answers[0].expected_answer)}`} / оноо ${dailyResult.points_earned}/${dailyResult.points_possible}</strong><p>${escapeHtml(dailyResult.answers[0].explanation)}</p></div>`
+    ? `${cheerMarkup(dailyResult.answers[0].correct)}<div class="quiz-feedback"><strong class="${dailyResult.answers[0].correct ? "correct" : "incorrect"}">${dailyResult.answers[0].correct ? "Зөв хариуллаа!" : `Зөв хариу: ${escapeHtml(dailyResult.answers[0].expected_answer)}`} / оноо ${dailyResult.points_earned}/${dailyResult.points_possible}</strong><p>${escapeHtml(dailyResult.answers[0].explanation)}</p></div>`
     : "";
     host.innerHTML = `<div class="learning-feature-card daily-card"><div class="feature-kicker">ӨДӨР БҮР – ${escapeHtml(dailyQuiz.quiz_id.slice(-2))}</div><h3>${escapeHtml(dailyQuiz.title)}</h3><p>Бодлогыг I бүлгийн нийтлэгдсэн дасгалын сангаас сонгов. Өдөрт нэг удаа илгээж болно.</p>${prior ? `<div class="quiz-feedback"><strong>Өдрийн сорил гүйцэтгэсэн</strong><p>Оноо: ${prior.points_earned}/${prior.max_points} – ${escapeHtml(prior.submitted_at)}</p></div>` : `<form class="daily-quiz-form" data-question="${escapeHtml(question.id)}"><strong>${escapeHtml(question.prompt)}</strong><label>Таны хариу<input name="answer" required maxlength="1000" autocomplete="off"></label><button class="primary-button action-button">Өдрийн сорил илгээх</button></form>`}${results}</div>`;
+    fillIcons(host);
   }
 
   async function openLesson(lessonId, markViewed = true) {
@@ -2226,7 +2233,8 @@
     try {
       const data = new FormData(form);
       const result = await post(`/api/exercises/${encodeURIComponent(form.dataset.id)}/attempts`, { answer: data.get("answer"), confidence: data.get("confidence") });
-      form.nextElementSibling.innerHTML = `<strong class="${result.correct ? "correct" : "incorrect"}">${result.correct ? "Зөв!" : "Дахин оролдоорой"}</strong><p>${escapeHtml(result.message)} ${result.points_earned}/${result.points_possible} оноо</p><p>${escapeHtml(result.explanation)}</p><p class="hint">Санамж: ${escapeHtml(result.hint)}</p>`;
+      form.nextElementSibling.innerHTML = `${cheerMarkup(result.correct)}<p>${escapeHtml(result.message)} ${result.points_earned}/${result.points_possible} оноо</p><p>${escapeHtml(result.explanation)}</p><p class="hint">Санамж: ${escapeHtml(result.hint)}</p>`;
+      fillIcons(form.nextElementSibling);
       showToast(result.correct ? `Зөв хариуллаа! +${result.points_earned} оноо.` : "Хариулт хадгалагдлаа.");
       const exercise = exercises.find((item) => item.id === form.dataset.id);
       if (exercise?.tried !== undefined) {
@@ -2472,7 +2480,8 @@
           answer: new FormData(event.currentTarget).get("answer"),
           elapsed_seconds: Math.floor((Date.now() - startedAt) / 1000)
         });
-        $("#gameResult").innerHTML = `<p class="${result.correct ? "correct" : "incorrect"}">${result.correct ? "Зөв хариулт!" : "Дараагийн удаа амжилт хүсье."} – +${result.points_earned} оноо${result.bonus_points ? ` – хурдны нэмэлт +${result.bonus_points}` : ""}</p>`;
+        $("#gameResult").innerHTML = `${cheerMarkup(result.correct)}<p class="${result.correct ? "correct" : "incorrect"}">${result.correct ? "Зөв хариулт!" : "Дараагийн удаа амжилт хүсье."} – +${result.points_earned} оноо${result.bonus_points ? ` – хурдны нэмэлт +${result.bonus_points}` : ""}</p>`;
+        fillIcons($("#gameResult"));
         renderProgress();
         await refreshLeaderboard();
       } catch (error) {
@@ -2485,7 +2494,8 @@
     if (currentUser?.role !== "student") return;
     try {
       const { leaderboard } = await api("/api/leaderboard");
-      $("#leaderboard").innerHTML = `<h4>Онооны жагсаалт</h4>${leaderboard.slice(0, 10).map((person, index) => `<div class="leader-row"><span>${index + 1}. ${escapeHtml(person.display_name)}</span><strong>${person.points} оноо</strong></div>`).join("") || "<p>Оноо бүртгэгдээгүй байна.</p>"}`;
+      $("#leaderboard").innerHTML = `<h4 class="leader-title"><span class="award-icon" data-icon="trophy" aria-hidden="true"></span>Онооны жагсаалт</h4>${leaderboard.slice(0, 10).map((person, index) => `<div class="leader-row"><span>${index < AWARD_ICONS.length && person.points > 0 ? `<span class="award-icon" data-icon="${AWARD_ICONS[index]}" aria-hidden="true"></span>` : ""}${index + 1}. ${escapeHtml(person.display_name)}</span><strong>${person.points} оноо</strong></div>`).join("") || "<p>Оноо бүртгэгдээгүй байна.</p>"}`;
+      fillIcons($("#leaderboard"));
     } catch (error) {
       showToast(error.message);
     }
@@ -3088,14 +3098,20 @@
     return Object.keys(SIMULATION_THEMES).find((key) => SIMULATION_THEMES[key].test(words)) || "joystick";
   }
 
-  // Сэдвийн карт: яг тэр сэдвийн тоглоом байвал л "Тоглох" товч гарна (зөвхөн дүрс таарах нь хангалтгүй).
+  const themeGame = (key, grade, title) => ({ id: `builtin-game-${key}`, grade, title, kind: "file", frame_url: `/api/simulations/builtin-game-${key}/frame` });
+  const THEME_BUILTINS = { rocket: themeGame("rocket", "10", "Пуужин хөөргөх"), basketball: themeGame("basketball", "10", "Сагсан бөмбөг шидэх"),
+    bank: themeGame("bank", "11", "Банкны хүүгийн өсөлт"), speed: themeGame("speed", "11", "Машины хурд ба уламжлал") };
+  // Сэдвийн карт: сонгосон ангид яг тэр сэдвийн симуляци байвал түүнийг, үгүй бол бэлэн тоглоомыг нээнэ.
   const THEME_GAMES = { rocket: /пуужин/, basketball: /сагс/, bank: /банк|нийлмэл хүү/, speed: /машин|хурд/ };
   function renderSimulationThemes() {
     document.querySelectorAll("[data-sim-theme]").forEach((card) => {
       const match = simulations.find((item) => THEME_GAMES[card.dataset.simTheme].test(`${item.title} ${item.topic}`.toLocaleLowerCase("mn")));
-      card.querySelector(".sim-theme-action").innerHTML = match
-        ? `<button class="filter-button" type="button" data-play-simulation="${escapeHtml(match.id)}" aria-label="${escapeHtml(plainTitle(match.title))} тоглох">Тоглох ▶</button>`
-        : `<small>${currentUser ? "Энэ ангид тоглоом хараахан алга." : "Нэвтэрч тоглоомуудыг үзнэ."}</small>`;
+      const builtin = THEME_BUILTINS[card.dataset.simTheme];
+      const item = match || builtin;
+      const note = match ? "" : `<small>${builtin.grade}-р ангийн сэдэв</small>`;
+      card.querySelector(".sim-theme-action").innerHTML = currentUser
+        ? `<button class="filter-button" type="button" data-play-simulation="${escapeHtml(item.id)}" aria-label="${escapeHtml(plainTitle(item.title))} тоглох">Тоглох ▶</button>${note}`
+        : "<small>Нэвтэрч тоглоно.</small>";
     });
     fillIcons($("#simulations"));
   }
@@ -3153,7 +3169,7 @@
   }
 
   function playSimulation(id) {
-    const item = simulations.find((entry) => entry.id === id);
+    const item = simulations.find((entry) => entry.id === id) || Object.values(THEME_BUILTINS).find((entry) => entry.id === id);
     if (!item) return;
     const frame = item.kind === "link"
       ? `<iframe title="${escapeHtml(plainTitle(item.title))}" src="${escapeHtml(item.url)}" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" allowfullscreen></iframe>`
@@ -3192,6 +3208,7 @@
     await loadSimulations();
   }
 
+  fillIcons($("#eesh"));
   $("#playFirstSimulation").addEventListener("click", () => {
     if (!currentUser) return requireLogin();
     if (!simulations.length) return showToast("Энэ ангид симуляци одоогоор алга.");

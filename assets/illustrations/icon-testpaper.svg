@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-testpaper-title icon-testpaper-desc">
+  <title id="icon-testpaper-title">Сорилын хуудас</title>
+  <desc id="icon-testpaper-desc">Хариултын дугуйтай сорилын хуудас.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="26" y="12" width="68" height="96" rx="8" style="fill:var(--il-cream);stroke:var(--il-olive-dark);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="42" cy="34" r="7" style="fill:var(--il-sky);stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 34L82 34" style="fill:none;stroke:var(--il-olive);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="42" cy="56" r="7" style="fill:var(--il-sun);stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 56L82 56" style="fill:none;stroke:var(--il-olive);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="42" cy="78" r="7" style="fill:var(--il-sky);stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M56 78L82 78" style="fill:none;stroke:var(--il-olive);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M38 94H82" style="fill:none;stroke:var(--il-pink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

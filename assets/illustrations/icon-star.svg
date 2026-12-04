@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-star-title icon-star-desc">
+  <title id="icon-star-title">Од</title>
+  <desc id="icon-star-desc">Шагналын таван хошуу од.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60.0 11.0L46.2 44.1L10.5 46.9L37.7 70.2L29.4 105.1L60.0 86.4L90.6 105.1L82.3 70.2L109.5 46.9L73.8 44.1Z" style="fill:var(--il-sun);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60.0 41.0L54.2 55.0L39.1 56.2L50.6 66.1L47.1 80.8L60.0 72.9L72.9 80.8L69.4 66.1L80.9 56.2L65.8 55.0Z" style="fill:var(--il-cream);stroke:var(--il-gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

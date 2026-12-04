@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пуужин хөөргөх</title>
+<style>
+:root{--olive:#6B7F3A;--dark:#4E5E2A;--pinkl:#EFE3EF;--pink:#C98BB9;--cream:#F4F1E8;--wood:#8A5A2B;--gold:#E7B96A;--sun:#F2C14E;--sky:#DCEBF2}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--cream);color:#2f3a19;font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{margin:0 0 4px;font-size:22px;color:var(--dark)}
+p{margin:6px 0}
+.goal{padding:10px 12px;border:2px solid var(--pink);border-radius:12px;background:var(--pinkl);font-weight:600}
+svg{display:block;width:100%;height:auto;margin:10px 0;border:2px solid var(--olive);border-radius:12px;background:var(--sky)}
+svg text{font:600 14px system-ui,"Segoe UI",sans-serif;fill:#2f3a19}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.control{display:block;padding:8px 12px;border-radius:12px;background:#fff;font-weight:600}
+.control input{width:100%;height:34px;accent-color:var(--olive)}
+.control output{float:right;color:var(--dark)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+button{min-height:46px;padding:8px 20px;border:2px solid var(--dark);border-radius:12px;background:var(--olive);color:#fff;font:700 16px system-ui,"Segoe UI",sans-serif;cursor:pointer}
+button.alt{background:#fff;color:var(--dark)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.msg{min-height:24px;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700}
+.msg.ok{background:#e4eecb;color:var(--dark)}
+.msg.no{background:var(--pinkl);color:#6d2f5b}
+.facts{padding:10px 12px;border-radius:12px;background:#fff}
+.score{font-weight:700;color:var(--wood)}
+@media (max-width:500px){svg text{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Пуужин хөөргөх</h1>
+<p>Хурд, өнцөг сонгоход пуужин ямар параболаар нисэхийг туршаарай.</p>
+<p class="goal" id="goal"></p>
+<svg id="scene" viewBox="0 0 640 340" role="img" aria-label="Пуужин хөөргөх"></svg>
+<div class="controls"><label class="control">Эхний хурд<output id="vOut"></output><input type="range" id="v" min="10" max="40" step="1" value="25"></label><label class="control">Хөөргөх өнцөг<output id="aOut"></output><input type="range" id="a" min="15" max="80" step="1" value="45"></label></div>
+<div class="buttons"><button type="button" id="go">Хөөргөх</button><button type="button" class="alt" id="next">Шинэ даалгавар</button></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="facts" id="facts"></div>
+<p class="score" id="score"></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const num = (value, digits) => Number(value.toFixed(digits)).toString();
+const money = (value) => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + "₮";
+let wins = 0, tries = 0, timer = 0, busy = false;
+function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+function score() { $("score").textContent = "Оносон: " + wins + ", оролдлого: " + tries; }
+function stop() { cancelAnimationFrame(timer); busy = false; $("go").disabled = false; }
+function animate(duration, frame, done) {
+  cancelAnimationFrame(timer); busy = true; $("go").disabled = true;
+  const finish = () => { frame(1); busy = false; $("go").disabled = false; done(); };
+  if (still) return finish();
+  let start = null;
+  const step = (now) => {
+    if (start === null) start = now;
+    const p = (now - start) / duration;
+    if (p >= 1) return finish();
+    frame(p); timer = requestAnimationFrame(step);
+  };
+  timer = requestAnimationFrame(step);
+}
+function bind(ids, handler) { ids.forEach((id) => $(id).addEventListener("input", () => { if (busy) stop(); handler(); })); }
+
+const G = 9.8, S = 3.55, X0 = 24, Y0 = 306;
+let target = 60, solved = false;
+const X = (x) => X0 + x * S, Y = (y) => Y0 - y * S;
+const values = () => ({ v: +$("v").value, a: +$("a").value, r: +$("a").value * Math.PI / 180 });
+const flight = ({ v, r }) => ({ T: 2 * v * Math.sin(r) / G, L: v * v * Math.sin(2 * r) / G, H: (v * Math.sin(r)) ** 2 / (2 * G), k: Math.tan(r), m: G / (2 * (v * Math.cos(r)) ** 2) });
+function rocketShape(x, y, deg) {
+  return `<g transform="translate(${x} ${y}) rotate(${90 - deg})"><path d="M0 -16Q9 -7 8 9H-8Q-9 -7 0 -16Z" fill="#EFE3EF" stroke="#4E5E2A" stroke-width="2"/><circle cy="-3" r="3.5" fill="#DCEBF2" stroke="#4E5E2A"/><path d="M-8 3L-14 13H-8ZM8 3L14 13H8Z" fill="#6B7F3A"/><path d="M-5 10Q0 22 5 10Z" fill="#F2C14E"/></g>`;
+}
+function draw(p) {
+  const s = values(), f = flight(s);
+  let body = `<rect y="${Y0}" width="640" height="40" fill="#6B7F3A"/>`;
+  for (let x = 0; x <= 160; x += 20) body += `<path d="M${X(x)} ${Y0}v6" stroke="#F4F1E8" stroke-width="2"/><text x="${X(x)}" y="${Y0 + 22}" text-anchor="middle" style="fill:#fff">${x}</text>`;
+  body += `<rect x="${X(target - 2)}" y="${Y0 - 6}" width="${4 * S}" height="8" fill="#F2C14E" stroke="#8A5A2B" stroke-width="2"/><path d="M${X(target)} ${Y0 - 6}v-34" stroke="#8A5A2B" stroke-width="3"/><path d="M${X(target)} ${Y0 - 40}l18 7l-18 7Z" fill="#C98BB9"/>`;
+  if (p === null) {
+    body += `<path d="M${X(0)} ${Y0}l${52 * Math.cos(s.r)} ${-52 * Math.sin(s.r)}" stroke="#8A5A2B" stroke-width="3" stroke-dasharray="6 5"/>` + rocketShape(X(0), Y0 - 12, s.a);
+  } else {
+    const end = f.T * p; let d = "";
+    for (let i = 0; i <= 60; i++) { const t = end * i / 60; d += (i ? "L" : "M") + X(s.v * Math.cos(s.r) * t) + " " + Y(s.v * Math.sin(s.r) * t - G * t * t / 2); }
+    const x = s.v * Math.cos(s.r) * end, y = s.v * Math.sin(s.r) * end - G * end * end / 2;
+    const heading = Math.atan2(s.v * Math.sin(s.r) - G * end, s.v * Math.cos(s.r)) * 180 / Math.PI;
+    body += `<path d="${d}" fill="none" stroke="#C98BB9" stroke-width="4" stroke-dasharray="9 6"/>` + rocketShape(X(x), Y(Math.max(y, 0)) - (p === 1 ? 6 : 0), heading);
+  }
+  $("scene").innerHTML = body;
+}
+function refresh() {
+  const s = values(), f = flight(s);
+  $("vOut").textContent = s.v + " м/с"; $("aOut").textContent = s.a + "°";
+  $("facts").innerHTML = `<p>Траектор (парабол): <b>y = ${num(f.k, 3)}x − ${num(f.m, 4)}x²</b></p><p>Томьёо: y = x tg α − gx² / (2v² cos²α), g = 9.8 м/с²</p>`;
+  say("Хурд, өнцгөө тохируулаад хөөргөнө үү."); draw(null);
+}
+function launch() {
+  const f = flight(values());
+  animate(1600, draw, () => {
+    tries++;
+    const miss = f.L - target;
+    const hit = Math.abs(miss) <= 2;
+    if (hit && !solved) { wins++; solved = true; }
+    say(hit ? "Онолоо! Пуужин талбайд буулаа." : (miss > 0 ? `${num(miss, 1)} м хол бууллаа.` : `${num(-miss, 1)} м дутуу бууллаа.`) + " Дахиад оролдоорой!", hit ? "ok" : "no");
+    $("facts").innerHTML += `<p>Нислэгийн алсын зай L = v² sin 2α / g = <b>${num(f.L, 1)} м</b></p><p>Хамгийн их өндөр H = v² sin²α / (2g) = <b>${num(f.H, 1)} м</b> (параболын оройн ордината)</p>`;
+    score();
+  });
+}
+function round() {
+  stop(); let next; do next = 25 + Math.floor(Math.random() * 91); while (Math.abs(next - target) < 10);
+  target = next; solved = false;
+  $("goal").textContent = `Даалгавар: пуужинг ${target} м зайд байгаа талбайд (±2 м) буулга.`;
+  refresh(); score();
+}
+bind(["v", "a"], refresh); $("go").addEventListener("click", launch); $("next").addEventListener("click", round); round();
+</script>
+</body>
+</html>

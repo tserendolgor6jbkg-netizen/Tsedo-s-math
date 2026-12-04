@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-medal-title icon-medal-desc">
+  <title id="icon-medal-title">Медаль</title>
+  <desc id="icon-medal-desc">Туузтай, одтой медаль.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M34 10H54L66 52H48ZM86 10H66L54 52H72Z" style="fill:var(--il-pink);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="76" r="32" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="76" r="23" style="fill:var(--il-sun);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60.0 61.0L56.0 70.5L45.7 71.4L53.6 78.1L51.2 88.1L60.0 82.8L68.8 88.1L66.4 78.1L74.3 71.4L64.0 70.5Z" style="fill:var(--il-cream);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

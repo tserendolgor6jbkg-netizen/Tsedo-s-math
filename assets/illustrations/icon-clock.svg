@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-clock-title icon-clock-desc">
+  <title id="icon-clock-title">Сорилын цаг</title>
+  <desc id="icon-clock-desc">Хугацаатай сорилын цаг.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="66" r="40" style="fill:var(--il-pink-light);stroke:var(--il-olive-dark);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="52" y="12" width="16" height="12" rx="4" style="fill:var(--il-olive);stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M90 30L98 38" style="fill:none;stroke:var(--il-olive-dark);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M90 66L95 66" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M81.2132 44.7868L84.7487 41.2513" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 36L60 31" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M38.7868 44.7868L35.2513 41.2513" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M30 66L25 66" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M38.7868 87.2132L35.2513 90.7487" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 96L60 101" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M81.2132 87.2132L84.7487 90.7487" style="fill:none;stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 66L60 42" style="fill:none;stroke:var(--il-wood);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 66L78 74" style="fill:none;stroke:var(--il-wood);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="66" r="5" style="fill:var(--il-olive-dark)"/>
+</svg>

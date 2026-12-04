@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-trophy-title icon-trophy-desc">
+  <title id="icon-trophy-title">Цом</title>
+  <desc id="icon-trophy-desc">Тэргүүн байрын одтой цом.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M38 28H22Q22 54 44 58M82 28H98Q98 54 76 58" style="fill:none;stroke:var(--il-wood);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M36 16H84V40Q84 70 60 70Q36 70 36 40Z" style="fill:var(--il-sun);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="54" y="70" width="12" height="18" rx="2" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="36" y="88" width="48" height="18" rx="5" style="fill:var(--il-olive);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60.0 25.0L56.0 34.5L45.7 35.4L53.6 42.1L51.2 52.1L60.0 46.8L68.8 52.1L66.4 42.1L74.3 35.4L64.0 34.5Z" style="fill:var(--il-cream);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

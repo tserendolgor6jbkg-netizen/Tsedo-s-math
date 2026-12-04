@@ -1,0 +1,34 @@
+[
+  {
+    "id": "builtin-game-rocket",
+    "grade": "10",
+    "topic": "Квадрат функц",
+    "title": "Пуужин хөөргөх",
+    "description": "Хурд, өнцгөө сонгож пуужинг талбайд буулга. Траектор нь парабол.",
+    "filename": "rocket.html"
+  },
+  {
+    "id": "builtin-game-basketball",
+    "grade": "10",
+    "topic": "Квадрат функц",
+    "title": "Сагсан бөмбөг шидэх",
+    "description": "y = ax² + bx + 2 параболын коэффициентоор бөмбөгөө сагсанд оруул.",
+    "filename": "basketball.html"
+  },
+  {
+    "id": "builtin-game-bank",
+    "grade": "11",
+    "topic": "Геометр прогресс",
+    "title": "Банкны хүүгийн өсөлт",
+    "description": "Нийлмэл хүүгээр зорилгодоо хэдэн жилд хүрэхийг таа.",
+    "filename": "bank.html"
+  },
+  {
+    "id": "builtin-game-speed",
+    "grade": "11",
+    "topic": "Уламжлал",
+    "title": "Машины хурд ба уламжлал",
+    "description": "s(t) замын функцээс хурдыг олж, зөв агшинг сонго.",
+    "filename": "speed.html"
+  }
+]
