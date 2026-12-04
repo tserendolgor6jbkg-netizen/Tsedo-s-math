@@ -36,6 +36,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 
 import assessment_center
+from answer_choices import exercise_choices
 from assessment_center import XlsxCell
 
 ROOT = Path(__file__).resolve().parent
@@ -593,14 +594,19 @@ def eesh_pdf_summary(row: sqlite3.Row, user: sqlite3.Row, attempt: sqlite3.Row |
 
 
 
+def public_questions(questions: list[dict]) -> list[dict]:
+    """Сорилын асуултаас хариуг хасаж, бичихэд төвөгтэй бол сонголт нэмнэ."""
+    pool = [question["answer"] for question in questions]
+    result = []
+    for question in questions:
+        record = {key: value for key, value in question.items() if key != "answer"}
+        choices = exercise_choices(f'{question["id"]}:{question["prompt"]}', question["answer"], answer_matches, pool)
+        result.append(record | ({"choices": choices} if choices else {}))
+    return result
+
+
 def public_lesson(lesson: dict) -> dict:
-    return {
-        **lesson,
-        "quiz": [
-            {key: value for key, value in question.items() if key != "answer"}
-            for question in lesson["quiz"]
-        ],
-    }
+    return {**lesson, "quiz": public_questions(lesson["quiz"])}
 
 
 def lesson_media_catalog(user_id: str | None = None) -> dict[str, list[dict]]:
@@ -700,8 +706,22 @@ def parse_video_link(raw: str) -> dict:
 PREVIEW_LOCK = threading.Lock()
 
 
+def run_powerpoint(script: str, env: dict) -> None:
+    """Энэ компьютер дээрх PowerPoint-оор скрипт ажиллуулна. Нээлттэй өөр файл байвал PowerPoint-ыг хаахгүй."""
+    import subprocess
+    wrapped = (
+        "$ErrorActionPreference='Stop';"
+        "$app=New-Object -ComObject PowerPoint.Application;"
+        "$p=$null;"
+        "try{$p=$app.Presentations.Open($env:PPT_SRC,-1,-1,0);" + script + "}"
+        "finally{if($p){$p.Close()};if($app.Presentations.Count -eq 0){$app.Quit()}}"
+    )
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", wrapped],
+                   env={**os.environ, **env}, timeout=300, check=True, capture_output=True)
+
+
 def ensure_presentation_preview(media_id: str, source: Path) -> Path:
-    """PowerPoint файлыг (энэ компьютер дээрх PowerPoint-оор) PDF болгон хөрвүүлж, дотроо харуулна."""
+    """PowerPoint файлыг PDF болгон хөрвүүлнэ (слайдаар үзүүлж чадахгүй үеийн нөөц)."""
     target = LESSON_MEDIA_DIR / f"lesson-{media_id}.preview.pdf"
     if target.is_file() and target.stat().st_size > 0:
         return target
@@ -711,17 +731,10 @@ def ensure_presentation_preview(media_id: str, source: Path) -> Path:
         if os.name != "nt":
             raise APIError(HTTPStatus.NOT_FOUND, "Энэ серверт PowerPoint-ыг шууд харуулах боломжгүй. Татаж аваарай.")
         import subprocess
-        script = (
-            "$ErrorActionPreference='Stop';"
-            "$app=New-Object -ComObject PowerPoint.Application;"
-            "try{$p=$app.Presentations.Open($env:PPT_SRC,$true,$true,$false);"
-            "$p.SaveAs($env:PPT_DST,32);$p.Close()}finally{$app.Quit()}"
-        )
         temporary = LESSON_MEDIA_DIR / f".preview-{media_id}.pdf"
-        env = {**os.environ, "PPT_SRC": str(source.resolve()), "PPT_DST": str(temporary.resolve())}
         try:
-            subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                           env=env, timeout=180, check=True, capture_output=True)
+            run_powerpoint("$p.SaveAs($env:PPT_DST,32)",
+                           {"PPT_SRC": str(source.resolve()), "PPT_DST": str(temporary.resolve())})
             temporary.replace(target)
         except (OSError, subprocess.SubprocessError) as error:
             print(f"[PPT -> PDF АЛДАА] {type(error).__name__}", file=sys.stderr, flush=True)
@@ -729,6 +742,83 @@ def ensure_presentation_preview(media_id: str, source: Path) -> Path:
         finally:
             temporary.unlink(missing_ok=True)
     return target
+
+
+# Слайд бүрийг, дарахад гарч ирдэг (entrance) болон алга болдог (exit) дүрсийг нь алхам болгон зураг болгоно.
+# TriggerType 1 = товшиход; бусад нь өмнөх алхамтайгаа хамт.
+SLIDE_EXPORT_SCRIPT = (
+    "$w=1600;$h=[int](1600*$p.PageSetup.SlideHeight/$p.PageSetup.SlideWidth);$counts=@();$n=0;"
+    "foreach($s in $p.Slides){"
+    "if($s.SlideShowTransition.Hidden){continue};$n++;"
+    "$seq=$s.TimeLine.MainSequence;$click=0;$moves=@{};"
+    "for($i=1;$i -le $seq.Count;$i++){$e=$seq.Item($i);"
+    "if($e.Timing.TriggerType -eq 1){$click++};"
+    "$id=[string]$e.Shape.Id;"
+    "if(-not $moves.ContainsKey($id)){$moves[$id]=@{shape=$e.Shape;enter=-1;exit=-1}};"
+    "if($e.Exit){if($moves[$id].exit -lt 0){$moves[$id].exit=$click}}"
+    "elseif($e.EffectType -le 58 -and $moves[$id].enter -lt 0){$moves[$id].enter=$click}};"
+    "if($click -gt 60){$click=0;$moves=@{}};"
+    "for($k=0;$k -le $click;$k++){"
+    "foreach($m in $moves.Values){$on=$true;"
+    "if($m.enter -ge 0 -and $k -lt $m.enter){$on=$false};"
+    "if($m.exit -ge 0 -and $k -ge $m.exit){$on=$false};"
+    "$m.shape.Visible=$(if($on){-1}else{0})};"
+    "$s.Export((Join-Path $env:PPT_DST ('s{0:d3}-{1:d2}.jpg' -f $n,$k)),'JPG',$w,$h)};"
+    "$counts+=($click+1)};"
+    "Set-Content -Path (Join-Path $env:PPT_DST 'steps.txt') -Value ($counts -join ',') -Encoding ascii"
+)
+SLIDE_LOCK = threading.Lock()
+
+
+def slide_directory(media_id: str) -> Path:
+    return LESSON_MEDIA_DIR / f"lesson-{media_id}.slides"
+
+
+def read_slide_steps(folder: Path) -> list[int] | None:
+    try:
+        return [int(part) for part in (folder / "steps.txt").read_text("ascii").strip().split(",")]
+    except (OSError, ValueError):
+        return None
+
+
+def ensure_presentation_slides(media_id: str, source: Path) -> list[int]:
+    """Слайд бүрийн алхмын тоог буцаана; зургуудыг анх удаа үүсгэж хадгална."""
+    folder = slide_directory(media_id)
+    if steps := read_slide_steps(folder):
+        return steps
+    unavailable = APIError(HTTPStatus.NOT_FOUND, "Слайдаар харуулж чадсангүй.", "slides_unavailable")
+    if os.name != "nt":
+        raise unavailable
+    import subprocess
+    with SLIDE_LOCK:
+        if steps := read_slide_steps(folder):
+            return steps
+        temporary = LESSON_MEDIA_DIR / f".slides-{media_id}"
+        shutil.rmtree(temporary, ignore_errors=True)
+        try:
+            temporary.mkdir(parents=True)
+            run_powerpoint(SLIDE_EXPORT_SCRIPT,
+                           {"PPT_SRC": str(source.resolve()), "PPT_DST": str(temporary.resolve())})
+            if not read_slide_steps(temporary):
+                raise unavailable
+            shutil.rmtree(folder, ignore_errors=True)
+            temporary.rename(folder)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"[PPT -> СЛАЙД АЛДАА] {type(error).__name__}", file=sys.stderr, flush=True)
+            raise unavailable from error
+        finally:
+            shutil.rmtree(temporary, ignore_errors=True)
+    return read_slide_steps(folder)
+
+
+def prepare_slides_later(media_id: str, source: Path) -> None:
+    """Багш файл оруулмагц слайдыг ард нь бэлтгэнэ: эхний сурагч хүлээхгүй."""
+    def work() -> None:
+        try:
+            ensure_presentation_slides(media_id, source)
+        except APIError:
+            pass
+    threading.Thread(target=work, daemon=True).start()
 
 
 def lesson_media_records(lesson_id: str, user_id: str | None = None) -> list[dict]:
@@ -1727,12 +1817,15 @@ def eesh_quiz_choices(seed: str, quiz: dict) -> dict[str, list[str]]:
     return result
 
 
-def safe_exercise(row: sqlite3.Row) -> dict:
-    return {
+def safe_exercise(row: sqlite3.Row, pool: list[str] | tuple = ()) -> dict:
+    """pool: ижил бүлгийн бусад хариултууд (үгэн хариултын сонголтод хэрэглэнэ)."""
+    record = {
         "id": row["id"], "chapter_id": row["chapter_id"], "topic": row["topic"],
         "level": row["level"], "prompt": row["prompt"], "points": row["points"],
         "criteria": json.loads(row["criteria_json"]),
     }
+    choices = exercise_choices(row["id"], row["answer_key"], answer_matches, pool)
+    return record | ({"choices": choices} if choices else {})
 
 
 def normalize_answer(value: str) -> str:
@@ -1983,7 +2076,7 @@ def parse_interval_set(text: str):
 
     def sort_key(item):
         low = item[0]
-        return (-1, 0) if low == "-inf" else (0, low)
+        return (-1, 0) if low == "-inf" else (1, 0) if low == "inf" else (0, low)
 
     return sorted(intervals, key=lambda it: (sort_key(it), it[1]))
 
@@ -2633,11 +2726,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/learning/quizzes/daily":
                 quiz = self.daily_quiz(valid_grade(query.get("grade", ["12"])[0]))
-                quiz["questions"] = [
-                    {key: value for key, value in question.items() if key != "answer"}
-                    for question in quiz["questions"]
-                ]
+                quiz["questions"] = public_questions(quiz["questions"])
                 self.send_json(HTTPStatus.OK, quiz)
+                return
+            deck_match = re.fullmatch(r"/api/lesson-media/([a-f0-9]{32})/slides", path)
+            if deck_match:
+                media_id = deck_match.group(1)
+                with connect_db() as db:
+                    media = db.execute("SELECT extension FROM lesson_media WHERE id=?", (media_id,)).fetchone()
+                source = LESSON_MEDIA_DIR / f"lesson-{media_id}.{media['extension']}" if media else None
+                if not media or media["extension"] not in {"ppt", "pptx"} or not source.is_file():
+                    raise APIError(HTTPStatus.NOT_FOUND, "Материал олдсонгүй.")
+                self.send_json(HTTPStatus.OK, {"steps": ensure_presentation_slides(media_id, source)})
                 return
             if path == "/api/eesh/materials":
                 materials = load_eesh_materials()
@@ -2797,13 +2897,14 @@ class Handler(BaseHTTPRequestHandler):
                              CASE e.level WHEN 'basic' THEN 1 WHEN 'standard' THEN 2 ELSE 3 END, e.id""",
                         (chapter_id, grade, level, level),
                     ).fetchall()
+                    pool = [row["answer_key"] for row in rows]
                     latest = {}
                     if user and user["role"] == "student":
                         latest = {row["exercise_id"]: bool(row["correct"]) for row in db.execute(
                             "SELECT exercise_id,correct FROM exercise_attempts WHERE user_id=? ORDER BY created_at,rowid",
                             (user["id"],))}
                 self.send_json(HTTPStatus.OK, {"exercises": [
-                    safe_exercise(row) | ({"tried": row["id"] in latest, "solved": latest.get(row["id"], False)}
+                    safe_exercise(row, pool) | ({"tried": row["id"] in latest, "solved": latest.get(row["id"], False)}
                                           if user and user["role"] == "student" else {})
                     for row in rows]})
                 return
@@ -3437,6 +3538,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, "Материалын мэдээллийг хадгалж чадсангүй.") from error
         finally:
             temporary_path.unlink(missing_ok=True)
+        if extension in {"ppt", "pptx"} and os.name == "nt":
+            prepare_slides_later(media_id, media_path)
 
         self.send_json(HTTPStatus.CREATED, {
             "media": {
@@ -3599,6 +3702,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as error:
             raise APIError(HTTPStatus.INTERNAL_SERVER_ERROR, "Материалын файлыг устгаж чадсангүй.") from error
         (LESSON_MEDIA_DIR / f"lesson-{media_id}.preview.pdf").unlink(missing_ok=True)
+        shutil.rmtree(slide_directory(media_id), ignore_errors=True)
         with connect_db() as db:
             db.execute("DELETE FROM lesson_media WHERE id=?", (media_id,))
         self.send_json(HTTPStatus.OK, {"ok": True})
@@ -5592,6 +5696,9 @@ class Handler(BaseHTTPRequestHandler):
             media_file = False
         else:
             candidate = None
+        if slide := re.fullmatch(r"media/lessons/([a-f0-9]{32})\.slides/(s\d{3}-\d{2}\.jpg)", relative):
+            self.serve_slide(slide.group(1), slide.group(2), head_only)
+            return
         if re.fullmatch(
             r"media/lessons/[a-f0-9]{32}(?:\.preview)?\.(?:ppt|pptx|pdf|mp4|m4v|mov|webm|mkv)",
             relative,
@@ -5674,6 +5781,20 @@ class Handler(BaseHTTPRequestHandler):
             with path.open("rb") as source:
                 while chunk := source.read(1024 * 1024):
                     self.wfile.write(chunk)
+
+    def serve_slide(self, media_id: str, name: str, head_only: bool) -> None:
+        path = slide_directory(media_id) / name
+        if not path.is_file():
+            raise APIError(HTTPStatus.NOT_FOUND, "Слайд олдсонгүй.")
+        data = path.read_bytes()
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(data)
 
     def serve_lesson_media(self, relative: str, head_only: bool) -> None:
         match = re.fullmatch(

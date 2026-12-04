@@ -2896,3 +2896,39 @@ body.dark-mode .day-top { color: #ffe9a8; background: #4a3a10; }
 @media (min-width: 761px) { body .sidebar .nav-link, body.dark-mode .sidebar .nav-link { height: clamp(24px, calc(5.9vh - 13.5px), 43px); } }
 /* Утсан дээр байршлын нэр сонголтын цэстэй давхцахгүй */
 @media (max-width: 480px) { .topbar .breadcrumb { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
+
+/* Сонгох хариулт */
+.choice-answer { min-width: 0; flex: 1 1 100%; margin: 0; padding: 0; border: 0; }
+.choice-answer > legend { margin-bottom: 6px; padding: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+.choice-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin-top: 0; }
+.choice-grid label.test-choice { display: flex; flex-direction: row; flex: initial; min-height: 46px; margin: 0; font-size: 15px; font-weight: 600; color: #232b45; overflow-wrap: anywhere; }
+.choice-grid .test-choice input { min-height: 0; width: 18px; height: 18px; flex: 0 0 18px; padding: 0; accent-color: var(--primary); }
+.choice-grid .test-choice:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+fieldset.test-question { display: block; }
+body.dark-mode .test-choice { color: #eef0fb; border-color: #39435a; background: #202738; }
+body.dark-mode .test-choice:has(input:checked) { border-color: #8794ff; background: #2d3358; }
+
+/* Математик тэмдгийн товчнууд */
+.math-keys { display: flex; flex-wrap: wrap; flex: 1 1 100%; gap: 6px; margin: 2px 0; order: 0; }
+.math-keys button { min-width: 42px; min-height: 40px; padding: 0 9px; color: #2b2f6b; border: 1px solid #c9ceff; border-radius: 9px; background: #eef0ff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.math-keys button:hover, .math-keys button:focus-visible { background: #dfe2ff; border-color: var(--primary); }
+body.dark-mode .math-keys button { color: #e8eaff; border-color: #454f86; background: #262d52; }
+
+/* PowerPoint хичээлийн слайд */
+.deck { margin: 10px 0 6px; padding: 8px; border-radius: 14px; background: #1f2433; }
+.deck:focus-visible { outline: 3px solid var(--primary); }
+.deck-status { margin: 0; padding: 60px 14px; color: #fff; text-align: center; font-size: 15px; }
+.deck-stage { display: grid; place-items: center; }
+.deck-slide { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; cursor: pointer; }
+.deck-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; }
+.deck-bar button:disabled { opacity: .5; cursor: default; }
+.deck-count { color: #fff; font-size: 14px; font-weight: 700; }
+.deck-jump-label { display: flex; align-items: center; gap: 6px; margin-left: auto; color: #fff; font-size: 13px; }
+.deck-jump { min-height: 34px; padding: 0 8px; color: #1f2433; border: 0; border-radius: 8px; background: #fff; }
+.deck .filter-button { color: #1f2433; border-color: #fff; background: #fff; }
+.deck:fullscreen { display: flex; flex-direction: column; margin: 0; border-radius: 0; background: #000; }
+.deck:fullscreen .deck-stage { flex: 1; min-height: 0; }
+.deck:fullscreen .deck-slide { width: 100%; height: 100%; max-height: calc(100vh - 70px); object-fit: contain; border-radius: 0; background: transparent; }
+.lesson-media-columns:has(.deck) { grid-template-columns: minmax(0, 1fr); }
+.lesson-media-item:has(.deck) { display: block; min-width: 0; }
+.lesson-media-item:has(.deck) .lesson-media-meta { margin-bottom: 4px; }
