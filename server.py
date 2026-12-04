@@ -5560,7 +5560,7 @@ class Handler(BaseHTTPRequestHandler):
                 candidate = ROOT / "__not_found__"
         else:
             candidate = (ROOT / relative).resolve()
-            if relative not in STATIC_FILES:
+            if relative not in STATIC_FILES and not re.fullmatch(r"assets/illustrations/[a-z0-9-]+\.svg", relative):
                 candidate = ROOT / "__not_found__"
         if not media_file and (INSTANCE in candidate.parents or (ROOT / "tests") in candidate.parents):
             candidate = ROOT / "__not_found__"

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Нэгж тойрог: sin α ба cos α</title>
+  <desc id="banner-desc">Тооно хэлбэрийн нэгж тойрогт α өнцгийн косинусын хэвтээ хэрчим, синусын босоо хэрчим тэмдэглэгдсэн.</desc>
+  <rect x="0" y="0" width="640" height="360" rx="22" style="fill:var(--il-cream)"/>
+  <circle cx="218" cy="168" r="132" style="fill:var(--il-sky)"/>
+  <path d="M218 168L350 168" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L311.338 74.6619" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L218 36" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L124.662 74.6619" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L86 168" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L124.662 261.338" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L218 300" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L311.338 261.338" style="fill:none;stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="218" cy="168" r="137" style="fill:none;stroke:var(--il-wood);stroke-width:16;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="218" cy="168" r="126" style="fill:none;stroke:var(--il-gold);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M66 168L374 168" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 320L218 12" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L316.1 168L316.1 85.7Z" style="fill:var(--il-pink-light)"/>
+  <path d="M218 168L316.054 85.7232" style="fill:none;stroke:var(--il-wood);stroke-width:7;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M218 168L316.054 168" style="fill:none;stroke:var(--il-pink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M316.054 168L316.054 85.7232" style="fill:none;stroke:var(--il-olive);stroke-width:9;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M254.0 168.0A36 36 0 0 0 245.6 144.9" style="fill:none;stroke:var(--il-olive-dark);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="272" y="156" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:25px;font-weight:700;font-style:italic">α</text>
+  <circle cx="316.054" cy="85.7232" r="9" style="fill:var(--il-sun);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="218" cy="168" r="6" style="fill:var(--il-olive-dark)"/>
+  <rect x="228" y="182" width="86" height="32" rx="9" style="fill:var(--il-cream)"/>
+  <text x="271" y="205" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:23px;font-weight:700">cos α</text>
+  <path d="M322.054 126L398 126" style="fill:none;stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5 5"/>
+  <rect x="398" y="108" width="92" height="36" rx="10" style="fill:var(--il-pink-light);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="444" y="133" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:23px;font-weight:700">sin α</text>
+  <rect x="398" y="222" width="218" height="66" rx="16" style="fill:var(--il-pink-light);stroke:var(--il-pink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="507" y="264" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:20px;font-weight:700">sin² α + cos² α = 1</text>
+  <path d="M32 349V335H54V345H43V340M32 349H64M64 349V335H86V345H75V340M64 349H96M96 349V335H118V345H107V340M96 349H128M128 349V335H150V345H139V340M128 349H160M160 349V335H182V345H171V340M160 349H192M192 349V335H214V345H203V340M192 349H224M224 349V335H246V345H235V340M224 349H256M256 349V335H278V345H267V340M256 349H288M288 349V335H310V345H299V340M288 349H320M320 349V335H342V345H331V340M320 349H352M352 349V335H374V345H363V340M352 349H384M384 349V335H406V345H395V340M384 349H416M416 349V335H438V345H427V340M416 349H448M448 349V335H470V345H459V340M448 349H480M480 349V335H502V345H491V340M480 349H512M512 349V335H534V345H523V340M512 349H544M544 349V335H566V345H555V340M544 349H576M576 349V335H598V345H587V340M576 349H608" style="fill:none;stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.45"/>
+</svg>

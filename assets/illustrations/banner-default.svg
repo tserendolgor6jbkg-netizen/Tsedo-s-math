@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Гэрийн тооно</title>
+  <desc id="banner-desc">Гадна цагираг, найман хигээс, голын жижиг тойрогтой тооно. Нэг радиус r, хоёр хигээсийн хоорондох өнцөг α, тэгш хэмийн босоо тэнхлэг тэмдэглэгдсэн.</desc>
+  <rect x="0" y="0" width="640" height="360" rx="22" style="fill:var(--il-cream)"/>
+  <circle cx="320" cy="168" r="134" style="fill:var(--il-sky)"/>
+  <path d="M320 168L454 168" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L414.752 73.2477" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L320 34" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L225.248 73.2477" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L186 168" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L225.248 262.752" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L320 302" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L414.752 262.752" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="320" cy="168" r="139" style="fill:none;stroke:var(--il-wood);stroke-width:16;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="320" cy="168" r="128" style="fill:none;stroke:var(--il-gold);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="320" cy="168" r="27" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:7;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 168L446 168" style="fill:none;stroke:var(--il-olive);stroke-width:11;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M390.0 168.0A70 70 0 0 0 369.5 118.5" style="fill:none;stroke:var(--il-olive-dark);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M320 12L320 324" style="fill:none;stroke:var(--il-pink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:11 9"/>
+  <circle cx="320" cy="168" r="7" style="fill:var(--il-olive-dark)"/>
+  <circle cx="399" cy="188" r="15" style="fill:var(--il-cream)"/>
+  <text x="399" y="196" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:28px;font-weight:700;font-style:italic">r</text>
+  <circle cx="405.921" cy="132.41" r="17" style="fill:var(--il-cream)"/>
+  <text x="405.921" y="140.41" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:28px;font-weight:700;font-style:italic">α</text>
+  <path d="M32 349V335H54V345H43V340M32 349H64M64 349V335H86V345H75V340M64 349H96M96 349V335H118V345H107V340M96 349H128M128 349V335H150V345H139V340M128 349H160M160 349V335H182V345H171V340M160 349H192M192 349V335H214V345H203V340M192 349H224M224 349V335H246V345H235V340M224 349H256M256 349V335H278V345H267V340M256 349H288M288 349V335H310V345H299V340M288 349H320M320 349V335H342V345H331V340M320 349H352M352 349V335H374V345H363V340M352 349H384M384 349V335H406V345H395V340M384 349H416M416 349V335H438V345H427V340M416 349H448M448 349V335H470V345H459V340M448 349H480M480 349V335H502V345H491V340M480 349H512M512 349V335H534V345H523V340M512 349H544M544 349V335H566V345H555V340M544 349H576M576 349V335H598V345H587V340M576 349H608" style="fill:none;stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.45"/>
+</svg>

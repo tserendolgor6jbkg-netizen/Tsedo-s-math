@@ -16,7 +16,7 @@
   let progressStudentId = "";
   let progressClassId = "";
   let treeOpen = false;
-  let exerciseMode = localStorage.getItem("tsedo-exercise-mode") === "list" ? "list" : "one";
+  let exerciseMode = readStored("tsedo-exercise-mode") === "list" ? "list" : "one";
   let exerciseCurrentId = null;
   let assessmentItems = [];
   const pageTab = {};
@@ -53,7 +53,71 @@
   let startedAt;
   let newJoinCode = "";
   let gradeCatalog = { grades: [], subjects: [], content: [] };
-  let selectedStudy = { grade: localStorage.getItem("tsedo-grade") || "12", subject: localStorage.getItem("tsedo-subject") || "mathematics" };
+  function readStored(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function writeStored(key, value) {
+    try { localStorage.setItem(key, value); } catch (error) { console.error("Сонголтыг хадгалж чадсангүй.", error); }
+  }
+  let selectedStudy = { grade: readStored("tsedo-grade") || "12", subject: readStored("tsedo-subject") || "mathematics" };
+
+  // ===== Нүүрний ангийн баннер: зөвхөн сонгосон ангийн SVG-г ачаална =====
+  const GRADE_BANNERS = {
+    default: ["Tsedo's math", "Тооноор харсан математик"],
+    6: ["6-р анги – Бутархай, хувь", "Бүхлийг тэнцүү хэсэгт хувааж, хэсгийг нь тоолъё."],
+    7: ["7-р анги – Рационал тоо", "Эерэг, сөрөг тоог тоон шулуун дээр байрлуулъя."],
+    8: ["8-р анги – Тэгшитгэл", "Жинлүүрийн хоёр талыг тэнцүү байлгаж x-ийг олъё."],
+    9: ["9-р анги – Пифагорын теорем", "Тэгш өнцөгт гурвалжны талуудын холбоог нээе."],
+    10: ["10-р анги – Функц, график", "x өөрчлөгдөхөд y хэрхэн өөрчлөгдөхийг графикаас уншъя."],
+    11: ["11-р анги – Тригонометр", "Нэгж тойргоос синус, косинусыг харъя."],
+    12: ["12-р анги – Уламжлал, интеграл", "Магадлал, ЭЕШ-ын бэлтгэлээ нэг дор."]
+  };
+  const gradeBannerElement = document.querySelector("#gradeBanner");
+  const bannerFiles = new Map();
+  let bannerShown = "";
+  let bannerRequest = 0;
+
+  function bannerKey() {
+    const saved = readStored("tsedo-grade");
+    return saved && Object.hasOwn(GRADE_BANNERS, saved) ? saved : "default";
+  }
+
+  function bannerFile(key) {
+    if (!bannerFiles.has(key)) {
+      const request = fetch(`assets/illustrations/banner-${key}.svg`).then((response) => {
+        if (!response.ok) throw new Error(`Баннерын зураг олдсонгүй (${response.status}).`);
+        return response.text();
+      });
+      request.catch(() => bannerFiles.delete(key));
+      bannerFiles.set(key, request);
+    }
+    return bannerFiles.get(key);
+  }
+
+  async function updateGradeBanner(key = bannerKey()) {
+    if (key === bannerShown) return;
+    const request = ++bannerRequest;
+    let markup;
+    try {
+      markup = await bannerFile(key);
+    } catch (error) {
+      console.error("Ангийн баннерыг ачаалж чадсангүй.", error);
+      if (key !== "default") return updateGradeBanner("default");
+      return;
+    }
+    const art = gradeBannerElement.querySelector("#gradeBannerArt");
+    if (bannerShown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      art.classList.add("fading");
+      await new Promise((resolve) => window.setTimeout(resolve, 180));
+    }
+    if (request !== bannerRequest) return; // энэ хооронд өөр анги сонгосон
+    gradeBannerElement.querySelector("#gradeBannerTitle").textContent = GRADE_BANNERS[key][0];
+    gradeBannerElement.querySelector("#gradeBannerSubtitle").textContent = GRADE_BANNERS[key][1];
+    art.innerHTML = markup;
+    art.classList.remove("fading");
+    gradeBannerElement.hidden = false;
+    bannerShown = key;
+  }
 
   function selectedContent() {
     return gradeCatalog.content.find((item) => item.grade === selectedStudy.grade && item.subject === selectedStudy.subject);
@@ -67,7 +131,7 @@
     const mathSubjects = gradeCatalog.subjects.filter((item) => item.id === "mathematics");
     subjectSelect.innerHTML = mathSubjects.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join("");
     selectedStudy.subject = "mathematics";
-    localStorage.setItem("tsedo-subject", "mathematics");
+    writeStored("tsedo-subject", "mathematics");
     gradeSelect.value = selectedStudy.grade;
     subjectSelect.value = selectedStudy.subject;
     const grade = gradeCatalog.grades.find((item) => item.id === selectedStudy.grade);
@@ -79,6 +143,7 @@
     const studyLabel = `${gradeLabel} – ${subjectLabel}`;
     const brandLabel = $("#brandStudyLabel");
     if (brandLabel) brandLabel.textContent = studyLabel;
+    updateGradeBanner();
     const exerciseChapter = $("#exerciseChapter");
     if (exerciseChapter) {
       exerciseChapter.innerHTML = chapters.map((chapter) => `<option value="${escapeHtml(chapter.id)}">${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</option>`).join("");
@@ -368,6 +433,8 @@
     host.innerHTML = homeGreeting(data) + (data.role === "teacher"
       ? homeTeacher(data)
       : `${homeToday(data)}${homeJourney(data)}<div class="home-columns">${homeUpcoming(data)}${homeClass(data)}</div>${homeStats(data)}`);
+    // Ангийн баннер мэндчилгээний доор байрлана (дахин ачаалахгүй, нэг элементийг зөөнө).
+    host.querySelector(".home-greet")?.after(gradeBannerElement);
     // Аяллын замыг сурагчийн одоогийн сэдэв рүү гүйлгэнэ.
     const road = host.querySelector(".journey-road");
     const current = road?.querySelector(".state-practicing") || (road?.querySelector(".state-mastered") && road.querySelector(".state-new"));
@@ -2117,7 +2184,7 @@
     const mode = event.target.closest("[data-exercise-mode]");
     if (mode) {
       exerciseMode = mode.dataset.exerciseMode;
-      localStorage.setItem("tsedo-exercise-mode", exerciseMode);
+      writeStored("tsedo-exercise-mode", exerciseMode);
       showExercise();
       return;
     }
@@ -2415,7 +2482,7 @@
     currentUser = pendingUser ? null : result.user;
     if (currentUser?.role === "student" && currentUser.selected_grade && currentUser.selected_grade !== selectedStudy.grade) {
       selectedStudy.grade = currentUser.selected_grade;
-      localStorage.setItem("tsedo-grade", selectedStudy.grade);
+      writeStored("tsedo-grade", selectedStudy.grade);
       renderStudyPicker();
       loadLearning().catch((error) => console.error("Сурагчийн ангийн цахим хичээлийг ачаалж чадсангүй.", error));
     }
@@ -2450,7 +2517,7 @@
   $("#searchInput").addEventListener("input", renderChapters);
   $("#themeToggle").addEventListener("click", () => {
     const theme = document.body.classList.contains("dark-mode") ? "light" : "dark";
-    localStorage.setItem("dashboard-theme", theme);
+    writeStored("dashboard-theme", theme);
     applyTheme(theme);
   });
   $("#starFilter").addEventListener("click", () => {
@@ -2927,17 +2994,18 @@
   document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("click", () => { setMenuOpen(false); window.setTimeout(updateSectionView, 0); }));
   window.addEventListener("hashchange", updateSectionView);
   updateSectionView();
+  updateGradeBanner();
 
   $("#gradeSelect")?.addEventListener("change", (event) => {
     selectedStudy.grade = event.target.value;
-    localStorage.setItem("tsedo-grade", selectedStudy.grade);
+    writeStored("tsedo-grade", selectedStudy.grade);
     renderStudyPicker();
     refreshData().catch((error) => console.error("Анги солиход тухайн ангийн санг шинэчилж чадсангүй.", error));
     loadLearning().catch((error) => console.error("Анги солиход цахим хичээлийг шинэчилж чадсангүй.", error));
   });
   $("#subjectSelect")?.addEventListener("change", (event) => {
     selectedStudy.subject = event.target.value;
-    localStorage.setItem("tsedo-subject", selectedStudy.subject);
+    writeStored("tsedo-subject", selectedStudy.subject);
     renderStudyPicker();
     refreshData().catch((error) => console.error("Хичээл солиход тухайн хичээлийн санг шинэчилж чадсангүй.", error));
   });
@@ -2950,7 +3018,7 @@
   renderCriteria();
   renderProgress();
   renderProfile();
-  applyTheme(localStorage.getItem("dashboard-theme") || "light");
+  applyTheme(readStored("dashboard-theme") || "light");
   loadSiteLogo().catch((error) => {
     console.error("Лого зургийг ачаалж чадсангүй.", error);
     showToast("Лого зургийг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.");

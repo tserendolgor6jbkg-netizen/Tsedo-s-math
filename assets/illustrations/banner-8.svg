@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Тэнцвэртэй жинлүүр: тэгшитгэл</title>
+  <desc id="banner-desc">Тэнцвэртэй жинлүүрийн зүүн таваг дээр 2x + 3, баруун таваг дээр 11 байна.</desc>
+  <rect x="0" y="0" width="640" height="360" rx="22" style="fill:var(--il-cream)"/>
+  <path d="M262 312L320 280L378 312Z" style="fill:var(--il-wood)"/>
+  <rect x="240" y="308" width="160" height="14" rx="7" style="fill:var(--il-wood)"/>
+  <path d="M320 96L320 290" style="fill:none;stroke:var(--il-wood);stroke-width:14;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M130 96L510 96" style="fill:none;stroke:var(--il-wood);stroke-width:12;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="320" cy="96" r="17" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:6;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="320" y="54" text-anchor="middle" style="fill:var(--il-olive);font-size:46px;font-weight:700">=</text>
+  <path d="M150 100L70 226M150 100L230 226" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="88" y="164" width="124" height="60" rx="12" style="fill:var(--il-pink-light);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="150" y="205" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:34px;font-weight:700">2x + 3</text>
+  <path d="M58 228H242Q218 262 150 262Q82 262 58 228Z" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="150" cy="100" r="6" style="fill:var(--il-wood)"/>
+  <path d="M490 100L410 226M490 100L570 226" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="428" y="164" width="124" height="60" rx="12" style="fill:var(--il-sky);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="490" y="205" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:34px;font-weight:700">11</text>
+  <path d="M398 228H582Q558 262 490 262Q422 262 398 228Z" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="490" cy="100" r="6" style="fill:var(--il-wood)"/>
+  <path d="M32 349V335H54V345H43V340M32 349H64M64 349V335H86V345H75V340M64 349H96M96 349V335H118V345H107V340M96 349H128M128 349V335H150V345H139V340M128 349H160M160 349V335H182V345H171V340M160 349H192M192 349V335H214V345H203V340M192 349H224M224 349V335H246V345H235V340M224 349H256M256 349V335H278V345H267V340M256 349H288M288 349V335H310V345H299V340M288 349H320M320 349V335H342V345H331V340M320 349H352M352 349V335H374V345H363V340M352 349H384M384 349V335H406V345H395V340M384 349H416M416 349V335H438V345H427V340M416 349H448M448 349V335H470V345H459V340M448 349H480M480 349V335H502V345H491V340M480 349H512M512 349V335H534V345H523V340M512 349H544M544 349V335H566V345H555V340M544 349H576M576 349V335H598V345H587V340M576 349H608" style="fill:none;stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.45"/>
+</svg>
