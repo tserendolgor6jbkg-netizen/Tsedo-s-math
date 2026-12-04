@@ -2575,8 +2575,8 @@ body.dark-mode .center-kpi .inline-button { color: #aab5ff; }
 
 /* ===== Иллюстрацийн өнгө: бүх SVG эндээс авна ===== */
 :root {
-  --il-olive: #6B7F3A; --il-olive-dark: #4E5E2A; --il-pink-light: #EFE3EF; --il-pink: #C98BB9; --il-cream: #F4F1E8;
-  --il-wood: #8A5A2B; --il-gold: #E7B96A; --il-sun: #F2C14E; --il-sky: #DCEBF2;
+  --il-olive: #23864A; --il-olive-dark: #14593A; --il-pink-light: #FFE3F2; --il-pink: #FF5FA8; --il-cream: #FFF9E6;
+  --il-wood: #B4491F; --il-gold: #FFB340; --il-sun: #FFD60A; --il-sky: #A8E4FF;
 }
 
 /* Ангийн баннер */
@@ -2648,3 +2648,74 @@ body.dark-mode .cheer strong { color: var(--il-olive-dark); }
 @keyframes cheer-pop { 0% { transform: scale(.2) rotate(-40deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: none; } }
 @keyframes cheer-burst { 0% { transform: scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes cheer-nod { 50% { transform: translateY(-6px); } }
+
+/* ---- Тод өнгөний давхарга: баннер, гарчиг, картууд ---- */
+#gradeBanner { --from: #0E7490; --to: #7C3AED; --il-cream: #FFF6D1; border: 0; background: linear-gradient(125deg, var(--from), var(--to)); box-shadow: 0 12px 28px color-mix(in srgb, var(--to) 30%, transparent); }
+#gradeBanner[data-banner="6"] { --from: #C2410C; --to: #BE185D; --il-cream: #FFEBDD; }
+#gradeBanner[data-banner="7"] { --from: #1D4ED8; --to: #0E7490; --il-cream: #E0F5FF; }
+#gradeBanner[data-banner="8"] { --from: #6D28D9; --to: #A21CAF; --il-cream: #F5E8FF; }
+#gradeBanner[data-banner="9"] { --from: #047857; --to: #0E7490; --il-cream: #DEFBEC; }
+#gradeBanner[data-banner="10"] { --from: #B45309; --to: #DC2626; --il-cream: #FFF2CC; }
+#gradeBanner[data-banner="11"] { --from: #BE185D; --to: #7C3AED; --il-cream: #FFE6F3; }
+#gradeBanner[data-banner="12"] { --from: #3730A3; --to: #7C3AED; --il-cream: #EBEAFF; }
+#gradeBanner .grade-banner-text h2, #gradeBanner .grade-banner-text p { color: #fff; }
+#gradeBanner .grade-banner-art svg { border-radius: 14px; filter: drop-shadow(0 8px 14px #0004); }
+#gradeBanner .grade-card { --il-cream: #FFF9E6; color: #1f2433; background: color-mix(in srgb, var(--hue) 13%, #fff); border: 2px solid transparent; border-bottom: 5px solid var(--hue); }
+#gradeBanner .grade-card:hover { border-color: var(--hue); transform: translateY(-2px); }
+#gradeBanner .grade-card[aria-pressed="true"] { color: #fff; background: var(--hue); border-color: #fff; }
+#gradeBanner .grade-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+[data-grade-card="6"] { --hue: #C2410C; }
+[data-grade-card="7"] { --hue: #0E7490; }
+[data-grade-card="8"] { --hue: #7C3AED; }
+[data-grade-card="9"] { --hue: #047857; }
+[data-grade-card="10"] { --hue: #B45309; }
+[data-grade-card="11"] { --hue: #BE185D; }
+[data-grade-card="12"] { --hue: #4338CA; }
+
+/* Хуудас бүрийн гарчиг өөрийн өнгөтэй */
+#curriculum { --accent: #7C3AED; } #exercises { --accent: #EA580C; } #simulations { --accent: #DB2777; }
+#contact { --accent: #0D9488; } #textbooks { --accent: #2563EB; } #learning { --accent: #0891B2; }
+#formulaReference { --accent: #9333EA; } #glossaryReference { --accent: #059669; } #ai { --accent: #4F46E5; }
+#chat { --accent: #0284C7; } #eesh { --accent: #D97706; } #tests { --accent: #E11D48; }
+#classroom { --accent: #16A34A; } #assessment { --accent: #E11D48; } #progress { --accent: #C026D3; }
+.main-content .content-section .section-heading { padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--accent, #4F46E5) 30%, transparent); border-left: 8px solid var(--accent, #4F46E5); border-radius: 16px; background: linear-gradient(110deg, color-mix(in srgb, var(--accent, #4F46E5) 20%, #fff), color-mix(in srgb, var(--accent, #4F46E5) 5%, #fff)); }
+.main-content .content-section .section-heading .eyebrow { color: color-mix(in srgb, var(--accent, #4F46E5) 70%, #000); }
+body.dark-mode .main-content .content-section .section-heading { background: linear-gradient(110deg, color-mix(in srgb, var(--accent, #4F46E5) 32%, #171c2e), #171c2e); }
+body.dark-mode .main-content .content-section .section-heading .eyebrow { color: color-mix(in srgb, var(--accent, #4F46E5) 45%, #fff); }
+
+/* Картууд ээлжлэн өнгөтэй */
+.chapter-card:nth-child(6n+1), .exercise-card:nth-child(6n+1), .simulation-card:nth-child(6n+1), .home-stat:nth-child(6n+1), .teacher-class:nth-child(6n+1) { --hue: #7C3AED; }
+.chapter-card:nth-child(6n+2), .exercise-card:nth-child(6n+2), .simulation-card:nth-child(6n+2), .home-stat:nth-child(6n+2), .teacher-class:nth-child(6n+2) { --hue: #DB2777; }
+.chapter-card:nth-child(6n+3), .exercise-card:nth-child(6n+3), .simulation-card:nth-child(6n+3), .home-stat:nth-child(6n+3), .teacher-class:nth-child(6n+3) { --hue: #EA580C; }
+.chapter-card:nth-child(6n+4), .exercise-card:nth-child(6n+4), .simulation-card:nth-child(6n+4), .home-stat:nth-child(6n+4), .teacher-class:nth-child(6n+4) { --hue: #059669; }
+.chapter-card:nth-child(6n+5), .exercise-card:nth-child(6n+5), .simulation-card:nth-child(6n+5), .home-stat:nth-child(6n+5), .teacher-class:nth-child(6n+5) { --hue: #0284C7; }
+.chapter-card:nth-child(6n), .exercise-card:nth-child(6n), .simulation-card:nth-child(6n), .home-stat:nth-child(6n), .teacher-class:nth-child(6n) { --hue: #D97706; }
+.main-content .chapter-card { border-left: 6px solid var(--hue); }
+.main-content .chapter-card .chapter-number { color: #fff; background: color-mix(in srgb, var(--hue) 80%, #000); }
+.main-content .exercise-card, .main-content .simulation-card, .main-content .teacher-class { border-top: 5px solid var(--hue); }
+.main-content .simulation-card { background: linear-gradient(color-mix(in srgb, var(--hue) 9%, #fff), #fff 55%); }
+.main-content .home-stat { border: 0; border-bottom: 5px solid var(--hue); background: color-mix(in srgb, var(--hue) 12%, #fff); }
+.main-content .home-stat strong { color: color-mix(in srgb, var(--hue) 80%, #000); }
+body.dark-mode .main-content .simulation-card { background: linear-gradient(color-mix(in srgb, var(--hue) 22%, #171c2e), #171c2e 55%); }
+body.dark-mode .main-content .home-stat { background: color-mix(in srgb, var(--hue) 22%, #171c2e); }
+body.dark-mode .main-content .home-stat strong { color: color-mix(in srgb, var(--hue) 35%, #fff); }
+.main-content .home-card { border-top: 5px solid #4F46E5; }
+.main-content .home-card.home-today { border-top-color: #EA580C; }
+.main-content .home-card.home-journey { border-top-color: #059669; }
+.main-content .home-columns .home-card:last-child { border-top-color: #DB2777; }
+
+/* Симуляцийн сэдэв бүр өөр өнгөтэй */
+[data-sim-theme="rocket"] { --hue: #4F46E5; } [data-sim-theme="basketball"] { --hue: #EA580C; }
+[data-sim-theme="bank"] { --hue: #059669; } [data-sim-theme="speed"] { --hue: #DB2777; }
+.main-content .sim-theme { border-color: var(--hue); color: #1f2433; background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 28%, #fff), color-mix(in srgb, var(--hue) 8%, #fff)); }
+.main-content .sim-theme h3, body.dark-mode .main-content .sim-theme h3 { color: color-mix(in srgb, var(--hue) 70%, #000); }
+
+/* Цэсний идэвхтэй мөр, гол товч */
+body .nav-link.active, body.dark-mode .nav-link.active { color: #fff; background: linear-gradient(100deg, #4F46E5, #C026D3); }
+body .nav-link.active .nav-icon, body.dark-mode .nav-link.active .nav-icon { color: #fff; }
+.main-content .primary-button { background: linear-gradient(100deg, #4F46E5, #C026D3); }
+@media (prefers-reduced-motion: reduce) { #gradeBanner .grade-card:hover { transform: none; } }
+
+/* Мэндчилгээний самбар: зураггүй бол тод өнгө, зурагтай бол доод хэсэгт нь нил ягаан туяа */
+#homeBoard:not(.has-cover) .home-greet { background: linear-gradient(112deg, #4F46E5, #A21CAF 55%, #C2410C); box-shadow: 0 12px 28px #7c3aed40; }
+#homeBoard.has-cover .home-greet { background: linear-gradient(180deg, #7c3aed00 45%, #5b1a8ee6 100%), var(--welcome-cover-image) center 40% / cover no-repeat; box-shadow: 0 12px 28px #7c3aed33; }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Машины хурд ба уламжлал</title>
 <style>
-:root{--olive:#6B7F3A;--dark:#4E5E2A;--pinkl:#EFE3EF;--pink:#C98BB9;--cream:#F4F1E8;--wood:#8A5A2B;--gold:#E7B96A;--sun:#F2C14E;--sky:#DCEBF2}
+:root{--olive:#23864A;--dark:#14593A;--pinkl:#FFE3F2;--pink:#FF5FA8;--cream:#FFF9E6;--wood:#B4491F;--gold:#FFB340;--sun:#FFD60A;--sky:#A8E4FF}
 *{box-sizing:border-box}
 body{margin:0;padding:12px;background:var(--cream);color:#2f3a19;font:16px/1.45 system-ui,"Segoe UI",sans-serif}
 main{max-width:760px;margin:0 auto}
@@ -24,7 +24,7 @@ button.alt{background:#fff;color:var(--dark)}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
 .msg{min-height:24px;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700}
-.msg.ok{background:#e4eecb;color:var(--dark)}
+.msg.ok{background:#D5F7DF;color:var(--dark)}
 .msg.no{background:var(--pinkl);color:#6d2f5b}
 .facts{padding:10px 12px;border-radius:12px;background:#fff}
 .score{font-weight:700;color:var(--wood)}
@@ -74,26 +74,26 @@ const polar = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - 
 function draw(p) {
   const t = +$("t").value, now = p === null ? 0 : t * p, far = s(8);
   const car = 20 + s(now) / far * 540;
-  let body = `<rect y="76" width="640" height="26" fill="#4E5E2A"/><path d="M0 89H640" stroke="#F4F1E8" stroke-width="3" stroke-dasharray="20 14"/><g transform="translate(${car} 80)"><path d="M0 0V-16H10L20 -30H42L52 -16H62V0Z" fill="#C98BB9" stroke="#4E5E2A" stroke-width="2"/><circle cx="14" cy="2" r="8" fill="#8A5A2B"/><circle cx="48" cy="2" r="8" fill="#8A5A2B"/></g><text x="12" y="22">s(t) = ${num(s(now), 1)} м, t = ${num(now, 1)} с</text>`;
+  let body = `<rect y="76" width="640" height="26" fill="#14593A"/><path d="M0 89H640" stroke="#FFF9E6" stroke-width="3" stroke-dasharray="20 14"/><g transform="translate(${car} 80)"><path d="M0 0V-16H10L20 -30H42L52 -16H62V0Z" fill="#FF5FA8" stroke="#14593A" stroke-width="2"/><circle cx="14" cy="2" r="8" fill="#B4491F"/><circle cx="48" cy="2" r="8" fill="#B4491F"/></g><text x="12" y="22">s(t) = ${num(s(now), 1)} м, t = ${num(now, 1)} с</text>`;
   // Хурд хэмжигч (0–60 м/с)
   const cx = 150, cy = 272, angle = (value) => 180 - value * 3;
-  body += `<path d="M${cx - 112} ${cy}A112 112 0 0 1 ${cx + 112} ${cy}Z" fill="#fff" stroke="#6B7F3A" stroke-width="5"/>`;
-  for (let k = 0; k <= 60; k += 10) { const [x1, y1] = polar(cx, cy, 96, angle(k)), [x2, y2] = polar(cx, cy, 108, angle(k)), [tx, ty] = polar(cx, cy, 80, angle(k)); body += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#4E5E2A" stroke-width="3"/><text x="${tx}" y="${ty + 4}" text-anchor="middle">${k}</text>`; }
+  body += `<path d="M${cx - 112} ${cy}A112 112 0 0 1 ${cx + 112} ${cy}Z" fill="#fff" stroke="#23864A" stroke-width="5"/>`;
+  for (let k = 0; k <= 60; k += 10) { const [x1, y1] = polar(cx, cy, 96, angle(k)), [x2, y2] = polar(cx, cy, 108, angle(k)), [tx, ty] = polar(cx, cy, 80, angle(k)); body += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#14593A" stroke-width="3"/><text x="${tx}" y="${ty + 4}" text-anchor="middle">${k}</text>`; }
   const [gx, gy] = polar(cx, cy, 108, angle(goal));
-  body += `<circle cx="${gx}" cy="${gy}" r="7" fill="#F2C14E" stroke="#8A5A2B" stroke-width="2"/>`;
+  body += `<circle cx="${gx}" cy="${gy}" r="7" fill="#FFD60A" stroke="#B4491F" stroke-width="2"/>`;
   const [nx, ny] = polar(cx, cy, 66, angle(v(now)));
-  body += `<path d="M${cx} ${cy}L${nx} ${ny}" stroke="#8A5A2B" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="10" fill="#4E5E2A"/><text x="${cx}" y="${cy + 28}" text-anchor="middle">${p === 1 ? "v = " + num(v(now), 1) + " м/с" : "хурд, м/с"}</text>`;
+  body += `<path d="M${cx} ${cy}L${nx} ${ny}" stroke="#B4491F" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="10" fill="#14593A"/><text x="${cx}" y="${cy + 28}" text-anchor="middle">${p === 1 ? "v = " + num(v(now), 1) + " м/с" : "хурд, м/с"}</text>`;
   // s(t) график ба шүргэгч
   const GX = (x) => 320 + x * 36, GY = (y) => 300 - y / far * 168;
-  body += `<path d="M320 118V300H626" fill="none" stroke="#4E5E2A" stroke-width="3"/><text x="330" y="130">s, м</text><text x="626" y="288" text-anchor="end">t, с</text>`;
+  body += `<path d="M320 118V300H626" fill="none" stroke="#14593A" stroke-width="3"/><text x="330" y="130">s, м</text><text x="626" y="288" text-anchor="end">t, с</text>`;
   for (let x = 0; x <= 8; x += 2) body += `<text x="${GX(x)}" y="318" text-anchor="middle">${x}</text>`;
   let d = "";
   for (let i = 0; i <= 80; i++) { const x = i / 10; d += (i ? "L" : "M") + GX(x) + " " + GY(s(x)); }
-  body += `<path d="${d}" fill="none" stroke="#6B7F3A" stroke-width="4"/>`;
+  body += `<path d="${d}" fill="none" stroke="#23864A" stroke-width="4"/>`;
   if (p !== null) {
     const left = Math.max(0, now - 1.5), right = Math.min(8, now + 1.5), line = (x) => s(now) + v(now) * (x - now);
     const from = Math.max(left, now - s(now) / (v(now) || 1)), to = Math.min(right, now + (far - s(now)) / (v(now) || 1));
-    body += `<path d="M${GX(from)} ${GY(line(from))}L${GX(to)} ${GY(line(to))}" stroke="#C98BB9" stroke-width="4"/><circle cx="${GX(now)}" cy="${GY(s(now))}" r="6" fill="#F2C14E" stroke="#8A5A2B" stroke-width="2"/>`;
+    body += `<path d="M${GX(from)} ${GY(line(from))}L${GX(to)} ${GY(line(to))}" stroke="#FF5FA8" stroke-width="4"/><circle cx="${GX(now)}" cy="${GY(s(now))}" r="6" fill="#FFD60A" stroke="#B4491F" stroke-width="2"/>`;
   }
   $("scene").innerHTML = body;
 }

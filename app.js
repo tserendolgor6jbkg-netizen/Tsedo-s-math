@@ -145,6 +145,7 @@
     gradeBannerElement.querySelector("#gradeBannerTitle").textContent = GRADE_BANNERS[key][0];
     gradeBannerElement.querySelector("#gradeBannerSubtitle").textContent = GRADE_BANNERS[key][1];
     art.innerHTML = markup;
+    gradeBannerElement.dataset.banner = key;
     art.classList.remove("fading");
     gradeBannerElement.hidden = false;
     bannerShown = key;

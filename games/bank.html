@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Банкны хүүгийн өсөлт</title>
 <style>
-:root{--olive:#6B7F3A;--dark:#4E5E2A;--pinkl:#EFE3EF;--pink:#C98BB9;--cream:#F4F1E8;--wood:#8A5A2B;--gold:#E7B96A;--sun:#F2C14E;--sky:#DCEBF2}
+:root{--olive:#23864A;--dark:#14593A;--pinkl:#FFE3F2;--pink:#FF5FA8;--cream:#FFF9E6;--wood:#B4491F;--gold:#FFB340;--sun:#FFD60A;--sky:#A8E4FF}
 *{box-sizing:border-box}
 body{margin:0;padding:12px;background:var(--cream);color:#2f3a19;font:16px/1.45 system-ui,"Segoe UI",sans-serif}
 main{max-width:760px;margin:0 auto}
@@ -24,7 +24,7 @@ button.alt{background:#fff;color:var(--dark)}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
 .msg{min-height:24px;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700}
-.msg.ok{background:#e4eecb;color:var(--dark)}
+.msg.ok{background:#D5F7DF;color:var(--dark)}
 .msg.no{background:var(--pinkl);color:#6d2f5b}
 .facts{padding:10px 12px;border-radius:12px;background:#fff}
 .score{font-weight:700;color:var(--wood)}
@@ -76,16 +76,16 @@ function draw(p) {
   const shown = p === null ? 0 : Math.round(last * p);
   const top = Math.max(target, amount(p === null ? 0 : last)) * 1.12;
   const Y = (value) => 300 - value / top * 270, W = 590 / (last + 1);
-  let body = `<path d="M30 20V300H630" fill="none" stroke="#4E5E2A" stroke-width="3"/>`;
+  let body = `<path d="M30 20V300H630" fill="none" stroke="#14593A" stroke-width="3"/>`;
   for (let n = 0; n <= last; n++) {
     const x = 34 + n * W;
-    if (n <= shown) body += `<rect x="${x}" y="${Y(amount(n))}" width="${Math.max(W - 5, 3)}" height="${300 - Y(amount(n))}" rx="3" fill="${amount(n) >= target ? "#6B7F3A" : "#E7B96A"}" stroke="#8A5A2B"/>`;
+    if (n <= shown) body += `<rect x="${x}" y="${Y(amount(n))}" width="${Math.max(W - 5, 3)}" height="${300 - Y(amount(n))}" rx="3" fill="${amount(n) >= target ? "#23864A" : "#FFB340"}" stroke="#B4491F"/>`;
     if (last <= 14 || n % 2 === 0) body += `<text x="${x + (W - 5) / 2}" y="318" text-anchor="middle">${n}</text>`;
   }
   let simple = "";
   for (let n = 0; n <= shown; n++) simple += (n ? "L" : "M") + (34 + n * W + (W - 5) / 2) + " " + Y(P * (1 + rate / 100 * n));
-  if (shown) body += `<path d="${simple}" fill="none" stroke="#C98BB9" stroke-width="4"/>`;
-  body += `<path d="M30 ${Y(target)}H630" stroke="#4E5E2A" stroke-width="2" stroke-dasharray="8 6"/><text x="40" y="${Y(target) - 6}">Зорилго ${money(target)}</text><text x="330" y="336" text-anchor="middle">жил (n)</text>`;
+  if (shown) body += `<path d="${simple}" fill="none" stroke="#FF5FA8" stroke-width="4"/>`;
+  body += `<path d="M30 ${Y(target)}H630" stroke="#14593A" stroke-width="2" stroke-dasharray="8 6"/><text x="40" y="${Y(target) - 6}">Зорилго ${money(target)}</text><text x="330" y="336" text-anchor="middle">жил (n)</text>`;
   $("scene").innerHTML = body;
 }
 function refresh() {
