@@ -2028,21 +2028,6 @@ ul { list-style-type: "– "; }
 
 #homeBoard { padding-top: 4px; }
 #homeContent { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
-.home-greet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; border-radius: 16px; color: #fff; background: linear-gradient(#171d4ab8,#171d4ab8), var(--welcome-cover-image, linear-gradient(112deg,#4b57c9,#8062e8)) center / cover no-repeat; }
-.home-greet-top { display: flex; flex-wrap: wrap; width: 100%; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
-.home-school-logo { width: clamp(96px,11vw,140px); height: clamp(91px,10.4vw,132px); object-fit: contain; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px #0b0f2e59; }
-.home-greet-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
-.home-photo-button { min-height: 40px; padding: 8px 14px; color: #fff; border: 1px solid #ffffff80; border-radius: 10px; background: #11143bb3; font-size: 13px; font-weight: 700; }
-.home-photo-button:hover, .home-photo-button:focus-visible { background: #11143b; }
-/* Дэвсгэр зурагтай бол самбар өндөр болж зураг тод харагдана; бичиг доод хэсгийн сүүдэр дээр. */
-.has-cover .home-greet { min-height: clamp(250px,31vw,390px); align-content: space-between; align-items: flex-end; background: linear-gradient(180deg,#11143b00 45%,#11143bd9 100%), var(--welcome-cover-image) center 40% / cover no-repeat; }
-.has-cover .home-greet h1 { text-shadow: 0 2px 8px #000000a6; }
-.has-cover .home-fact { background: #11143bb3; }
-.home-avatar { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; object-fit: cover; border: 2px solid #ffffffb0; border-radius: 14px; background: #ffffff2e; font-size: 18px; font-weight: 800; }
-.home-greet h1 { flex: 1 1 180px; margin: 0; overflow-wrap: anywhere; font-size: clamp(18px,2.2vw,24px); }
-.home-facts { display: flex; flex-wrap: wrap; gap: 8px; }
-.home-fact { padding: 6px 12px; border-radius: 999px; background: #ffffff2b; font-size: 13px; font-weight: 700; }
-
 .home-card { min-width: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
 .home-card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
 .home-card h2 { margin: 0; font-size: 20px; }
@@ -2157,7 +2142,6 @@ body.dark-mode .study-picker-mini select { color: #dbe1f3; border-color: #30384f
   .topbar .top-actions { gap: 7px; margin-left: auto; }
   .study-picker-mini select { height: 40px; max-width: 108px; }
   .study-picker-mini #subjectSelect { display: none; }
-  .home-greet { padding: 12px 14px; }
   .home-card { padding: 16px 14px; }
   .home-button { min-height: 48px; }
   .home-task { min-height: 62px; }
@@ -2660,10 +2644,10 @@ body.dark-mode .cheer strong { color: var(--il-olive-dark); }
 #gradeBanner[data-banner="12"] { --from: #3730A3; --to: #7C3AED; --il-cream: #EBEAFF; }
 #gradeBanner .grade-banner-text h2, #gradeBanner .grade-banner-text p { color: #fff; }
 #gradeBanner .grade-banner-art svg { border-radius: 14px; filter: drop-shadow(0 8px 14px #0004); }
-#gradeBanner .grade-card { --il-cream: #FFF9E6; color: #1f2433; background: color-mix(in srgb, var(--hue) 13%, #fff); border: 2px solid transparent; border-bottom: 5px solid var(--hue); }
-#gradeBanner .grade-card:hover { border-color: var(--hue); transform: translateY(-2px); }
-#gradeBanner .grade-card[aria-pressed="true"] { color: #fff; background: var(--hue); border-color: #fff; }
-#gradeBanner .grade-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#gradeCards .grade-card { --il-cream: #FFF9E6; color: #1f2433; background: color-mix(in srgb, var(--hue) 13%, #fff); border: 2px solid transparent; border-bottom: 5px solid var(--hue); }
+#gradeCards .grade-card:hover { border-color: var(--hue); transform: translateY(-2px); }
+#gradeCards .grade-card[aria-pressed="true"] { color: #fff; background: var(--hue); border-color: var(--hue); }
+#gradeCards .grade-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px; }
 [data-grade-card="6"] { --hue: #C2410C; }
 [data-grade-card="7"] { --hue: #0E7490; }
 [data-grade-card="8"] { --hue: #7C3AED; }
@@ -2714,11 +2698,8 @@ body.dark-mode .main-content .home-stat strong { color: color-mix(in srgb, var(-
 body .nav-link.active, body.dark-mode .nav-link.active { color: #fff; background: linear-gradient(100deg, #4F46E5, #C026D3); }
 body .nav-link.active .nav-icon, body.dark-mode .nav-link.active .nav-icon { color: #fff; }
 .main-content .primary-button { background: linear-gradient(100deg, #4F46E5, #C026D3); }
-@media (prefers-reduced-motion: reduce) { #gradeBanner .grade-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #gradeCards .grade-card:hover { transform: none; } }
 
-/* Мэндчилгээний самбар: зураггүй бол тод өнгө, зурагтай бол доод хэсэгт нь нил ягаан туяа */
-#homeBoard:not(.has-cover) .home-greet { background: linear-gradient(112deg, #4F46E5, #A21CAF 55%, #C2410C); box-shadow: 0 12px 28px #7c3aed40; }
-#homeBoard.has-cover .home-greet { background: linear-gradient(180deg, #7c3aed00 45%, #5b1a8ee6 100%), var(--welcome-cover-image) center 40% / cover no-repeat; box-shadow: 0 12px 28px #7c3aed33; }
 
 /* ---- Өнгөлөг хажуугийн цэс ---- */
 body:not(.dark-mode) .sidebar, body.dark-mode .sidebar { color: #fff; border-color: transparent; background: linear-gradient(170deg, #312E81 0%, #5B21B6 52%, #86198F 100%); }
@@ -2772,3 +2753,35 @@ body .sidebar { scrollbar-width: thin; scrollbar-color: #ffffff59 transparent; }
 .main-content .learning-chapter { border: 1px solid color-mix(in srgb, var(--hue, #4F46E5) 32%, transparent); border-left: 6px solid var(--hue, #4F46E5); color: color-mix(in srgb, var(--hue, #4F46E5) 45%, var(--shade)); background: color-mix(in srgb, var(--hue, #4F46E5) 8%, var(--base)); }
 .main-content .learning-chapter.selected { border-color: var(--hue, #4F46E5); background: color-mix(in srgb, var(--hue, #4F46E5) 22%, var(--base)); box-shadow: 0 6px 16px color-mix(in srgb, var(--hue, #4F46E5) 25%, transparent); }
 .main-content .learning-chapter strong { color: inherit; }
+
+/* ---- Нэг баннер: зүүнд мэндчилгээ ба сэдэв, баруунд хөдөлгөөнт зураг ---- */
+#homeBoard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#gradeBanner { position: relative; grid-template-columns: minmax(0, 1fr) minmax(0, 444px); min-height: 270px; margin: 0; padding: 18px 22px; }
+#gradeBanner .grade-banner-text { display: grid; align-content: center; gap: 8px; min-width: 0; }
+#gradeBanner .grade-banner-text h2 { margin: 0; font-size: clamp(21px, 2.3vw, 29px); }
+#gradeBanner .grade-banner-text p { margin: 0; font-size: 15px; line-height: 1.45; }
+.hero-greet { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.hero-portrait { display: grid; flex: 0 0 auto; width: 60px; height: 60px; place-items: center; object-fit: cover; object-position: center 35%; border: 3px solid #fff; border-radius: 50%; color: #fff; background: #ffffff33; font-size: 22px; font-weight: 800; }
+#gradeBanner .grade-banner-text .hero-hello { margin: 0 0 5px; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.home-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.home-school-logo { width: 28px; height: 28px; padding: 2px; object-fit: contain; border-radius: 8px; background: #fff; }
+.home-fact { padding: 4px 10px; border-radius: 999px; color: #fff; background: #ffffff2e; font-size: 13px; font-weight: 700; }
+.home-greet-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.home-photo-button { min-height: 34px; padding: 4px 10px; color: #fff; border: 1px solid #ffffff80; border-radius: 9px; background: #00000038; font-size: 13px; font-weight: 700; cursor: pointer; }
+.home-photo-button:hover, .home-photo-button:focus-visible { background: #00000075; }
+#gradeBanner .grade-banner-art { max-width: 444px; transition: opacity .35s ease; }
+.hero-pause { position: absolute; right: 12px; bottom: 8px; min-height: 30px; padding: 3px 10px; color: #fff; border: 1px solid #ffffff99; border-radius: 999px; background: #000000a6; font-size: 13px; font-weight: 700; cursor: pointer; }
+.hero-pause[hidden] { display: none; }
+.hero-pause:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.grade-banner-art svg text { font-variant-numeric: tabular-nums; }
+#gradeCards .grade-card { gap: 2px; padding: 7px 4px; }
+#gradeCards .grade-card-icons { height: 36px; }
+#gradeCards .grade-card-icons > span { width: 36px; height: 36px; }
+@media (max-width: 860px) { #gradeBanner { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 14px 14px 46px; } #gradeBanner .grade-banner-art { justify-self: center; } }
+@media (prefers-reduced-motion: reduce) { #gradeBanner .grade-banner-art { transition: none; } }
+@media (max-width: 480px) {
+  #gradeCards { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+  #gradeCards .grade-card { flex: 0 0 96px; scroll-snap-align: start; }
+  #gradeCards .grade-card.wide { flex-basis: 150px; }
+  .hero-portrait { width: 48px; height: 48px; }
+}

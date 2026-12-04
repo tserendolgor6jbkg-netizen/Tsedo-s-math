@@ -68,7 +68,7 @@ SIMULATION_FRAME_CSP = (
 PROFILE_PHOTO_DIR = DB_PATH.parent / "uploads" / "profiles"
 COVER_IMAGE_DIR = DB_PATH.parent / "uploads" / "cover"
 LESSON_MEDIA_DIR = DB_PATH.parent / "uploads" / "lessons"
-STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "school-logo.png", "sitemap.xml"}
+STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "banner.js", "school-logo.png", "sitemap.xml"}
 ASSESSMENT_MINUTES = 20
 LEVELS = {"basic", "standard", "advanced"}
 RATE_LIMITS: dict[tuple[str, str], list[float]] = {}
@@ -5586,7 +5586,7 @@ class Handler(BaseHTTPRequestHandler):
         data = candidate.read_bytes()
         if not media_file and candidate == ROOT / "index.html":
             # Файл өөрчлөгдөхөд хаяг нь өөрчлөгдөнө: Cloudflare болон хөтөч хуучин хувилбарыг өгөхгүй.
-            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js)"',
+            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js|banner\.js)"',
                           lambda m: b'%s="%s?v=%d"' % (m[1], m[2], (ROOT / m[2].decode()).stat().st_mtime_ns), data)
         self.send_response(HTTPStatus.OK)
         if not media_file:

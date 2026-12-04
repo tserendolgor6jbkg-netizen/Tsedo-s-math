@@ -73,6 +73,7 @@
     12: ["12-р анги – Уламжлал, интеграл", "Магадлал, ЭЕШ-ын бэлтгэлээ нэг дор."]
   };
   const gradeBannerElement = document.querySelector("#gradeBanner");
+  const bannerMotion = window.bannerMotion(gradeBannerElement, document.querySelector("#bannerPause"));
   const bannerFiles = new Map();
   let bannerShown = "";
   let bannerRequest = 0;
@@ -125,7 +126,7 @@
   const GRADE_ICONS = { 10: "graph", 11: "unitcircle", 12: "integral" };
 
   async function updateGradeBanner(key = bannerKey()) {
-    gradeBannerElement.querySelectorAll("[data-grade-card]").forEach((card) => card.setAttribute("aria-pressed", String(card.dataset.gradeCard === key)));
+    document.querySelectorAll("[data-grade-card]").forEach((card) => card.setAttribute("aria-pressed", String(card.dataset.gradeCard === key)));
     if (key === bannerShown) return;
     const request = ++bannerRequest;
     let markup;
@@ -139,15 +140,18 @@
     const art = gradeBannerElement.querySelector("#gradeBannerArt");
     if (bannerShown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       art.classList.add("fading");
-      await new Promise((resolve) => window.setTimeout(resolve, 180));
+      await new Promise((resolve) => window.setTimeout(resolve, 350));
     }
     if (request !== bannerRequest) return; // энэ хооронд өөр анги сонгосон
     gradeBannerElement.querySelector("#gradeBannerTitle").textContent = GRADE_BANNERS[key][0];
     gradeBannerElement.querySelector("#gradeBannerSubtitle").textContent = GRADE_BANNERS[key][1];
     art.innerHTML = markup;
     gradeBannerElement.dataset.banner = key;
+    bannerMotion.show(key, art.querySelector("svg"));
+    // Утсан дээр анги сонгох эгнээ гүйдэг тул сонгосон ангийг харагдахаар гүйлгэнэ.
+    const strip = document.querySelector("#gradeCards"), chosen = strip.querySelector('[aria-pressed="true"]');
+    if (chosen) strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2;
     art.classList.remove("fading");
-    gradeBannerElement.hidden = false;
     bannerShown = key;
   }
 
@@ -341,21 +345,30 @@
     }
   }
 
-  function homeGreeting(data) {
+  // Нэг баннерын зүүн тал: хөрөг, мэндчилгээ, цуваа, зураг солих товчнууд.
+  let siteCover = "";
+
+  // Багш, зочинд багшийн (нүүрний) зураг; сурагчид өөрийн зураг. Аль нь ч байхгүй бол нэрний эхний үсэг.
+  function heroPortrait() {
+    const own = currentUser?.profile_image;
+    const image = currentUser?.role === "student" ? own : siteCover || own;
+    return image
+      ? `<img class="hero-portrait" src="${escapeHtml(image)}" alt="">`
+      : `<span class="hero-portrait" aria-hidden="true">${escapeHtml((currentUser?.display_name || "∑").slice(0, 1).toLocaleUpperCase("mn"))}</span>`;
+  }
+
+  function renderHero(data) {
     const name = currentUser?.display_name;
-    const avatar = currentUser?.profile_image
-      ? `<img class="home-avatar" src="${escapeHtml(currentUser.profile_image)}" alt="">`
-      : `<span class="home-avatar" aria-hidden="true">${escapeHtml((name || "∑").slice(0, 1).toLocaleUpperCase("mn"))}</span>`;
     const facts = data.role === "student"
       ? `<span class="home-fact">${data.streak ? `${data.streak} өдөр дараалан` : "Цуваа эхлээгүй"}</span><span class="home-fact" title="Дараагийн түвшин хүртэл ${data.points_to_next_level} тоглоомын оноо">Түвшин ${data.level}</span>`
       : `<span class="home-fact">${data.role === "teacher" ? "Багш" : "Зочин"}</span>`;
-    // Зураг солих товчнууд самбар дээрээ: профайл зураг бүх хэрэглэгчид, дэвсгэр зураг зөвхөн багшид.
-    const button = (action, label, hint) => `<button class="home-photo-button" type="button" data-home="${action}" title="${hint}">${label}</button>`;
-    const tools = currentUser && !previewStudent
-      ? `<div class="home-greet-tools">${data.role === "teacher" ? `${button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.")}${button("schoollogo", "Лого солих", "Самбарын сургуулийн лого. PNG, JPEG, WebP – 4 MB хүртэл.")}` : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
-      : "";
     const school = `<img class="home-school-logo" src="${escapeHtml(schoolLogo || "school-logo.png")}" alt="Сургуулийн лого">`;
-    return `<header class="home-greet"><div class="home-greet-top">${school}${tools}</div>${avatar}<h1>Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</h1><div class="home-facts">${facts}</div></header>`;
+    $("#heroGreet").innerHTML = `<div class="hero-greet">${heroPortrait()}<div><p class="hero-hello">Сайн байна уу${name ? `, ${escapeHtml(name)}` : ""}!</p><div class="home-facts">${school}${facts}</div></div></div>`;
+    // Зураг солих товчнууд: профайл зураг бүх хэрэглэгчид, нүүр зураг ба лого зөвхөн багшид.
+    const button = (action, label, hint) => `<button class="home-photo-button" type="button" data-home="${action}" title="${hint}">${label}</button>`;
+    $("#heroTools").innerHTML = currentUser && !previewStudent
+      ? `<div class="home-greet-tools">${data.role === "teacher" ? `${button("cover", "Нүүр зураг солих", "PNG, JPEG, WebP – 4 MB хүртэл. Бүх хэрэглэгчид харагдана.")}${button("schoollogo", "Лого солих", "Сургуулийн лого. PNG, JPEG, WebP – 4 MB хүртэл.")}` : ""}${button("photo", "Миний зураг солих", "PNG, JPEG, WebP – 2 MB хүртэл")}</div>`
+      : "";
   }
 
   function homeToday(data) {
@@ -463,11 +476,10 @@
     const data = homeData;
     if (!data) return;
     const host = $("#homeContent");
-    host.innerHTML = homeGreeting(data) + (data.role === "teacher"
+    renderHero(data);
+    host.innerHTML = (data.role === "teacher"
       ? homeTeacher(data)
       : `${homeToday(data)}${homeJourney(data)}<div class="home-columns">${homeUpcoming(data)}${homeClass(data)}</div>${homeStats(data)}`);
-    // Ангийн баннер мэндчилгээний доор байрлана (дахин ачаалахгүй, нэг элементийг зөөнө).
-    host.querySelector(".home-greet")?.after(gradeBannerElement);
     fillIcons(host);
     // Аяллын замыг сурагчийн одоогийн сэдэв рүү гүйлгэнэ.
     const road = host.querySelector(".journey-road");
@@ -1021,16 +1033,11 @@
   }
 
   function applySiteCover(coverImage) {
-    const cover = $("#homeBoard");
-    cover.classList.toggle("has-cover", Boolean(coverImage));
-    if (!coverImage) {
-      cover.style.removeProperty("--welcome-cover-image");
-      return;
-    }
-    if (!/^\/media\/cover\/cover-[a-f0-9]{32}\.(?:png|jpg|webp)$/.test(coverImage)) {
+    if (coverImage && !/^\/media\/cover\/cover-[a-f0-9]{32}\.(?:png|jpg|webp)$/.test(coverImage)) {
       throw new Error("Нүүр зургийн холбоос буруу байна.");
     }
-    cover.style.setProperty("--welcome-cover-image", `url("${coverImage}")`);
+    siteCover = coverImage || "";
+    if (homeData) renderHero(homeData);
   }
 
   async function loadSiteCover() {
@@ -3036,8 +3043,8 @@
   updateSectionView();
   updateGradeBanner();
 
-  fillIcons(gradeBannerElement);
-  gradeBannerElement.addEventListener("click", (event) => {
+  fillIcons($("#gradeCards"));
+  $("#gradeCards").addEventListener("click", (event) => {
     const card = event.target.closest("[data-grade-card]");
     if (card) chooseGrade(card.dataset.gradeCard);
   });

@@ -1,19 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="banner-title banner-desc">
   <title id="banner-title">Пифагорын теорем</title>
-  <desc id="banner-desc">Уулын нарлаг энгэр тэгш өнцөгт гурвалжин үүсгэнэ: босоо катет a, суурь катет b, гипотенуз c. Хажууд нь a² + b² = c² гэж бичсэн.</desc>
+  <desc id="banner-desc">Нар хөдлөхөд уулын сүүдэр сунаж, тэгш өнцөгт гурвалжны b ба c талын урт өөрчлөгдөнө; a² + b² = c².</desc>
   <rect x="0" y="0" width="640" height="360" rx="22" style="fill:var(--il-cream)"/>
-  <rect x="24" y="30" width="592" height="264" rx="18" style="fill:var(--il-sky)"/>
-  <circle cx="412" cy="76" r="25" style="fill:var(--il-sun)"/>
-  <path d="M52 294L296 82L296 294Z" style="fill:var(--il-olive)"/>
-  <path d="M296 82L394 294H296Z" style="fill:var(--il-olive-dark)"/>
-  <path d="M52 294L296 82" style="fill:none;stroke:var(--il-gold);stroke-width:7;stroke-linecap:round;stroke-linejoin:round"/>
-  <path d="M296 82L296 294" style="fill:none;stroke:var(--il-cream);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 8"/>
-  <path d="M52 294L296 294" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="24" y="20" width="592" height="292" rx="18" style="fill:var(--il-sky)"/>
+  <circle data-a="sun" cx="360" cy="66" r="24" style="fill:var(--il-sun)"/>
+  <path data-a="shade" d="M56 294L296 114V294Z" style="fill:var(--il-olive)"/>
+  <path d="M296 114L394 294H296Z" style="fill:var(--il-olive-dark)"/>
+  <path data-a="hyp" d="M56 294L296 114" style="fill:none;stroke:var(--il-gold);stroke-width:7;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M296 114L296 294" style="fill:none;stroke:var(--il-cream);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 8"/>
+  <path data-a="base" d="M56 294L296 294" style="fill:none;stroke:var(--il-wood);stroke-width:8;stroke-linecap:round;stroke-linejoin:round"/>
   <path d="M274 292V272H295" style="fill:none;stroke:var(--il-cream);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
-  <text x="274" y="205" text-anchor="middle" style="fill:var(--il-cream);font-size:32px;font-weight:700;font-style:italic">a</text>
-  <text x="172" y="322" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:32px;font-weight:700;font-style:italic">b</text>
-  <text x="148" y="172" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:32px;font-weight:700;font-style:italic">c</text>
-  <rect x="404" y="138" width="200" height="70" rx="16" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
-  <text x="504" y="184" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:30px;font-weight:700">a² + b² = c²</text>
-  <path d="M32 349V335H54V345H43V340M32 349H64M64 349V335H86V345H75V340M64 349H96M96 349V335H118V345H107V340M96 349H128M128 349V335H150V345H139V340M128 349H160M160 349V335H182V345H171V340M160 349H192M192 349V335H214V345H203V340M192 349H224M224 349V335H246V345H235V340M224 349H256M256 349V335H278V345H267V340M256 349H288M288 349V335H310V345H299V340M288 349H320M320 349V335H342V345H331V340M320 349H352M352 349V335H374V345H363V340M352 349H384M384 349V335H406V345H395V340M384 349H416M416 349V335H438V345H427V340M416 349H448M448 349V335H470V345H459V340M448 349H480M480 349V335H502V345H491V340M480 349H512M512 349V335H534V345H523V340M512 349H544M544 349V335H566V345H555V340M544 349H576M576 349V335H598V345H587V340M576 349H608" style="fill:none;stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.45"/>
+  <text data-a="a" x="312" y="212" text-anchor="middle" style="fill:var(--il-cream);font-size:28px;font-weight:700">6</text>
+  <text data-a="b" x="176" y="338" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:26px;font-weight:700">b = 8.0</text>
+  <text data-a="c" x="142" y="186" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:26px;font-weight:700">c = 10.0</text>
+  <rect x="404" y="132" width="204" height="108" rx="16" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="506" y="172" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:28px;font-weight:700">a² + b² = c²</text>
+  <text x="506" y="200" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:22px;font-weight:700">a = 6</text>
+  <text data-a="calc" x="506" y="228" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:20px;font-weight:700">36 + 64 = 100</text>
 </svg>

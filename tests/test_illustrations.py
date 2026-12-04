@@ -55,11 +55,22 @@ class IllustrationTests(unittest.TestCase):
         with urllib.request.urlopen(f"{self.base}/") as response:
             self.assertEqual(response.headers["Cache-Control"], "no-cache")
             page = response.read().decode("utf-8")
-        for name in ("styles.css", "app.js", "assessment.js"):
+        for name in ("styles.css", "app.js", "assessment.js", "banner.js"):
             found = re.search(rf'"({re.escape(name)}\?v=\d+)"', page)
             self.assertIsNotNone(found, name)
             with urllib.request.urlopen(f"{self.base}/{found[1]}") as response:
                 self.assertEqual(response.headers["Cache-Control"], "no-cache")
+
+    def test_every_banner_has_the_parts_the_animation_moves(self):
+        script = (server.ROOT / "banner.js").read_text(encoding="utf-8")
+        scenes = re.split(r"\n    (default|\d+): \(svg\)", script.split("const SCENES = {")[1].split("window.bannerMotion")[0])
+        self.assertEqual(scenes[1::2], ["default", "6", "7", "8", "9", "10", "11", "12"])
+        for key, body in zip(scenes[1::2], scenes[2::2]):
+            source = (FOLDER / f"banner-{key}.svg").read_text(encoding="utf-8")
+            names = set(re.findall(r'part\(svg, "(\w+)"\)', body)) | ({f"s{k}" for k in range(8)} if key == "6" else set())
+            self.assertTrue(names, key)
+            for name in names:
+                self.assertIn(f'data-a="{name}"', source, f"{key}: {name}")
 
     def test_other_asset_paths_are_not_served(self):
         for path in ("assets/illustrations/missing.svg", "assets/illustrations/..%2F..%2Fserver.py", "assets/other.svg"):

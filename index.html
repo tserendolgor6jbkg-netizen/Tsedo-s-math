@@ -17,6 +17,7 @@
   <link rel="canonical" href="https://tsedo-math.com/">
   <link rel="stylesheet" href="styles.css">
   <script defer src="curriculum.js"></script>
+  <script defer src="banner.js"></script>
   <script defer src="app.js"></script>
   <script defer src="assessment.js"></script>
 </head>
@@ -101,10 +102,16 @@
       <div class="preview-banner hidden" id="previewBanner" role="status"><span>Сурагчийн харагдац – урьдчилан харах горим, юу ч хадгалагдахгүй.</span><button class="filter-button" id="previewExit" type="button">Багшийн горимд буцах</button></div>
 
       <section class="home-board" id="homeBoard" aria-label="Өнөөдрийн самбар">
-        <section class="grade-banner" id="gradeBanner" aria-labelledby="gradeBannerTitle" hidden>
-          <div class="grade-banner-text"><h2 id="gradeBannerTitle"></h2><p id="gradeBannerSubtitle"></p></div>
+        <section class="grade-banner" id="gradeBanner" aria-labelledby="gradeBannerTitle">
+          <div class="grade-banner-text">
+            <div id="heroGreet"></div>
+            <h2 id="gradeBannerTitle"></h2><p id="gradeBannerSubtitle"></p>
+            <div id="heroTools"></div>
+          </div>
           <div class="grade-banner-art" id="gradeBannerArt"></div>
-          <div class="grade-cards" role="group" aria-label="Анги сонгох">
+          <button class="hero-pause" type="button" id="bannerPause" hidden></button>
+        </section>
+        <div class="grade-cards" id="gradeCards" role="group" aria-label="Анги сонгох">
             <button type="button" class="grade-card" data-grade-card="6" aria-pressed="false"><span class="grade-card-icons" aria-hidden="true"><span data-icon="fraction"></span></span><strong>6-р анги</strong><small>Бутархай</small></button>
             <button type="button" class="grade-card" data-grade-card="7" aria-pressed="false"><span class="grade-card-icons" aria-hidden="true"><span data-icon="numberline"></span></span><strong>7-р анги</strong><small>Рационал тоо</small></button>
             <button type="button" class="grade-card" data-grade-card="8" aria-pressed="false"><span class="grade-card-icons" aria-hidden="true"><span data-icon="balance"></span></span><strong>8-р анги</strong><small>Тэгшитгэл</small></button>
@@ -112,8 +119,7 @@
             <button type="button" class="grade-card" data-grade-card="10" aria-pressed="false"><span class="grade-card-icons" aria-hidden="true"><span data-icon="graph"></span></span><strong>10-р анги</strong><small>Функц</small></button>
             <button type="button" class="grade-card" data-grade-card="11" aria-pressed="false"><span class="grade-card-icons" aria-hidden="true"><span data-icon="unitcircle"></span></span><strong>11-р анги</strong><small>Тригонометр</small></button>
             <button type="button" class="grade-card wide" data-grade-card="12" aria-pressed="false"><span class="grade-card-icons" aria-hidden="true"><span data-icon="integral"></span><span data-icon="dice"></span><span data-icon="coin"></span></span><strong>12-р анги</strong><small>Интеграл, магадлал</small></button>
-          </div>
-        </section>
+        </div>
         <div id="homeContent"><p class="empty-state">Өнөөдрийн самбарыг ачаалж байна.</p></div>
         <div class="study-picker-message teacher-only hidden" id="studyPickerMessage" role="status"></div>
         <input id="schoolLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
