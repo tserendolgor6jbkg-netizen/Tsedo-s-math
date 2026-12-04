@@ -7,6 +7,8 @@ from pathlib import Path
 import server
 from tests.test_server import APIClient
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class LinkParsingTests(unittest.TestCase):
     def test_supported_links_become_safe_embed_urls(self):

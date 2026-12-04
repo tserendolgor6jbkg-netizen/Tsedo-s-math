@@ -10,6 +10,8 @@ import assessment_center as center
 import server
 from tests import test_eesh_pdf
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class RuleTests(unittest.TestCase):
     def test_levels(self):

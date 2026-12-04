@@ -15,6 +15,8 @@ from unittest import mock
 import server
 from tests.test_server import APIClient
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 KEY = "1 B 1\n2 d 2\n3 C 3\n2.1a 5 2\n2.1b 7"  # 2 нь кирилл/жижиг үсгээр өгөгдсөн ч зөв уншигдана
 

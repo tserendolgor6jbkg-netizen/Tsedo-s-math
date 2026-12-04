@@ -5,6 +5,8 @@ from datetime import timedelta
 import server
 from tests import test_eesh_pdf
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class HomeBoardTests(unittest.TestCase):
     setUp = test_eesh_pdf.EeshPdfTests.setUp

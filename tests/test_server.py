@@ -15,6 +15,8 @@ from urllib.parse import urlencode
 
 import server
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class APIClient:
     def __init__(self, base_url):

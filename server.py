@@ -46,6 +46,8 @@ PORT = int(os.environ.get("PORT", "8000"))
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 APP_ENV = os.environ.get("APP_ENV", "development").lower()
 CANONICAL_URL = os.environ.get("CANONICAL_URL", "").rstrip("/")
+# Шинээр бүртгүүлсэн сурагчийг багш зөвшөөрөх хүртэл зочны эрхтэй байлгана.
+REQUIRE_APPROVAL = os.environ.get("REQUIRE_APPROVAL", "1").lower() not in {"0", "false", "no"}
 ALLOW_CONSOLE_RESET = os.environ.get("ALLOW_CONSOLE_PASSWORD_RESET", "1" if APP_ENV != "production" else "0").lower() in {"1", "true", "yes"}
 SESSION_DAYS = 7
 PASSWORD_ITERATIONS = 310_000
@@ -1077,6 +1079,8 @@ def schema() -> None:
             ("exercise_attempts", "confidence", "TEXT"),
             # Хоосон бол даалгавар бүх ангид; дүүрэн бол зөвхөн тэр сурагчид.
             ("assignments", "student_id", "TEXT"),
+            # 'pending' бол багшийн зөвшөөрөл хүлээж буй. Өмнөх бүртгэлүүд зөвшөөрөгдсөн хэвээр.
+            ("users", "approval_status", "TEXT NOT NULL DEFAULT 'approved'"),
         ):
             columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
             if column not in columns:
@@ -1447,6 +1451,7 @@ def public_user(row: sqlite3.Row) -> dict:
     return {
         "id": row["id"], "email": row["email"], "phone": row["phone"], "display_name": row["display_name"],
         "role": row["role"], "selected_grade": row["selected_grade"], "profile_image": row["profile_image"],
+        "pending": row["approval_status"] == "pending",
     }
 
 
@@ -2349,7 +2354,7 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.netloc.lower() != host.lower() or parsed.scheme not in {"http", "https"}:
             raise APIError(HTTPStatus.FORBIDDEN, "Хүсэлтийн эх сурвалж зөвшөөрөгдөөгүй.", "origin_not_allowed")
 
-    def current_user(self, required: bool = True) -> sqlite3.Row | None:
+    def current_user(self, required: bool = True, allow_pending: bool = False) -> sqlite3.Row | None:
         cookie = SimpleCookie()
         try:
             cookie.load(self.headers.get("Cookie", ""))
@@ -2371,10 +2376,14 @@ class Handler(BaseHTTPRequestHandler):
             ).fetchone()
         if row is None and required:
             raise APIError(HTTPStatus.UNAUTHORIZED, "Сесс дууссан байна. Дахин нэвтэрнэ үү.", "session_expired")
+        if row is not None and row["approval_status"] == "pending" and not allow_pending:
+            if required:
+                raise APIError(HTTPStatus.FORBIDDEN, "Таны бүртгэл багшийн зөвшөөрөл хүлээж байна.", "pending_approval")
+            return None
         return row
 
-    def require_role(self, role: str) -> sqlite3.Row:
-        user = self.current_user()
+    def require_role(self, role: str, allow_pending: bool = False) -> sqlite3.Row:
+        user = self.current_user(allow_pending=allow_pending)
         if user["role"] != role:
             raise APIError(HTTPStatus.FORBIDDEN, "Энэ үйлдлийг хийх эрхгүй байна.", "permission_denied")
         return user
@@ -2683,7 +2692,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(HTTPStatus.OK, self.teacher_learning(teacher["id"]))
                 return
             if path == "/api/session":
-                user = self.current_user(required=False)
+                user = self.current_user(required=False, allow_pending=True)
                 if user is None:
                     self.send_json(HTTPStatus.OK, {"user": None})
                     return
@@ -2791,6 +2800,14 @@ class Handler(BaseHTTPRequestHandler):
                         self.send_json(HTTPStatus.OK, report)
                     return
                 raise APIError(HTTPStatus.NOT_FOUND, "Хүсэлт олдсонгүй.")
+            if path == "/api/teacher/registrations":
+                self.require_role("teacher")
+                with connect_db() as db:
+                    rows = db.execute(
+                        """SELECT id,display_name,email,phone,selected_grade,created_at FROM users
+                           WHERE role='student' AND approval_status='pending' ORDER BY created_at""").fetchall()
+                self.send_json(HTTPStatus.OK, {"registrations": [dict(row) for row in rows]})
+                return
             if path == "/api/teacher/students":
                 teacher = self.require_role("teacher")
                 self.send_json(HTTPStatus.OK, {"classes": self.teacher_class_names(teacher["id"]),
@@ -3050,6 +3067,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/classes":
             self.create_class(payload)
             return
+        if path == "/api/teacher/registrations":
+            self.decide_registrations(payload)
+            return
         if path == "/api/classes/join":
             self.join_class(payload)
             return
@@ -3127,7 +3147,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def register(self, payload: dict) -> None:
         ip = self.client_ip()
-        if not check_rate_limit((ip, "register"), 8, 3600):
+        # Сургуулийн нэг Wi-Fi-аас бүтэн анги бүртгүүлнэ; шинэ бүртгэл багшийн зөвшөөрөлгүйгээр эрх авахгүй.
+        if not check_rate_limit((ip, "register"), 60, 3600):
             raise APIError(HTTPStatus.TOO_MANY_REQUESTS, "Олон бүртгэл илгээсэн байна. Дараа дахин оролдоно уу.")
         email = str(payload.get("email", "")).strip().lower()
         phone = normalize_phone(str(payload.get("phone", "")))
@@ -3157,18 +3178,19 @@ class Handler(BaseHTTPRequestHandler):
                 raise APIError(HTTPStatus.FORBIDDEN, "Багшийн урилгын код буруу байна.", "invalid_teacher_invite")
             role = "teacher"
         user_id = str(uuid.uuid4())
+        approval = "pending" if role == "student" and REQUIRE_APPROVAL else "approved"
         try:
             with connect_db() as db:
                 db.execute(
-                    "INSERT INTO users(id,email,phone,display_name,role,password_hash,created_at,selected_grade) VALUES(?,?,?,?,?,?,?,?)",
-                    (user_id, email or None, phone or None, name, role, password_hash(password), timestamp(), selected_grade),
+                    "INSERT INTO users(id,email,phone,display_name,role,password_hash,created_at,selected_grade,approval_status) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (user_id, email or None, phone or None, name, role, password_hash(password), timestamp(), selected_grade, approval),
                 )
         except sqlite3.IntegrityError as error:
             if "users.email" in str(error) or "UNIQUE constraint failed" in str(error):
                 raise APIError(HTTPStatus.CONFLICT, "Энэ имэйлээр бүртгэл үүссэн байна.", "email_exists") from error
             raise
         self.create_session(user_id)
-        self.send_json(HTTPStatus.CREATED, {"user": {"id": user_id, "email": email or None, "phone": phone or None, "display_name": name, "role": role, "selected_grade": selected_grade}})
+        self.send_json(HTTPStatus.CREATED, {"user": {"id": user_id, "email": email or None, "phone": phone or None, "display_name": name, "role": role, "selected_grade": selected_grade, "pending": approval == "pending"}})
 
     def login(self, payload: dict) -> None:
         ip = self.client_ip()
@@ -3664,8 +3686,25 @@ class Handler(BaseHTTPRequestHandler):
             )
         self.send_json(HTTPStatus.CREATED, {"class": {"id": class_id, "name": name, "grade": grade, "join_code": code}})
 
+    def decide_registrations(self, payload: dict) -> None:
+        self.require_role("teacher")
+        action = payload.get("action")
+        ids = payload.get("ids")
+        if action not in ("approve", "reject") or not isinstance(ids, list) or not 1 <= len(ids) <= 200 \
+                or not all(isinstance(item, str) for item in ids):
+            raise APIError(HTTPStatus.BAD_REQUEST, "Зөвшөөрөх эсвэл татгалзах бүртгэлээ сонгоно уу.")
+        # Зөвхөн хүлээгдэж буй сурагчийн бүртгэлд хүрнэ: зөвшөөрөгдсөн хэрэглэгчийг эндээс устгахгүй.
+        statement = ("UPDATE users SET approval_status='approved'" if action == "approve" else "DELETE FROM users")
+        with connect_db() as db:
+            changed = sum(db.execute(
+                f"{statement} WHERE id=? AND role='student' AND approval_status='pending'", (item,)).rowcount
+                for item in ids)
+        self.send_json(HTTPStatus.OK, {"changed": changed})
+
     def join_class(self, payload: dict) -> None:
-        student = self.require_role("student")
+        student = self.require_role("student", allow_pending=True)
+        if not check_rate_limit((student["id"], "join-class"), 10, 600):
+            raise APIError(HTTPStatus.TOO_MANY_REQUESTS, "Ангийн код олон удаа оруулсан байна. 10 минутын дараа дахин оролдоно уу.")
         code = re.sub(r"\s+", "", str(payload.get("join_code", ""))).upper()
         if not re.fullmatch(r"[A-F0-9]{8}", code):
             raise APIError(HTTPStatus.BAD_REQUEST, "Ангийн код 8 тэмдэгттэй байна.")
@@ -3679,6 +3718,8 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT OR IGNORE INTO class_memberships(class_id,student_id,joined_at) VALUES(?,?,?)",
                 (classroom["id"], student["id"], timestamp()),
             )
+            # Багшийн өгсөн ангийн зөв код нь зөвшөөрөлтэй адил.
+            db.execute("UPDATE users SET approval_status='approved' WHERE id=?", (student["id"],))
         self.send_json(HTTPStatus.OK, {"class": dict(classroom)})
 
     def add_student_to_class(self, class_id: str, payload: dict) -> None:
@@ -3710,6 +3751,7 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO class_memberships(class_id,student_id,joined_at) VALUES(?,?,?)",
                 (class_id, student["id"], timestamp()),
             )
+            db.execute("UPDATE users SET approval_status='approved' WHERE id=?", (student["id"],))
         self.send_json(HTTPStatus.CREATED, {
             "student": {"id": student["id"], "display_name": student["display_name"], "email": student["email"], "phone": student["phone"]},
             "class": {"id": classroom["id"], "name": classroom["name"]},
@@ -3768,7 +3810,9 @@ class Handler(BaseHTTPRequestHandler):
             if user and not preview:
                 db.execute("INSERT OR IGNORE INTO user_visits(user_id,day) VALUES(?,?)", (user["id"], today.isoformat()))
             if role == "teacher":
-                return self.teacher_home(db, user, grade, today, since)
+                pending = db.execute(
+                    "SELECT COUNT(*) FROM users WHERE role='student' AND approval_status='pending'").fetchone()[0]
+                return self.teacher_home(db, user, grade, today, since) | {"pending_registrations": pending}
             data = read_student(db, student_id, grade)
             lessons, next_lessons, exercises = data["lessons"], data["ordered_lessons"], data["exercises"]
             progress, attempts, quizzes, tests = data["progress"], data["attempts"], data["quizzes"], data["tests"]
@@ -5080,7 +5124,7 @@ class Handler(BaseHTTPRequestHandler):
                     """SELECT u.id,u.display_name,COALESCE(SUM(g.points),0) AS points,
                               COUNT(g.id) AS games
                        FROM users u LEFT JOIN game_scores g ON g.user_id=u.id
-                       WHERE u.role='student' GROUP BY u.id ORDER BY points DESC,u.display_name LIMIT 100"""
+                       WHERE u.role='student' AND u.approval_status='approved' GROUP BY u.id ORDER BY points DESC,u.display_name LIMIT 100"""
                 ).fetchall()
         return {"leaderboard": [dict(row) for row in rows]}
 

@@ -2545,3 +2545,11 @@ body.dark-mode .center-kpi .inline-button { color: #aab5ff; }
 .center-print .level-attention { background: #f6c0b4; }
 .print-note { font-size: 12px; line-height: 1.5; }
 .print-approve { margin-top: 36px; font-size: 14px; font-weight: 700; break-inside: avoid; }
+
+/* Зөвшөөрөл хүлээж буй бүртгэл */
+.registration-box { margin-bottom: 16px; }
+.registration-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.registration-box ul { list-style: none; margin: 0; padding: 0; }
+.registration-box li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-top: 1px solid #8886; }
+.registration-box li small { display: block; font-size: 13.5px; }
+.registration-actions { display: flex; gap: 8px; }

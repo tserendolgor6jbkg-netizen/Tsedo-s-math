@@ -278,6 +278,18 @@
       </form>
     </div>
   </dialog>
+  <dialog class="profile-dialog" id="pendingDialog">
+    <div class="dialog-card">
+      <button class="dialog-close" id="closePending" type="button" aria-label="Хаах">×</button>
+      <div class="eyebrow muted-eyebrow">TSEDO'S MATH – БҮРТГЭЛ</div><h2>Багшийн зөвшөөрөл хүлээж байна</h2>
+      <p><strong id="pendingName"></strong>, таны бүртгэл үүслээ. Багш зөвшөөрсний дараа дасгал, шалгалт, чат нээгдэнэ.</p>
+      <form id="pendingJoinForm" class="form-stack">
+        <label for="pendingJoinCode">Багшаас авсан ангийн 8 тэмдэгт код байвал оруулаад шууд нэвтэрнэ</label><input id="pendingJoinCode" maxlength="8" required autocomplete="off">
+        <button class="primary-button dialog-save" type="submit">Ангийн кодоор элсэх</button>
+      </form>
+      <div class="auth-links"><button id="recheckPending" type="button">Зөвшөөрсөн эсэхийг шалгах</button><button id="pendingLogout" type="button">Гарах</button></div>
+    </div>
+  </dialog>
   <dialog class="profile-dialog" id="authDialog">
     <div class="dialog-card">
       <button class="dialog-close" id="closeAuth" type="button" aria-label="Хаах">×</button>

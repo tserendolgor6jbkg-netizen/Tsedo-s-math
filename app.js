@@ -27,6 +27,7 @@
   const plainTitle = (value) => String(value ?? "").replace(/ [·•●] /g, " – ");
   let filterStarred = false;
   let currentUser = null;
+  let pendingUser = null; // бүртгүүлсэн ч багшийн зөвшөөрөл хүлээж буй: дэлгэц зочны эрхээр ажиллана
   let simulations = [];
   let simulationEditId = null;
   let exercises = [];
@@ -352,7 +353,10 @@
     const classes = [...data.classes]
       .sort((a, b) => String(a.grade).localeCompare(String(b.grade)) || a.name.localeCompare(b.name, "mn"))
       .map(teacherClassCard).join("");
-    return `<section class="home-card home-today"><div class="home-card-head"><div><h2>Өнөөдрийн ажил</h2><p>${summary}</p></div></div><div class="home-start"><button class="primary-button home-primary" type="button" data-home="classroom">${data.classes.length ? "Миний анги нээх" : "Анги үүсгэх"}</button></div></section>
+    const waiting = data.pending_registrations
+      ? `<section class="home-card"><div class="home-card-head"><div><h2>Шинэ бүртгэл</h2><p>${data.pending_registrations} сурагч таны зөвшөөрлийг хүлээж байна.</p></div><button class="primary-button home-button" type="button" data-home="registrations">Харах</button></div></section>`
+      : "";
+    return `${waiting}<section class="home-card home-today"><div class="home-card-head"><div><h2>Өнөөдрийн ажил</h2><p>${summary}</p></div></div><div class="home-start"><button class="primary-button home-primary" type="button" data-home="classroom">${data.classes.length ? "Миний анги нээх" : "Анги үүсгэх"}</button></div></section>
       ${classes ? `<section class="home-card"><div class="home-card-head"><h2>Ангиуд</h2></div><div class="home-class-grid">${classes}</div></section>` : ""}`;
   }
 
@@ -413,6 +417,12 @@
     if (action === "photo") return $("#profilePhotoInput").click();
     if (action === "schoollogo") return $("#schoolLogoInput").click();
     if (action === "classroom") return showSection("classroom");
+    if (action === "registrations") {
+      classroomView = "classes";
+      showSection("classroom");
+      await refreshClassroom();
+      return $("#registrationBox")?.scrollIntoView({ block: "start" });
+    }
     if (action === "more") return showSection("exercises");
     if (["goals", "students", "assess"].includes(action)) {
       teacherClassId = button.dataset.class;
@@ -878,8 +888,8 @@
   }
 
   function renderProfile() {
-    const name = currentUser?.display_name || "Зочин";
-    const role = currentUser?.role === "teacher" ? "Багшийн хэсэг" : currentUser ? "Сурагчийн хэсэг" : "Нэвтрээгүй";
+    const name = currentUser?.display_name || pendingUser?.display_name || "Зочин";
+    const role = currentUser?.role === "teacher" ? "Багшийн хэсэг" : currentUser ? "Сурагчийн хэсэг" : pendingUser ? "Зөвшөөрөл хүлээж байна" : "Нэвтрээгүй";
     $("#profileName").textContent = name;
     $("#profileRole").textContent = role;
     const avatar = $("#profileAvatar");
@@ -890,7 +900,7 @@
       avatar.textContent = name.slice(0, 1).toLocaleUpperCase("mn");
       avatar.classList.remove("has-photo");
     }
-    $("#loginButton").innerHTML = currentUser ? "<span>↪</span> Гарах" : "<span>↪</span> Нэвтрэх";
+    $("#loginButton").innerHTML = currentUser ? "<span>↪</span> Гарах" : pendingUser ? "<span>⏳</span> Бүртгэлийн төлөв" : "<span>↪</span> Нэвтрэх";
     if (currentUser?.role !== "teacher") previewStudent = false;
     const isTeacher = isTeacherView();
     $("#previewToggle").classList.toggle("hidden", currentUser?.role !== "teacher");
@@ -953,7 +963,13 @@
     }
   }
 
+  function openPending() {
+    $("#pendingName").textContent = pendingUser.display_name;
+    if (!$("#pendingDialog").open) $("#pendingDialog").showModal();
+  }
+
   function openAuth(register = false) {
+    if (pendingUser) return openPending();
     setAuthMode(register);
     dialog.showModal();
   }
@@ -1028,12 +1044,13 @@
   ];
 
   async function loadTeacherClassroom(host) {
-    const [report, assessmentResult, learningReport] = await Promise.all([
+    const [report, assessmentResult, learningReport, registrationResult] = await Promise.all([
       api("/api/teacher/dashboard"),
       api("/api/assessments"),
-      api("/api/teacher/learning")
+      api("/api/teacher/learning"),
+      api("/api/teacher/registrations")
     ]);
-    teacherData = { report, assessments: assessmentResult.assessments, learning: learningReport };
+    teacherData = { report, assessments: assessmentResult.assessments, learning: learningReport, registrations: registrationResult.registrations };
     if (teacherClassId && !(report.classes || []).some((item) => item.id === teacherClassId)) teacherClassId = null;
     if (!teacherClassId && (report.classes || []).length) teacherClassId = report.classes[0].id;
     renderTeacherClassroom(host);
@@ -1076,7 +1093,7 @@
       });
       return;
     }
-    const top = `${viewTabs}${newJoinCode ? `<div class="join-code-notice"><strong>Шинэ ангийн код: ${escapeHtml(newJoinCode)}</strong><span>Кодыг одоо сурагчидтай хуваалцаарай. Аюулгүй байдлын үүднээс дараа дахин харуулахгүй.</span></div>` : ""}
+    const top = `${viewTabs}${registrationBox(teacherData.registrations)}${newJoinCode ? `<div class="join-code-notice"><strong>Шинэ ангийн код: ${escapeHtml(newJoinCode)}</strong><span>Кодыг одоо сурагчидтай хуваалцаарай. Аюулгүй байдлын үүднээс дараа дахин харуулахгүй.</span></div>` : ""}
       <h3 class="class-step">1. Анги сонгох</h3>${picker}
       <details class="platform-card create-class-box"${classes.length ? "" : " open"}><summary>＋ Шинэ анги үүсгэх</summary><form class="form-stack" id="createClassForm"><label for="newClassGrade">Ангийн түвшин</label><select id="newClassGrade" required><option value="10">10-р анги</option><option value="11">11-р анги</option><option value="12">12-р анги</option></select><label for="newClassName">Ангийн нэр</label><input id="newClassName" required maxlength="80" placeholder="Жишээ: 11А"><button class="primary-button action-button">Анги үүсгэх</button></form></details>`;
     if (!selected) {
@@ -1122,6 +1139,34 @@
     bindTeacherView(host, { report, attempts });
   }
 
+  // Шинээр бүртгүүлсэн сурагчид: зөвшөөрөх хүртэл зөвхөн зочны эрхтэй.
+  function registrationBox(items) {
+    if (!items.length) return "";
+    const button = (action, id, label) => `<button type="button" class="filter-button" data-registration="${action}" data-id="${escapeHtml(id)}">${label}</button>`;
+    return `<div class="platform-card registration-box" id="registrationBox"><div class="registration-head"><h3>Зөвшөөрөл хүлээж буй бүртгэл (${items.length})</h3><button type="button" class="primary-button action-button" data-registration="approve-all">Бүгдийг зөвшөөрөх</button></div>
+      <p class="class-meta">Танихгүй хүн байвал “Татгалзах” дарна. Татгалзсан бүртгэл устна.</p>
+      <ul>${items.map((item) => `<li><span><strong>${escapeHtml(item.display_name)}</strong><small>${escapeHtml(item.phone || item.email || "")} – ${escapeHtml(item.selected_grade)}-р анги – ${escapeHtml(formatDay(item.created_at))}</small></span><span class="registration-actions">${button("approve", item.id, "Зөвшөөрөх")}${button("reject", item.id, "Татгалзах")}</span></li>`).join("")}</ul></div>`;
+  }
+
+  async function decideRegistration(button, host) {
+    const kind = button.dataset.registration;
+    const all = kind === "approve-all";
+    const ids = all ? teacherData.registrations.map((item) => item.id) : [button.dataset.id];
+    const name = teacherData.registrations.find((item) => item.id === button.dataset.id)?.display_name;
+    if (all && !window.confirm(`${ids.length} бүртгэлийг бүгдийг зөвшөөрөх үү?`)) return;
+    if (kind === "reject" && !window.confirm(`${name} гэсэн бүртгэлээс татгалзаж, устгах уу?`)) return;
+    try {
+      button.disabled = true;
+      const result = await post("/api/teacher/registrations", { ids, action: kind === "reject" ? "reject" : "approve" });
+      showToast(kind === "reject" ? "Бүртгэлээс татгалзлаа." : `${result.changed} бүртгэлийг зөвшөөрлөө.`);
+      await loadTeacherClassroom(host);
+      scheduleHome();
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message);
+    }
+  }
+
   function classReportBox(classroom) {
     const base = `/api/teacher/report.xlsx?class_id=${encodeURIComponent(classroom.id)}`;
     return `<div class="platform-card class-report" data-report-base="${escapeHtml(base)}" data-report-grade="${escapeHtml(classroom.grade || "12")}">
@@ -1165,6 +1210,8 @@
     if (!host.dataset.teacherBound) {
       host.dataset.teacherBound = "1";
       host.addEventListener("click", (event) => {
+        const decision = event.target.closest("[data-registration]");
+        if (decision) { decideRegistration(decision, host); return; }
         const pick = event.target.closest("[data-pick-class]");
         if (pick) { teacherClassId = pick.dataset.pickClass; teacherTab = "students"; renderTeacherClassroom(host); return; }
         if (event.target.closest("[data-class-back]")) { teacherClassId = null; renderTeacherClassroom(host); return; }
@@ -2291,7 +2338,8 @@
 
   async function refreshSession() {
     const result = await api("/api/session");
-    currentUser = result.user;
+    pendingUser = result.user?.pending ? result.user : null;
+    currentUser = pendingUser ? null : result.user;
     if (currentUser?.role === "student" && currentUser.selected_grade && currentUser.selected_grade !== selectedStudy.grade) {
       selectedStudy.grade = currentUser.selected_grade;
       localStorage.setItem("tsedo-grade", selectedStudy.grade);
@@ -2550,6 +2598,36 @@
     }
   });
   $("#closeAuth").addEventListener("click", () => dialog.close());
+  $("#closePending").addEventListener("click", () => $("#pendingDialog").close());
+  async function recheckPending() {
+    await refreshSession();
+    if (pendingUser) return showToast("Багш хараахан зөвшөөрөөгүй байна.");
+    $("#pendingDialog").close();
+    showToast("Бүртгэл зөвшөөрөгдсөн байна. Тавтай морил!");
+  }
+  $("#recheckPending").addEventListener("click", () => recheckPending().catch((error) => showToast(error.message)));
+  $("#pendingJoinForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const result = await post("/api/classes/join", { join_code: $("#pendingJoinCode").value });
+      $("#pendingJoinCode").value = "";
+      $("#pendingDialog").close();
+      await refreshSession();
+      showToast(`${result.class.name} ангид амжилттай элссэн.`);
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  $("#pendingLogout").addEventListener("click", async () => {
+    try {
+      await post("/api/auth/logout", {});
+      $("#pendingDialog").close();
+      await refreshSession();
+      showToast("Системээс гарлаа.");
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
   $("#toggleRegister").addEventListener("click", () => setAuthMode($("#registerFields").classList.contains("hidden")));
   $("#authRole").addEventListener("change", () => $("#teacherCodeField").classList.toggle("hidden", $("#authRole").value !== "teacher"));
   $("#authForm").addEventListener("submit", async (event) => {
@@ -2571,7 +2649,8 @@
       await post(register ? "/api/auth/register" : "/api/auth/login", body);
       dialog.close();
       await refreshSession();
-      showToast("Амжилттай нэвтэрлээ.");
+      if (pendingUser) openPending();
+      else showToast("Амжилттай нэвтэрлээ.");
     } catch (error) {
       showToast(error.message);
     }

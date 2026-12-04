@@ -6,6 +6,8 @@ from pathlib import Path
 
 import server
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class ExamBankTests(unittest.TestCase):
     def setUp(self):

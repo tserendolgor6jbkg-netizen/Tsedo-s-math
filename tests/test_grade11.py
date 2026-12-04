@@ -8,6 +8,8 @@ from pathlib import Path
 import server
 from tests.test_server import APIClient
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class Grade11ContentTests(unittest.TestCase):
     def test_pack_is_complete_and_answer_keys_grade_themselves(self):

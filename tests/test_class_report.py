@@ -8,6 +8,8 @@ from xml.etree import ElementTree as ET
 import server
 from tests import test_eesh_pdf
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 

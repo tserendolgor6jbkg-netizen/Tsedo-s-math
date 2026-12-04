@@ -8,6 +8,8 @@ from unittest.mock import patch
 import server
 from tests.test_server import APIClient
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class ChatAiTests(unittest.TestCase):
     def setUp(self):

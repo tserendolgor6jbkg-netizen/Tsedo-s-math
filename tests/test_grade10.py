@@ -8,6 +8,8 @@ from pathlib import Path
 import server
 from tests.test_server import APIClient
 
+server.REQUIRE_APPROVAL = False  # зөвшөөрлийн урсгалыг test_approval.py шалгана
+
 
 class GraderExtrasTests(unittest.TestCase):
     CASES = [
