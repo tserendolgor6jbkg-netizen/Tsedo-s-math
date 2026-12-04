@@ -104,9 +104,23 @@
       }
     });
   }
-  // Зөв бол баяр хүргэх дүрс, буруу бол урам өгөх тарвага. Нэмсний дараа fillIcons дуудна.
+  // Тарвага маскот: "mascot" (үндсэн), "mascot-happy" (баярласан), "mascot-thinking" (бодож буй).
+  const mascotSlot = (state = "mascot") => `<span class="sim-icon mascot" data-icon="${state}" aria-hidden="true"></span>`;
+  const emptyMascot = (message, state) => `<div class="empty-state empty-mascot">${mascotSlot(state)}<p>${message}</p></div>`;
+  // Дэлгэц дахин зурагдах бүрд шинээр гарсан маскотын зайг дүүргэнэ.
+  let mascotQueued = false;
+  new MutationObserver(() => {
+    if (mascotQueued) return;
+    mascotQueued = true;
+    requestAnimationFrame(() => {
+      mascotQueued = false;
+      document.querySelectorAll(".mascot:empty").forEach((slot) => fillIcons(slot.parentElement));
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+  requestAnimationFrame(() => fillIcons($("#emptyState")));
+  // Зөв бол баярласан, буруу бол бодож буй тарвага.
   const cheerMarkup = (correct, label = correct ? "Зөв!" : "Дахиад оролдоорой!") =>
-    `<div class="cheer ${correct ? "cheer-ok" : "cheer-try"}"><span class="sim-icon" data-icon="${correct ? "celebrate" : "marmot"}" aria-hidden="true"></span><strong>${label}</strong></div>`;
+    `<div class="cheer ${correct ? "cheer-ok" : "cheer-try"}">${mascotSlot(correct ? "mascot-happy" : "mascot-thinking")}<strong>${label}</strong></div>`;
   const AWARD_ICONS = ["trophy", "medal", "star"];
   const GRADE_ICONS = { 10: "graph", 11: "unitcircle", 12: "integral" };
 
@@ -969,10 +983,10 @@
     $("#progressBadges").innerHTML = badgeMarkup(dashboard.badges);
     $("#errorList").innerHTML = `<h3>${teacher ? "Буруу хариултууд" : "Дахин ажиллах буруу хариултууд"} – ${dashboard.errors.length}</h3>${dashboard.errors.length ? dashboard.errors.map((error) =>
       `<div class="error-item"><strong>${escapeHtml(error.topic)}: ${escapeHtml(error.prompt)}</strong>${teacher ? `<span>Хариулт: ${escapeHtml(error.answer)}</span>` : `<button class="filter-button retry-error" type="button" data-exercise="${escapeHtml(error.exercise_id)}" data-chapter="${escapeHtml(error.chapter_id)}">Дахин бодох</button>`}</div>`
-    ).join("") : `<p class="empty-state">Буруу хариултын түүх алга.</p>`}`;
+    ).join("") : `${emptyMascot(`Буруу хариултын түүх алга.`, "mascot-happy")}`}`;
     const history = (title) => `<h3>${title}</h3>${dashboard.assessments.length ? dashboard.assessments.map((item) =>
       `<div class="class-row"><span>${escapeHtml(item.title)}</span><strong>${item.points_earned}/${item.max_points} – ${item.percentage}% <span class="grade-pill g-${escapeHtml(item.grade)}">${escapeHtml(item.grade)}</span></strong></div>`
-    ).join("") : `<p class="empty-state">Шалгалтын үр дүн хараахан байхгүй.</p>`}`;
+    ).join("") : `${emptyMascot(`Шалгалтын үр дүн хараахан байхгүй.`)}`}`;
     $("#assessmentHistory").innerHTML = history(teacher ? "Шалгалтын үнэлгээ" : "Миний шалгалтын үнэлгээ");
     $("#myAssessmentGrades").innerHTML = teacher ? "" : history("Миний шалгалтын үнэлгээ");
   }
@@ -1097,7 +1111,7 @@
     const host = $("#assessmentList");
     if (!host) return;
     if (!currentUser || !assessmentItems.length) {
-      host.innerHTML = currentUser ? `<p class="empty-state">Энэ ангид нэгжийн шалгалт одоогоор алга.</p>` : "";
+      host.innerHTML = currentUser ? `${emptyMascot(`Энэ ангид нэгжийн шалгалт одоогоор алга.`)}` : "";
       return;
     }
     const teacher = currentUser.role === "teacher";
@@ -1270,7 +1284,7 @@
     ].filter(([, value]) => value);
     $("#contactCard").innerHTML = rows.length
       ? `<dl class="platform-card contact-list">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`
-      : `<p class="empty-state">Холбоо барих мэдээлэл хараахан оруулаагүй байна.${isTeacherView() ? " “Удирдах” табаас оруулна уу." : ""}</p>`;
+      : `${emptyMascot(`Холбоо барих мэдээлэл хараахан оруулаагүй байна.${isTeacherView() ? " “Удирдах” табаас оруулна уу." : ""}`)}`;
   }
 
   async function loadContact() {
@@ -1301,7 +1315,7 @@
     $("#textbookScope").textContent = `${grade}-р анги`;
     $("#textbookList").innerHTML = textbooks.length
       ? textbooks.map((item) => `<article class="textbook-card"><div><h3>${escapeHtml(item.title)}</h3><small>${escapeHtml(item.host)}</small></div><div class="textbook-actions"><a class="primary-button action-button" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Нээж унших ↗</a>${item.can_delete ? `<button type="button" class="filter-button manage-only" data-textbook-delete="${escapeHtml(item.id)}">Устгах</button>` : ""}</div></article>`).join("")
-      : `<p class="empty-state">${escapeHtml(grade)}-р ангийн сурах бичиг хараахан нэмэгдээгүй байна.${isTeacherView() ? " “Удирдах” табаас холбоос нэмнэ үү." : ""}</p>`;
+      : `${emptyMascot(`${escapeHtml(grade)}-р ангийн сурах бичиг хараахан нэмэгдээгүй байна.${isTeacherView() ? " “Удирдах” табаас холбоос нэмнэ үү." : ""}`)}`;
   }
 
   $("#textbookForm").addEventListener("submit", async (event) => {
@@ -1535,11 +1549,11 @@
     const materialSection = materials.length
       ? `<div class="platform-card"><h3>ЭЕШ-ийн эх материал – ${materials.length}</h3><p>Слайдыг апп дотроо үзэж, хариулт эсвэл тэмдэглэлээ хадгална. Эх PPTX-үүдэд бодолт, зөв хариу харагддаг тул энэ нь бэлтгэлийн горим бөгөөд автоматаар оноо тавихгүй.</p><div class="eesh-material-list">${materials.map((material) =>
         `<article class="eesh-material-card"><strong>${escapeHtml(plainTitle(material.title))}</strong><button class="filter-button" type="button" data-start-eesh-material="${escapeHtml(material.id)}">Апп дотор нээж бөглөх</button><a class="filter-button" href="${escapeHtml(material.download_url)}" download>PowerPoint татах</a></article>`).join("")}</div></div>`
-      : `<p class="empty-state">ЭЕШ-ийн эх материал хараахан бүртгээгүй байна.</p>`;
+      : `${emptyMascot(`ЭЕШ-ийн эх материал хараахан бүртгээгүй байна.`)}`;
     const gameSection = eesh2018?.game_questions?.length
       ? `<div class="platform-card eesh-game-card"><div class="test-heading"><h3>🎮 ЭЕШ-2018 – Тоглоомон дасгал</h3><strong>3 бодлого</strong></div><p>2018 оны сэдвүүдээс сонгосон богино бодлогуудыг дарааллаар бодож, зөв хариулт бүрээр оноо цуглуулна.</p><div id="eeshGameWork"><button class="primary-button action-button" type="button" data-start-eesh-game>Тоглоом эхлүүлэх ✨</button></div></div>`
       : "";
-    host.innerHTML = `${quizSection}<div data-pane="game">${gameSection || `<p class="empty-state">Тоглоомон дасгал одоогоор алга.</p>`}</div><div data-pane="materials">${materialSection}<div id="eeshMaterialWork"></div></div>`;
+    host.innerHTML = `${quizSection}<div data-pane="game">${gameSection || `${emptyMascot(`Тоглоомон дасгал одоогоор алга.`)}`}</div><div data-pane="materials">${materialSection}<div id="eeshMaterialWork"></div></div>`;
   }
 
   function renderEeshGame() {
@@ -1794,7 +1808,7 @@
     const termEntries = learningCatalog.lessons.flatMap((lesson) => lesson.glossary.map((entry) => ({ ...entry, lesson })));
     renderReferenceBanks(formulaEntries, termEntries);
     if (!learningCatalog.lessons.length) {
-      host.innerHTML = `<p class="empty-state">Эх сурвалжтай тулган бэлтгэсэн цахим хичээл одоогоор алга.</p>`;
+      host.innerHTML = `${emptyMascot(`Эх сурвалжтай тулган бэлтгэсэн цахим хичээл одоогоор алга.`)}`;
       return;
     }
     const available = learningCatalog.chapters.filter((chapter) => chapter.lesson_count);
@@ -1876,7 +1890,7 @@
     $(`#${kind}Bank`).innerHTML = visible.map((item) => isFormula
       ? `<article class="formula-card searchable-formula"><span>${escapeHtml(item.lesson.topic)} – ${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><p>${escapeHtml(item.meaning)}</p></article>`
       : `<article class="glossary-card searchable-term"><strong>${escapeHtml(item.term)}</strong><span>${escapeHtml(item.definition)}</span><small>${escapeHtml(item.lesson.topic)}</small></article>`
-    ).join("") || `<p class="empty-state">${entries.length ? "Тохирох зүйл олдсонгүй." : isFormula ? "Одоогоор баталгаажсан томьёо алга." : "Одоогоор тайлбар тольд нэр томьёо алга."}</p>`;
+    ).join("") || emptyMascot(entries.length ? "Тохирох зүйл олдсонгүй." : isFormula ? "Одоогоор баталгаажсан томьёо алга." : "Одоогоор тайлбар тольд нэр томьёо алга.", entries.length ? "mascot-thinking" : "mascot");
   }
 
   function renderLesson(lesson) {
@@ -2068,7 +2082,7 @@
       return;
     }
     if (!exercises.length) {
-      host.innerHTML = `<p class="empty-state">Энэ бүлэгт бие даан ажиллах нийтлэгдсэн дасгал одоогоор алга.</p>`;
+      host.innerHTML = `${emptyMascot(`Энэ бүлэгт бие даан ажиллах нийтлэгдсэн дасгал одоогоор алга.`)}`;
       return;
     }
     const selected = exercises.find((item) => item.id === $("#independentExerciseSelect")?.value) || exercises[0];
@@ -2127,7 +2141,7 @@
       return;
     }
     if (!exercises.length) {
-      $("#exerciseList").innerHTML = `<p class="empty-state">Сонгосон түвшинд нийтлэгдсэн дасгал одоогоор алга.</p>`;
+      $("#exerciseList").innerHTML = `${emptyMascot(`Сонгосон түвшинд нийтлэгдсэн дасгал одоогоор алга.`)}`;
       return;
     }
     $("#exerciseList").innerHTML = `<div class="exercise-toolbar"><div class="mode-switch" role="group" aria-label="Харах горим"><button type="button" data-exercise-mode="one">Нэг нэгээр</button><button type="button" data-exercise-mode="list">Жагсаалт</button></div><div class="exercise-position"><strong id="exercisePosition"></strong><span id="exerciseSolved"></span><span class="progress-track" aria-hidden="true"><span id="exerciseBar"></span></span></div></div>
@@ -3131,7 +3145,7 @@
             ${item.can_edit && isTeacher ? `<button class="filter-button manage-only" type="button" data-edit-simulation="${escapeHtml(item.id)}">Засах</button><button class="filter-button danger manage-only" type="button" data-delete-simulation="${escapeHtml(item.id)}">Устгах</button>` : ""}
           </div>
         </article>`).join("")
-      : `<p class="empty-state">Энэ ангид симуляци одоогоор алга.${isTeacher ? " “Удирдах” табаас шинээр нэмнэ үү." : ""}</p>`;
+      : `${emptyMascot(`Энэ ангид симуляци одоогоор алга.${isTeacher ? " “Удирдах” табаас шинээр нэмнэ үү." : ""}`)}`;
     renderSimulationForm();
     renderSimulationThemes();
   }
@@ -3311,7 +3325,7 @@
       const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
       box.innerHTML = result.messages.length
         ? result.messages.map((m) => `<div class="chat-bubble${m.mine ? " mine" : ""}">${escapeHtml(m.body)}<time>${escapeHtml(chatTime(m.created_at))}</time></div>`).join("")
-        : `<p class="empty-state">Одоохондоо зурвас алга. Эхний зурвасаа бичээрэй.</p>`;
+        : `${emptyMascot(`Одоохондоо зурвас алга. Эхний зурвасаа бичээрэй.`)}`;
       if (scroll || atBottom) box.scrollTop = box.scrollHeight;
       refreshChatBadge();
     } catch (error) {
@@ -3479,7 +3493,7 @@
         <label>Хариултын түлхүүр – мөр бүр: <code>дугаар хариу оноо</code><textarea name="key" rows="10" required placeholder="1 B 1&#10;2 D 1&#10;27 A 3&#10;2.1a 5 2"></textarea></label>
         <small>Сонгох асуултад A, B, C, D (2018 оны 5 сонголттой бол E) үсгийг, нөхөх нүдэнд тоог бичнэ. Оноо бичихгүй бол 1 оноо. 2018 оны бүтцээр (36 сонгох) <button class="inline-button" type="button" id="eeshTemplateKey">загвар мөр үүсгэх</button> — дараа нь “?” тэмдгийг зөв хариугаар солино. Хоёрдугаар хэсгийн нүдийг <code>2.1a 5 2</code> гэж нэмнэ.</small>
         <button class="primary-button action-button" type="submit">Сорил нэмэх</button></form></details><div id="eeshPdfResults" class="manage-only"></div>` : "";
-    host.innerHTML = `<div class="platform-card"><h3>ЭЕШ-ын сорил – PDF хувилбарууд</h3><p>Оноо, хувилбараа сонгож хугацаатай сорил өг. Эхэлснээс хойш 100 минут (сорил бүрт багшийн заасан хугацаа) тоологдоно; PDF-ийг нээгээд хариултаа хариултын хуудсанд бөглөнө. Үр дүнд оноо болон гүйцэтгэлийн түвшин (I–IV) гарна.</p>${cards || `<p class="empty-state">${teacher ? "Одоогоор сорил нэмээгүй байна. “Удирдах” табаас PDF сорилоо нэмнэ үү." : "Багш ЭЕШ-ын сорил оруулаагүй байна."}</p>`}</div>${form}`;
+    host.innerHTML = `<div class="platform-card"><h3>ЭЕШ-ын сорил – PDF хувилбарууд</h3><p>Оноо, хувилбараа сонгож хугацаатай сорил өг. Эхэлснээс хойш 100 минут (сорил бүрт багшийн заасан хугацаа) тоологдоно; PDF-ийг нээгээд хариултаа хариултын хуудсанд бөглөнө. Үр дүнд оноо болон гүйцэтгэлийн түвшин (I–IV) гарна.</p>${cards || `${emptyMascot(`${teacher ? "Одоогоор сорил нэмээгүй байна. “Удирдах” табаас PDF сорилоо нэмнэ үү." : "Багш ЭЕШ-ын сорил оруулаагүй байна."}`)}`}</div>${form}`;
   }
 
   async function startEeshPdf(quizId) {

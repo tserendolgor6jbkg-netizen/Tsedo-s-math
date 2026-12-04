@@ -2633,8 +2633,13 @@ body.dark-mode .sim-theme h3 { color: var(--il-olive-dark); }
 .cheer strong { color: var(--il-olive-dark); font-size: 18px; }
 .cheer-try { border-color: var(--il-pink); background: var(--il-pink-light); }
 body.dark-mode .cheer strong { color: var(--il-olive-dark); }
-.cheer .sim-icon { width: 76px; height: 76px; }
-.cheer .confetti, .cheer .cheer-star { transform-origin: 60px 60px; }
+.cheer .sim-icon { width: 104px; height: 104px; }
+.cheer .confetti { transform-origin: 100px 100px; }
+.cheer .cheer-star { transform-box: fill-box; transform-origin: center; }
+.empty-mascot { display: flex; flex-direction: column; align-items: center; gap: 10px; grid-column: 1 / -1; text-align: center; }
+.empty-mascot .sim-icon { width: 128px; height: 128px; }
+.empty-mascot p { margin: 0; }
+.empty-mascot.hidden { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .cheer-ok .cheer-star { animation: cheer-pop .6s ease-out both; }
   .cheer-ok .confetti { animation: cheer-burst .9s ease-out both; }

@@ -23,7 +23,7 @@ class IllustrationTests(unittest.TestCase):
         self.assertTrue({f"banner-{key}.svg" for key in ("default", *range(6, 13))} <= {path.name for path in files})
         icons = ("fraction", "numberline", "balance", "pythagoras", "graph", "unitcircle", "integral", "dice", "coin",
                  "rocket", "basketball", "bank", "speed", "joystick",
-                 "clock", "testpaper", "pencil", "trophy", "medal", "star", "celebrate", "marmot")
+                 "clock", "testpaper", "pencil", "trophy", "medal", "star", "mascot", "mascot-happy", "mascot-thinking")
         self.assertTrue({f"icon-{name}.svg" for name in icons} <= {path.name for path in files})
         for path in files:
             source = path.read_text(encoding="utf-8")
