@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-speed-title icon-speed-desc">
+  <title id="icon-speed-title">Машины хурд: уламжлал</title>
+  <desc id="icon-speed-desc">Хурдны хэмжүүр ба хурд бол замын уламжлал гэсэн v = s′(t) томьёо.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M18 76A42 42 0 0 1 102 76Z" style="fill:var(--il-sky)"/>
+  <path d="M39.0 39.6A42 42 0 0 0 18.0 76.0" style="fill:none;stroke:var(--il-olive);stroke-width:9;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M81.0 39.6A42 42 0 0 0 39.0 39.6" style="fill:none;stroke:var(--il-sun);stroke-width:9;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M102.0 76.0A42 42 0 0 0 81.0 39.6" style="fill:none;stroke:var(--il-pink);stroke-width:9;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M35.7513 62L30.5551 59" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M46 51.7513L43 46.5551" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 48L60 42" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M74 51.7513L77 46.5551" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M84.2487 62L89.4449 59" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M60 76L79.7012 50.7837" style="fill:none;stroke:var(--il-wood);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="60" cy="76" r="7" style="fill:var(--il-olive-dark)"/>
+  <rect x="26" y="86" width="68" height="24" rx="8" style="fill:var(--il-pink-light);stroke:var(--il-olive);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="60" y="104" text-anchor="middle" style="fill:var(--il-olive-dark);font-size:15px;font-weight:700">v = s′(t)</text>
+</svg>

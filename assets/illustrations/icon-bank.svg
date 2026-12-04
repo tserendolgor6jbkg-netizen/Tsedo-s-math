@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-bank-title icon-bank-desc">
+  <title id="icon-bank-title">Банкны хүүгийн өсөлт: экспоненциал муруй</title>
+  <desc id="icon-bank-desc">Өсөн нэмэгдэх баганууд, экспоненциал муруй, төгрөгийн зоос.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="30" y="84" width="14" height="16" rx="3" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="50" y="74" width="14" height="26" rx="3" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="70" y="58" width="14" height="42" rx="3" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="90" y="32" width="14" height="68" rx="3" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M24 76C58 70 80 50 98 16" style="fill:none;stroke:var(--il-olive);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M84 18L99 15L101 30" style="fill:none;stroke:var(--il-olive);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M18 102L110 102" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M20 104L20 14" style="fill:none;stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="42" cy="38" r="15" style="fill:var(--il-sun);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <text x="42" y="45" text-anchor="middle" style="fill:var(--il-wood);font-size:19px;font-weight:700">₮</text>
+</svg>

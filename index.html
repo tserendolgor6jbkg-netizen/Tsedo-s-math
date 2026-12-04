@@ -148,10 +148,16 @@
       <section class="content-section learning-section" id="simulations" data-manage>
         <div class="section-heading">
           <div><div class="eyebrow muted-eyebrow">СИМУЛЯЦИ</div><h2>Тоглоомон симуляци</h2><p>Сонгосон ангийн симуляциуудыг хуудсан дотроо шууд тоглоорой.</p></div>
-          <span class="table-count" id="simulationScope">12-р анги</span>
+          <div class="heading-actions"><button class="joystick-button" type="button" id="playFirstSimulation"><span class="sim-icon" data-icon="joystick" aria-hidden="true"></span>Тоглох</button><span class="table-count" id="simulationScope">12-р анги</span></div>
         </div>
         <div id="simulationFormHost" class="manage-only"></div>
         <div id="simulationPlayer"></div>
+        <div class="sim-themes" id="simulationThemes" aria-label="Тоглоомын сэдвүүд">
+          <article class="sim-theme" data-sim-theme="rocket"><span class="sim-icon" data-icon="rocket" aria-hidden="true"></span><h3>Пуужин хөөргөх</h3><p>Парабол траектор</p><div class="sim-theme-action"></div></article>
+          <article class="sim-theme" data-sim-theme="basketball"><span class="sim-icon" data-icon="basketball" aria-hidden="true"></span><h3>Сагсан бөмбөг шидэх</h3><p>Шидэлтийн траектор</p><div class="sim-theme-action"></div></article>
+          <article class="sim-theme" data-sim-theme="bank"><span class="sim-icon" data-icon="bank" aria-hidden="true"></span><h3>Банкны хүү</h3><p>Экспоненциал өсөлт</p><div class="sim-theme-action"></div></article>
+          <article class="sim-theme" data-sim-theme="speed"><span class="sim-icon" data-icon="speed" aria-hidden="true"></span><h3>Машины хурд</h3><p>Хурд ба уламжлал</p><div class="sim-theme-action"></div></article>
+        </div>
         <div class="simulation-grid" id="simulationList"><p class="empty-state">Симуляци харахын тулд нэвтэрнэ үү.</p></div>
       </section>
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-joystick-title icon-joystick-desc">
+  <title id="icon-joystick-title">Тоглоомын жойстик</title>
+  <desc id="icon-joystick-desc">Бариул ба товчтой тоглоомын удирдлага.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="22" y="66" width="76" height="36" rx="14" style="fill:var(--il-olive);stroke:var(--il-olive-dark);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M48 68L48 36" style="fill:none;stroke:var(--il-wood);stroke-width:9;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="48" cy="30" r="15" style="fill:var(--il-pink);stroke:var(--il-olive-dark);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="76" cy="82" r="8" style="fill:var(--il-sun);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <rect x="38" y="60" width="20" height="9" rx="4" style="fill:var(--il-gold);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

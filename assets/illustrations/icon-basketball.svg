@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-basketball-title icon-basketball-desc">
+  <title id="icon-basketball-title">Сагсан бөмбөг шидэх: траектор</title>
+  <desc id="icon-basketball-desc">Сагс руу нумарсан замаар шидэгдсэн бөмбөг.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M30 88Q54 -2 94 52" style="fill:none;stroke:var(--il-olive);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 7"/>
+  <path d="M106 28L106 104" style="fill:none;stroke:var(--il-wood);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M80 62L106 62" style="fill:none;stroke:var(--il-wood);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M82 64L87 82H99L104 64M87 64L93 82L99 64" style="fill:none;stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="30" cy="88" r="18" style="fill:var(--il-gold);stroke:var(--il-wood);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M12 88H48M30 70V106M18 76Q30 88 18 100M42 76Q30 88 42 100" style="fill:none;stroke:var(--il-wood);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

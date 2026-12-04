@@ -3062,6 +3062,7 @@
       list.innerHTML = `<p class="empty-state">Симуляци харахын тулд нэвтэрнэ үү.</p>`;
       $("#simulationPlayer").innerHTML = "";
       $("#simulationFormHost").innerHTML = "";
+      renderSimulationThemes();
       return;
     }
     const result = await api(`/api/simulations?grade=${encodeURIComponent(selectedStudy.grade)}`);
@@ -3078,11 +3079,33 @@
     return chapter ? `${chapter.number} бүлэг – ${chapter.title}` : "Бүлэг заагаагүй";
   }
 
+  // Симуляцийг гарчиг, сэдвийн үгээр нь тоглоомын дүрстэй холбоно; таарахгүй бол джойстик.
+  const SIMULATION_THEMES = { rocket: /пуужин|парабол|квадрат функц/, basketball: /сагс|траектор|шидэлт/,
+    bank: /банк|хүүгийн|нийлмэл хүү|экспонент|илтгэгч функц/, speed: /машин|хурд|уламжлал/ };
+
+  function simulationTheme(item) {
+    const words = `${item.title} ${item.topic}`.toLocaleLowerCase("mn");
+    return Object.keys(SIMULATION_THEMES).find((key) => SIMULATION_THEMES[key].test(words)) || "joystick";
+  }
+
+  // Сэдвийн карт: яг тэр сэдвийн тоглоом байвал л "Тоглох" товч гарна (зөвхөн дүрс таарах нь хангалтгүй).
+  const THEME_GAMES = { rocket: /пуужин/, basketball: /сагс/, bank: /банк|нийлмэл хүү/, speed: /машин|хурд/ };
+  function renderSimulationThemes() {
+    document.querySelectorAll("[data-sim-theme]").forEach((card) => {
+      const match = simulations.find((item) => THEME_GAMES[card.dataset.simTheme].test(`${item.title} ${item.topic}`.toLocaleLowerCase("mn")));
+      card.querySelector(".sim-theme-action").innerHTML = match
+        ? `<button class="filter-button" type="button" data-play-simulation="${escapeHtml(match.id)}" aria-label="${escapeHtml(plainTitle(match.title))} тоглох">Тоглох ▶</button>`
+        : `<small>${currentUser ? "Энэ ангид тоглоом хараахан алга." : "Нэвтэрч тоглоомуудыг үзнэ."}</small>`;
+    });
+    fillIcons($("#simulations"));
+  }
+
   function renderSimulations() {
     const list = $("#simulationList");
     const isTeacher = isTeacherView();
     list.innerHTML = simulations.length
       ? simulations.map((item) => `<article class="simulation-card">
+          <span class="sim-icon" data-icon="${simulationTheme(item)}" aria-hidden="true"></span>
           <span class="card-kicker">${escapeHtml(simulationChapter(item))}</span>
           <h3>${escapeHtml(plainTitle(item.title))}</h3>
           <span class="simulation-topic">Сэдэв: ${escapeHtml(item.topic)}</span>
@@ -3094,6 +3117,7 @@
         </article>`).join("")
       : `<p class="empty-state">Энэ ангид симуляци одоогоор алга.${isTeacher ? " “Удирдах” табаас шинээр нэмнэ үү." : ""}</p>`;
     renderSimulationForm();
+    renderSimulationThemes();
   }
 
   function renderSimulationForm() {
@@ -3168,6 +3192,11 @@
     await loadSimulations();
   }
 
+  $("#playFirstSimulation").addEventListener("click", () => {
+    if (!currentUser) return requireLogin();
+    if (!simulations.length) return showToast("Энэ ангид симуляци одоогоор алга.");
+    playSimulation(simulations[0].id);
+  });
   $("#simulations").addEventListener("click", async (event) => {
     try {
       const play = event.target.closest("[data-play-simulation]");

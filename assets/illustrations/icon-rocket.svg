@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="icon-rocket-title icon-rocket-desc">
+  <title id="icon-rocket-title">Пуужин хөөргөх: парабол траектор</title>
+  <desc id="icon-rocket-desc">Парабол хэлбэрийн тасархай замаар нисэж буй пуужин.</desc>
+  <rect x="2" y="2" width="116" height="116" rx="24" style="fill:var(--il-cream);stroke:var(--il-olive);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M14 100Q56 -26 106 100" style="fill:none;stroke:var(--il-pink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 7"/>
+  <path d="M10 102L110 102" style="fill:none;stroke:var(--il-wood);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+  <g transform="translate(60 38) rotate(90)">
+  <path d="M0 -26Q14 -12 12 14H-12Q-14 -12 0 -26Z" style="fill:var(--il-pink-light);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <circle cx="0" cy="-6" r="5" style="fill:var(--il-sky);stroke:var(--il-olive-dark);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M-12 4L-21 20H-12ZM12 4L21 20H12Z" style="fill:var(--il-olive);stroke:var(--il-olive-dark);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>
+  <path d="M-7 17Q0 36 7 17Z" style="fill:var(--il-sun)"/>
+  </g>
+</svg>
