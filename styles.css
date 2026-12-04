@@ -1888,6 +1888,7 @@ tr.eesh-ok td { background: #f1fbf4; } tr.eesh-bad td { background: #fff3f2; }
 .nav-icon[data-lucide="message-circle"]::before { content: "✉"; }
 .nav-icon[data-lucide="sigma"]::before { content: "∑"; }
 .nav-icon[data-lucide="book"]::before { content: "▤"; }
+.nav-icon[data-lucide="phone"]::before { content: "☎"; }
 .nav-icon[data-lucide="book-open-text"]::before { content: "☰"; }
 .sidebar-bottom { flex: 0 0 auto; padding-top: 8px; }
 .profile-button { margin-top: 6px; padding: 8px 5px 0; }
@@ -2562,3 +2563,12 @@ body.dark-mode .center-kpi .inline-button { color: #aab5ff; }
 .textbook-card h3 { margin: 0; overflow-wrap: anywhere; }
 .textbook-card small { font-size: 13.5px; overflow-wrap: anywhere; }
 .textbook-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Холбоо барих */
+#contactForm { margin-bottom: 16px; }
+.contact-list { display: grid; gap: 14px; margin: 0; }
+.contact-list div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; }
+.contact-list dt { font-weight: 700; }
+.contact-list dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.contact-list a { text-decoration: underline; }
+@media (max-width: 560px) { .contact-list div { grid-template-columns: 1fr; gap: 2px; } }

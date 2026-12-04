@@ -48,6 +48,8 @@ APP_ENV = os.environ.get("APP_ENV", "development").lower()
 CANONICAL_URL = os.environ.get("CANONICAL_URL", "").rstrip("/")
 # Шинээр бүртгүүлсэн сурагчийг багш зөвшөөрөх хүртэл зочны эрхтэй байлгана.
 REQUIRE_APPROVAL = os.environ.get("REQUIRE_APPROVAL", "1").lower() not in {"0", "false", "no"}
+# Холбоо барих хуудасны талбарууд ба дээд урт.
+CONTACT_FIELDS = {"name": 80, "phone": 40, "email": 120, "facebook": 300, "address": 200, "note": 500}
 ALLOW_CONSOLE_RESET = os.environ.get("ALLOW_CONSOLE_PASSWORD_RESET", "1" if APP_ENV != "production" else "0").lower() in {"1", "true", "yes"}
 SESSION_DAYS = 7
 PASSWORD_ITERATIONS = 310_000
@@ -2528,6 +2530,9 @@ class Handler(BaseHTTPRequestHandler):
                     ).fetchone()
                 self.send_json(HTTPStatus.OK, {"logo_image": row["setting_value"] if row else None})
                 return
+            if path == "/api/site/contact":
+                self.send_json(HTTPStatus.OK, {"contact": self.contact_info()})
+                return
             if path == "/api/textbooks":
                 self.list_textbooks(valid_grade(query.get("grade", ["12"])[0]))
                 return
@@ -2994,6 +2999,9 @@ class Handler(BaseHTTPRequestHandler):
         if lesson_link_match:
             self.add_lesson_link(lesson_link_match.group(1), payload)
             return
+        if path == "/api/site/contact":
+            self.update_contact(payload)
+            return
         if path == "/api/textbooks" and self.command == "POST":
             self.add_textbook(payload)
             return
@@ -3419,6 +3427,45 @@ class Handler(BaseHTTPRequestHandler):
             valid = header.startswith(bytes.fromhex("1A45DFA3"))
         if not valid:
             raise APIError(HTTPStatus.BAD_REQUEST, "Файлын агуулга өргөтгөлтэйгээ тохирохгүй байна.")
+
+    def contact_info(self) -> dict:
+        with connect_db() as db:
+            row = db.execute("SELECT setting_value FROM site_settings WHERE setting_key='contact_info'").fetchone()
+        saved = json.loads(row["setting_value"]) if row else {}
+        return {key: saved.get(key, "") for key in CONTACT_FIELDS}
+
+    def update_contact(self, payload: dict) -> None:
+        teacher = self.require_role("teacher")
+        if not check_rate_limit((teacher["id"], "site-contact"), 30, 3600):
+            raise APIError(HTTPStatus.TOO_MANY_REQUESTS, "Мэдээллийг олон удаа хадгалсан байна. Дараа дахин оролдоно уу.")
+        contact = {}
+        for key, limit in CONTACT_FIELDS.items():
+            value = str(payload.get(key, "")).strip()
+            if len(value) > limit or any(not char.isprintable() and char != "\n" for char in value.replace("\r", "")):
+                raise APIError(HTTPStatus.BAD_REQUEST, "Талбарын урт эсвэл тэмдэгтээ шалгана уу.")
+            contact[key] = value
+        if contact["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", contact["email"]):
+            raise APIError(HTTPStatus.BAD_REQUEST, "Имэйл хаягаа шалгана уу.")
+        if contact["phone"] and not re.fullmatch(r"\+?[0-9][0-9 -]{5,}", contact["phone"]):
+            raise APIError(HTTPStatus.BAD_REQUEST, "Утасны дугаараа шалгана уу.")
+        if contact["facebook"] and not re.fullmatch(r"https://[^\s/@]+\.[^\s/@]+(/\S*)?", contact["facebook"]):
+            raise APIError(HTTPStatus.BAD_REQUEST, "Facebook холбоос https:// -ээр эхэлнэ.")
+        with connect_db() as db:
+            db.execute("""INSERT INTO site_settings(setting_key,setting_value) VALUES('contact_info',?)
+                          ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value""",
+                       (json.dumps(contact, ensure_ascii=False),))
+        self.send_json(HTTPStatus.OK, {"contact": contact})
+
+    def site_image_file(self, setting_keys: tuple[str, ...]) -> Path:
+        """Линк хуваалцах болон хөтчийн таб дээрх зураг: багшийн сольсон зураг, байхгүй бол сургуулийн лого."""
+        with connect_db() as db:
+            for key in setting_keys:
+                row = db.execute("SELECT setting_value FROM site_settings WHERE setting_key=?", (key,)).fetchone()
+                match = row and re.fullmatch(r"/media/cover/((?:cover|logo|school)-[a-f0-9]{32}\.(?:png|jpg|webp))",
+                                             row["setting_value"])
+                if match and (COVER_IMAGE_DIR / match.group(1)).is_file():
+                    return COVER_IMAGE_DIR / match.group(1)
+        return ROOT / "school-logo.png"
 
     def list_textbooks(self, grade: str) -> None:
         user = self.current_user(required=False)
@@ -5494,6 +5541,10 @@ class Handler(BaseHTTPRequestHandler):
         media_file = relative.startswith("media/")
         if curriculum_pdf:
             pass
+        elif relative in {"share-image", "favicon-image"}:
+            media_file = True
+            candidate = self.site_image_file(
+                ("cover_image", "school_logo") if relative == "share-image" else ("school_logo",))
         elif relative.startswith("media/"):
             media_file = True
             media_match = re.fullmatch(r"media/profiles/(profile-[a-f0-9]{32}\.(?:png|jpg|webp))", relative)

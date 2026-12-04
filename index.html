@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f8ff">
   <meta name="description" content="176-р сургуулийн Tsedo's math: 6-12-р ангийн математикийн хичээл, дасгал, шалгалт, симуляци ба суралцах явц.">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/favicon-image">
+  <link rel="apple-touch-icon" href="/favicon-image">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tsedo-math.com/">
+  <meta property="og:title" content="Tsedo's math — 6-12-р ангийн математик">
+  <meta property="og:description" content="176-р сургуулийн математикийн хичээл, дасгал, шалгалт.">
+  <meta property="og:image" content="https://tsedo-math.com/share-image">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Tsedo's math — 6-12-р ангийн математик, 176-р сургууль</title>
   <link rel="canonical" href="https://tsedo-math.com/">
   <link rel="stylesheet" href="styles.css">
@@ -45,6 +52,7 @@
       <nav class="side-nav" aria-label="Тусламж">
         <a class="nav-link" href="#ai"><i class="nav-icon" data-lucide="bot" aria-hidden="true"></i>AI математикийн туслах</a>
         <a class="nav-link" href="#chat"><i class="nav-icon" data-lucide="message-circle" aria-hidden="true"></i>Багштай чат<span class="nav-badge hidden" id="chatBadge">0</span></a>
+        <a class="nav-link" href="#contact"><i class="nav-icon" data-lucide="phone" aria-hidden="true"></i>Холбоо барих</a>
       </nav>
       <div class="sidebar-label">МИНИЙ</div>
       <nav class="side-nav" aria-label="Миний">
@@ -132,6 +140,21 @@
         <div id="simulationFormHost" class="manage-only"></div>
         <div id="simulationPlayer"></div>
         <div class="simulation-grid" id="simulationList"><p class="empty-state">Симуляци харахын тулд нэвтэрнэ үү.</p></div>
+      </section>
+
+      <section class="content-section learning-section" id="contact" data-manage>
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">ХОЛБОО БАРИХ</div><h2>Багштай холбогдох</h2><p>Асуулт, санал байвал дараах мэдээллээр холбогдоорой.</p></div>
+        </div>
+        <form class="platform-card form-stack manage-only" id="contactForm"><h3>Мэдээллээ оруулах</h3><p>Энд бичсэн бүхэн нэвтрээгүй хүнд ч, интернэтэд нээлттэй харагдана. Харуулахгүй талбарыг хоосон үлдээнэ.</p>
+          <label for="contact-name">Нэр</label><input id="contact-name" name="name" maxlength="80">
+          <label for="contact-phone">Утас</label><input id="contact-phone" name="phone" type="tel" maxlength="40">
+          <label for="contact-email">Имэйл</label><input id="contact-email" name="email" type="email" maxlength="120">
+          <label for="contact-facebook">Facebook холбоос</label><input id="contact-facebook" name="facebook" type="url" maxlength="300" placeholder="https://">
+          <label for="contact-address">Хаяг</label><input id="contact-address" name="address" maxlength="200">
+          <label for="contact-note">Нэмэлт мэдээлэл (цагийн хуваарь гэх мэт)</label><textarea id="contact-note" name="note" maxlength="500" rows="3"></textarea>
+          <button class="primary-button action-button" type="submit">Хадгалах</button></form>
+        <div id="contactCard"><p class="empty-state">Холбоо барих мэдээллийг ачаалж байна.</p></div>
       </section>
 
       <section class="content-section learning-section" id="textbooks" data-manage>

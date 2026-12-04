@@ -516,6 +516,7 @@
     learning: "Хичээлээ сонгоод файл, видео, холбоос нэмэх эсвэл устгана.",
     simulations: "Симуляци нэмэх, засах, устгах.",
     textbooks: "Сурах бичгийн холбоос нэмэх эсвэл устгана.",
+    contact: "Холбоо барих мэдээллээ оруулж, засна.",
     eesh: "Сорил нэмэх, нэгдсэн дүн харах, татах."
   };
 
@@ -1168,6 +1169,39 @@
       showToast(error.message);
     }
   }
+
+  // ===== Холбоо барих =====
+  function renderContact(contact) {
+    const link = (href, text, extra = "") => `<a href="${escapeHtml(href)}"${extra}>${escapeHtml(text)}</a>`;
+    const rows = [
+      ["Нэр", contact.name && escapeHtml(contact.name)],
+      ["Утас", contact.phone && link(`tel:${contact.phone.replace(/[ -]/g, "")}`, contact.phone)],
+      ["Имэйл", contact.email && link(`mailto:${contact.email}`, contact.email)],
+      ["Facebook", contact.facebook && link(contact.facebook, "Facebook хуудас нээх ↗", ' target="_blank" rel="noopener noreferrer"')],
+      ["Хаяг", contact.address && escapeHtml(contact.address)],
+      ["Нэмэлт", contact.note && escapeHtml(contact.note)]
+    ].filter(([, value]) => value);
+    $("#contactCard").innerHTML = rows.length
+      ? `<dl class="platform-card contact-list">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`
+      : `<p class="empty-state">Холбоо барих мэдээлэл хараахан оруулаагүй байна.${isTeacherView() ? " “Удирдах” табаас оруулна уу." : ""}</p>`;
+  }
+
+  async function loadContact() {
+    const { contact } = await api("/api/site/contact");
+    renderContact(contact);
+    Object.entries(contact).forEach(([key, value]) => { $("#contactForm").elements[key].value = value; });
+  }
+
+  $("#contactForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const { contact } = await post("/api/site/contact", Object.fromEntries(new FormData(event.target)));
+      renderContact(contact);
+      showToast("Холбоо барих мэдээллийг хадгаллаа.");
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
 
   // ===== Сурах бичиг: эх сурвалжийн холбоосууд (файлыг сайтад хуулахгүй) =====
   let textbookRequest = 0;
@@ -2387,6 +2421,7 @@
     }
     renderProfile();
     await loadTextbooks();
+    await loadContact();
     await refreshData();
     await refreshLearningState();
   }
@@ -2631,6 +2666,7 @@
       currentUser = null;
       renderProfile();
       await loadTextbooks();
+      await loadContact();
       await refreshData();
       await refreshLearningState();
       showToast("Системээс гарлаа.");
