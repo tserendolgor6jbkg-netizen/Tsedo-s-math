@@ -16,7 +16,7 @@ Matches = Callable[[str, str], bool]
 
 # Зөвхөн цифр, тэмдэг, таслал, дугуй хаалтаас тогтсон хариуг гараар бичихэд амархан.
 _EASY = re.compile(r"[-−+]?[\d\s.,;/()%−-]+")
-_YES_NO = ("тийм", "үгүй")
+_PAIRS = (("тийм", "үгүй"), ("рационал", "иррационал"))
 _WORDS = re.compile(r"[А-Яа-яЁёӨөҮү ,\-]+")
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # Утгагүй харагддаг төөрүүлэгч (0x, 1x, x^1, /0 гэх мэт)
@@ -110,9 +110,10 @@ def exercise_choices(seed: str, answer_key: str, matches: Matches, pool: Iterabl
     rng = random.Random(seed)
     correct = display(answer_key)
     loose = "||".join(part.strip().removeprefix("@@").removesuffix("@@") for part in answer_key.split("||"))
-    if correct.lower() in _YES_NO:
-        return [correct if word == correct.lower() else word.capitalize() if correct[0].isupper() else word
-                for word in _YES_NO]
+    for pair in _PAIRS:
+        if correct.lower() in pair:
+            return [correct if word == correct.lower() else word.capitalize() if correct[0].isupper() else word
+                    for word in pair]
 
     seen = {correct.replace(" ", "").lower()}
 
@@ -127,7 +128,7 @@ def exercise_choices(seed: str, answer_key: str, matches: Matches, pool: Iterabl
 
     options: list[str] = []
     if _WORDS.fullmatch(correct):
-        words = [text for other in pool if _WORDS.fullmatch(text := display(other)) and text.lower() not in _YES_NO]
+        words = [text for other in pool if _WORDS.fullmatch(text := display(other)) and not any(text.lower() in pair for pair in _PAIRS)]
         rng.shuffle(words)
         for text in words:
             if len(options) < 3 and usable(text):

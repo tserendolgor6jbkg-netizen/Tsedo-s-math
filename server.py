@@ -212,6 +212,7 @@ def grade11_media_key(chapter_id: str, topic: str) -> str | None:
 
 
 GRADE_CURRICULUM_FILES = {
+    "9": "curriculum_9_content.json",
     "10": "curriculum_10_content.json",
     "11": "curriculum_11_content.json",
 }
@@ -1244,7 +1245,7 @@ def seed_curriculum(db: sqlite3.Connection) -> None:
 
 
 def archive_stale_chapters(db: sqlite3.Connection) -> None:
-    """Дахин боловсруулсан ангиудын (10, 11) хуучин бүлгүүдийг нуух: өгөгдлийн сан дахь өмнөх бүлэг одоогийн хөтөлбөрт байхгүй бол 'archived' болгоно."""
+    """Дахин боловсруулсан ангиудын (9, 10, 11) хуучин бүлгүүдийг нуух: өгөгдлийн сан дахь өмнөх бүлэг одоогийн хөтөлбөрт байхгүй бол 'archived' болгоно."""
     for grade in staged_grades():
         keep = [chapter["id"] for chapter in load_grade_curriculum(grade, "mathematics")["chapters"]]
         marks = ",".join("?" for _ in keep)
@@ -1355,7 +1356,7 @@ def seed_assessment(db: sqlite3.Connection) -> None:
                 expected_count = min(sum(question_counts.values()), len(rows))
                 if len(question_ids) != expected_count:
                     raise RuntimeError(f"{chapter['title']} бүлэгт нэгжийн сорил үүсгэх дасгал хүрэлцэхгүй байна.")
-                if question_ids and chapter_id.startswith(("grade10-", "grade11-")):
+                if question_ids and chapter_id.startswith(("grade9-", "grade10-", "grade11-")):
                     marks = ",".join("?" for _ in question_ids)
                     db.execute(f"UPDATE exercises SET published=0 WHERE id IN ({marks})", question_ids)  # дасгал ажлаас нууна
             db.execute(
@@ -4110,7 +4111,7 @@ class Handler(BaseHTTPRequestHandler):
                     "title": "Хичээлээ үргэлжлүүлэх" if started else "Эхний хичээлээ үзэх",
                     "detail": upcoming_lesson["title"]})
             if lessons:
-                prefix = f"daily-g{grade}-" if grade in ("10", "11") else "daily-"
+                prefix = f"daily-g{grade}-" if grade in ("9", "10", "11") else "daily-"
                 daily_id = prefix + today.strftime("%Y%m%d")
                 result["today"].append({
                     "kind": "daily", "done": any(row["quiz_id"] == daily_id for row in quizzes),
@@ -5051,7 +5052,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def daily_quiz(self, grade: str = "12") -> dict:
         day = utc_now().astimezone(timezone(timedelta(hours=8))).strftime("%Y%m%d")
-        if grade in ("10", "11"):
+        if grade in ("9", "10", "11"):
             return self.grade_daily_quiz(grade, day)
         with connect_db() as db:
             rows = db.execute(
@@ -5104,7 +5105,7 @@ class Handler(BaseHTTPRequestHandler):
     def ensure_lesson_grade(lesson: dict, student: sqlite3.Row) -> None:
         """10, 11-р ангийн хичээл зөвхөн тухайн ангийн сурагчид; анги хоорондоо холилдохгүй."""
         student_grade = user_grade(student)
-        if lesson["grade"] != student_grade and ({"10", "11"} & {lesson["grade"], student_grade}):
+        if lesson["grade"] != student_grade and ({"9", "10", "11"} & {lesson["grade"], student_grade}):
             raise APIError(HTTPStatus.CONFLICT, "Хичээл болон таны сонгосон анги зөрж байна.", "grade_mismatch")
 
     def record_lesson_view(self, lesson_id: str) -> None:
@@ -5128,7 +5129,7 @@ class Handler(BaseHTTPRequestHandler):
         student = self.require_role("student")
         if quiz_id == "daily":
             daily_grade = valid_grade(payload.get("grade", "12"))
-            if daily_grade != user_grade(student) and ({"10", "11"} & {daily_grade, user_grade(student)}):
+            if daily_grade != user_grade(student) and ({"9", "10", "11"} & {daily_grade, user_grade(student)}):
                 raise APIError(HTTPStatus.CONFLICT, "Сорил болон таны сонгосон анги зөрж байна.", "grade_mismatch")
             quiz = self.daily_quiz(daily_grade)
         else:

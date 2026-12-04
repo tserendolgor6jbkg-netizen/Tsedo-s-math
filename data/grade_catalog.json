@@ -111,6 +111,17 @@
   ],
   "content": [
     {
+      "grade": "9",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 35,
+      "exercise_count": 1050,
+      "assessment_count": 9,
+      "source": "9-р ангийн математикийн сурах бичиг (2019)",
+      "source_url": "",
+      "curriculum_url": "/api/curriculum/9/mathematics"
+    },
+    {
       "grade": "10",
       "subject": "mathematics",
       "status": "ready",

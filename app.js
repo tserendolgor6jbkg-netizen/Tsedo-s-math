@@ -125,7 +125,7 @@
   const cheerMarkup = (correct, label = correct ? "Зөв!" : "Дахиад оролдоорой!") =>
     `<div class="cheer ${correct ? "cheer-ok" : "cheer-try"}">${mascotSlot(correct ? "mascot-happy" : "mascot-thinking")}<strong>${label}</strong></div>`;
   const AWARD_ICONS = ["trophy", "medal", "star"];
-  const GRADE_ICONS = { 10: "graph", 11: "unitcircle", 12: "integral" };
+  const GRADE_ICONS = { 9: "pythagoras", 10: "graph", 11: "unitcircle", 12: "integral" };
 
   async function updateGradeBanner(key = bannerKey()) {
     document.querySelectorAll("[data-grade-card]").forEach((card) => card.setAttribute("aria-pressed", String(card.dataset.gradeCard === key)));
@@ -186,7 +186,7 @@
     if (exerciseChapter) {
       exerciseChapter.innerHTML = chapters.map((chapter) => `<option value="${escapeHtml(chapter.id)}">${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</option>`).join("");
     }
-    const hideEesh = ["10", "11"].includes(selectedStudy.grade);
+    const hideEesh = ["9", "10", "11"].includes(selectedStudy.grade);
     document.querySelector('.nav-link[href="#eesh"]')?.classList.toggle("hidden", hideEesh);
     if (hideEesh && window.location.hash === "#eesh") window.location.hash = "#home";
     $("#studyPickerMessage").innerHTML = content?.status === "ready"
@@ -1334,7 +1334,7 @@
     }
     const top = `${viewTabs}${registrationBox(teacherData.registrations)}${newJoinCode ? `<div class="join-code-notice"><strong>Шинэ ангийн код: ${escapeHtml(newJoinCode)}</strong><span>Кодыг одоо сурагчидтай хуваалцаарай. Аюулгүй байдлын үүднээс дараа дахин харуулахгүй.</span></div>` : ""}
       <h3 class="class-step">1. Анги сонгох</h3>${picker}
-      <details class="platform-card create-class-box"${classes.length ? "" : " open"}><summary>＋ Шинэ анги үүсгэх</summary><form class="form-stack" id="createClassForm"><label for="newClassGrade">Ангийн түвшин</label><select id="newClassGrade" required><option value="10">10-р анги</option><option value="11">11-р анги</option><option value="12">12-р анги</option></select><label for="newClassName">Ангийн нэр</label><input id="newClassName" required maxlength="80" placeholder="Жишээ: 11А"><button class="primary-button action-button">Анги үүсгэх</button></form></details>`;
+      <details class="platform-card create-class-box"${classes.length ? "" : " open"}><summary>＋ Шинэ анги үүсгэх</summary><form class="form-stack" id="createClassForm"><label for="newClassGrade">Ангийн түвшин</label><select id="newClassGrade" required><option value="9">9-р анги</option><option value="10">10-р анги</option><option value="11">11-р анги</option><option value="12">12-р анги</option></select><label for="newClassName">Ангийн нэр</label><input id="newClassName" required maxlength="80" placeholder="Жишээ: 11А"><button class="primary-button action-button">Анги үүсгэх</button></form></details>`;
     if (!selected) {
       host.innerHTML = `${top}${classes.length ? `<div class="class-empty-hint">Дээрээс ангиа сонгоно уу. Сонгосны дараа тухайн ангийн сурагч, цахим хичээлийн явц, хариулт, шалгалтын гүйцэтгэл харагдана.</div>` : ""}`;
       bindTeacherView(host);
@@ -1641,7 +1641,7 @@
   }
 
   function learningGrade() {
-    return ["10", "11"].includes(selectedStudy.grade) ? selectedStudy.grade : "12";
+    return ["9", "10", "11"].includes(selectedStudy.grade) ? selectedStudy.grade : "12";
   }
 
   async function loadLearning() {
