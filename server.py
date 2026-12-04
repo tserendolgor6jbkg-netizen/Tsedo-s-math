@@ -63,7 +63,7 @@ SIMULATION_FRAME_CSP = (
 PROFILE_PHOTO_DIR = DB_PATH.parent / "uploads" / "profiles"
 COVER_IMAGE_DIR = DB_PATH.parent / "uploads" / "cover"
 LESSON_MEDIA_DIR = DB_PATH.parent / "uploads" / "lessons"
-STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "school-logo.png"}
+STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "school-logo.png", "sitemap.xml"}
 ASSESSMENT_MINUTES = 20
 LEVELS = {"basic", "standard", "advanced"}
 RATE_LIMITS: dict[tuple[str, str], list[float]] = {}
@@ -5422,7 +5422,7 @@ class Handler(BaseHTTPRequestHandler):
             ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
             ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
             ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
-            ".webp": "image/webp", ".ico": "image/x-icon",
+            ".webp": "image/webp", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8",
         }
         data = candidate.read_bytes()
         self.send_response(HTTPStatus.OK)

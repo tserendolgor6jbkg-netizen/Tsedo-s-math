@@ -78,7 +78,6 @@
     const studyLabel = `${gradeLabel} – ${subjectLabel}`;
     const brandLabel = $("#brandStudyLabel");
     if (brandLabel) brandLabel.textContent = studyLabel;
-    document.title = `Tsedo's math — ${studyLabel}`;
     const exerciseChapter = $("#exerciseChapter");
     if (exerciseChapter) {
       exerciseChapter.innerHTML = chapters.map((chapter) => `<option value="${escapeHtml(chapter.id)}">${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</option>`).join("");

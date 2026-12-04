@@ -186,7 +186,7 @@ class AssessmentCenterTests(unittest.TestCase):
             self.assertNotIn("xl/styles.xml", archive.namelist())
 
     def test_new_files_are_served(self):
-        for name in ("assessment.js", "school-logo.png"):
+        for name in ("assessment.js", "school-logo.png", "sitemap.xml"):
             with urllib.request.urlopen(f"{self.base}/{name}") as response:
                 self.assertEqual(response.status, 200)
 
