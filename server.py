@@ -5584,7 +5584,13 @@ class Handler(BaseHTTPRequestHandler):
             ".webp": "image/webp", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8",
         }
         data = candidate.read_bytes()
+        if not media_file and candidate == ROOT / "index.html":
+            # Файл өөрчлөгдөхөд хаяг нь өөрчлөгдөнө: Cloudflare болон хөтөч хуучин хувилбарыг өгөхгүй.
+            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js)"',
+                          lambda m: b'%s="%s?v=%d"' % (m[1], m[2], (ROOT / m[2].decode()).stat().st_mtime_ns), data)
         self.send_response(HTTPStatus.OK)
+        if not media_file:
+            self.send_header("Cache-Control", "no-cache")
         self.send_header("Content-Type", content_types.get(candidate.suffix.lower(), "application/octet-stream"))
         self.send_header("Content-Length", str(len(data)))
         self.send_header("X-Content-Type-Options", "nosniff")

@@ -51,6 +51,16 @@ class IllustrationTests(unittest.TestCase):
             source = path.read_text(encoding="utf-8")
             self.assertIsNone(re.search(r"<script[^>]+src=|<form|localStorage|fetch\(", source), path.name)
 
+    def test_page_assets_are_versioned_and_revalidated(self):
+        with urllib.request.urlopen(f"{self.base}/") as response:
+            self.assertEqual(response.headers["Cache-Control"], "no-cache")
+            page = response.read().decode("utf-8")
+        for name in ("styles.css", "app.js", "assessment.js"):
+            found = re.search(rf'"({re.escape(name)}\?v=\d+)"', page)
+            self.assertIsNotNone(found, name)
+            with urllib.request.urlopen(f"{self.base}/{found[1]}") as response:
+                self.assertEqual(response.headers["Cache-Control"], "no-cache")
+
     def test_other_asset_paths_are_not_served(self):
         for path in ("assets/illustrations/missing.svg", "assets/illustrations/..%2F..%2Fserver.py", "assets/other.svg"):
             with self.assertRaises(urllib.error.HTTPError, msg=path):
