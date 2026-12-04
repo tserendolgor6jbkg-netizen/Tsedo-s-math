@@ -1887,6 +1887,7 @@ tr.eesh-ok td { background: #f1fbf4; } tr.eesh-bad td { background: #fff3f2; }
 .nav-icon[data-lucide="bot"]::before { content: "✦"; }
 .nav-icon[data-lucide="message-circle"]::before { content: "✉"; }
 .nav-icon[data-lucide="sigma"]::before { content: "∑"; }
+.nav-icon[data-lucide="book"]::before { content: "▤"; }
 .nav-icon[data-lucide="book-open-text"]::before { content: "☰"; }
 .sidebar-bottom { flex: 0 0 auto; padding-top: 8px; }
 .profile-button { margin-top: 6px; padding: 8px 5px 0; }
@@ -2553,3 +2554,11 @@ body.dark-mode .center-kpi .inline-button { color: #aab5ff; }
 .registration-box li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-top: 1px solid #8886; }
 .registration-box li small { display: block; font-size: 13.5px; }
 .registration-actions { display: flex; gap: 8px; }
+
+/* Сурах бичиг */
+#textbookForm { margin-bottom: 16px; }
+.textbook-list { display: grid; gap: 12px; }
+.textbook-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 16px 18px; border: 1px solid #8884; border-radius: 14px; }
+.textbook-card h3 { margin: 0; overflow-wrap: anywhere; }
+.textbook-card small { font-size: 13.5px; overflow-wrap: anywhere; }
+.textbook-actions { display: flex; flex-wrap: wrap; gap: 8px; }

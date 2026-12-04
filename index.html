@@ -32,6 +32,7 @@
       <nav class="side-nav" aria-label="Суралцах">
         <a class="nav-link" href="#curriculum"><i class="nav-icon" data-lucide="map" aria-hidden="true"></i>Агуулгын зураглал</a>
         <a class="nav-link" href="#learning"><i class="nav-icon" data-lucide="monitor" aria-hidden="true"></i>Цахим хичээл</a>
+        <a class="nav-link" href="#textbooks"><i class="nav-icon" data-lucide="book" aria-hidden="true"></i>Сурах бичиг</a>
         <a class="nav-link" href="#exercises"><i class="nav-icon" data-lucide="pencil" aria-hidden="true"></i>Дасгал ажил</a>
         <a class="nav-link" href="#simulations"><i class="nav-icon" data-lucide="gamepad-2" aria-hidden="true"></i>Симуляци</a>
       </nav>
@@ -131,6 +132,18 @@
         <div id="simulationFormHost" class="manage-only"></div>
         <div id="simulationPlayer"></div>
         <div class="simulation-grid" id="simulationList"><p class="empty-state">Симуляци харахын тулд нэвтэрнэ үү.</p></div>
+      </section>
+
+      <section class="content-section learning-section" id="textbooks" data-manage>
+        <div class="section-heading">
+          <div><div class="eyebrow muted-eyebrow">СУРАХ БИЧИГ</div><h2>Сурах бичиг нээж унших</h2><p>Сонгосон ангийн сурах бичгийг эх сурвалж дээр нь шинэ цонхонд нээнэ.</p></div>
+          <span class="table-count" id="textbookScope">12-р анги</span>
+        </div>
+        <form class="platform-card form-stack manage-only" id="textbookForm"><h3>Холбоос нэмэх</h3><p>Дээр сонгосон ангид нэмэгдэнэ. Зөвхөн албан ёсны эсвэл түгээх эрхтэй эх сурвалжийн холбоос оруулна уу.</p>
+          <label for="textbookTitle">Сурах бичгийн нэр</label><input id="textbookTitle" required maxlength="120" placeholder="Жишээ: Математик XII">
+          <label for="textbookUrl">Холбоос (https://)</label><input id="textbookUrl" type="url" required maxlength="500" placeholder="https://">
+          <button class="primary-button action-button" type="submit">Нэмэх</button></form>
+        <div class="textbook-list" id="textbookList"><p class="empty-state">Сурах бичгийн жагсаалтыг ачаалж байна.</p></div>
       </section>
 
       <section class="content-section learning-section" id="learning" data-manage>

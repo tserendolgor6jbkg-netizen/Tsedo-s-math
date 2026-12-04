@@ -97,6 +97,7 @@
     if (typeof renderLearning === "function") renderLearning();
     if (typeof renderExercises === "function") renderExercises();
     if (typeof loadSimulations === "function") loadSimulations().catch((error) => showToast(error.message));
+    if (typeof loadTextbooks === "function") loadTextbooks().catch((error) => showToast(error.message));
     updateSectionView();
   }
 
@@ -514,6 +515,7 @@
   const MANAGE_HINTS = {
     learning: "Хичээлээ сонгоод файл, видео, холбоос нэмэх эсвэл устгана.",
     simulations: "Симуляци нэмэх, засах, устгах.",
+    textbooks: "Сурах бичгийн холбоос нэмэх эсвэл устгана.",
     eesh: "Сорил нэмэх, нэгдсэн дүн харах, татах."
   };
 
@@ -1166,6 +1168,43 @@
       showToast(error.message);
     }
   }
+
+  // ===== Сурах бичиг: эх сурвалжийн холбоосууд (файлыг сайтад хуулахгүй) =====
+  let textbookRequest = 0;
+
+  async function loadTextbooks() {
+    const request = ++textbookRequest;
+    const grade = selectedStudy.grade;
+    const { textbooks } = await api(`/api/textbooks?grade=${encodeURIComponent(grade)}`);
+    if (request !== textbookRequest) return; // анги дахин солигдсон бол хуучин хариуг хаяна
+    $("#textbookScope").textContent = `${grade}-р анги`;
+    $("#textbookList").innerHTML = textbooks.length
+      ? textbooks.map((item) => `<article class="textbook-card"><div><h3>${escapeHtml(item.title)}</h3><small>${escapeHtml(item.host)}</small></div><div class="textbook-actions"><a class="primary-button action-button" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Нээж унших ↗</a>${item.can_delete ? `<button type="button" class="filter-button manage-only" data-textbook-delete="${escapeHtml(item.id)}">Устгах</button>` : ""}</div></article>`).join("")
+      : `<p class="empty-state">${escapeHtml(grade)}-р ангийн сурах бичиг хараахан нэмэгдээгүй байна.${isTeacherView() ? " “Удирдах” табаас холбоос нэмнэ үү." : ""}</p>`;
+  }
+
+  $("#textbookForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      await post("/api/textbooks", { grade: selectedStudy.grade, title: $("#textbookTitle").value, url: $("#textbookUrl").value });
+      event.target.reset();
+      await loadTextbooks();
+      showToast("Сурах бичгийн холбоос нэмэгдлээ.");
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  $("#textbookList").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-textbook-delete]");
+    if (!button || !window.confirm("Энэ холбоосыг устгах уу?")) return;
+    try {
+      await api(`/api/textbooks/${encodeURIComponent(button.dataset.textbookDelete)}`, { method: "DELETE", body: "{}" });
+      await loadTextbooks();
+      showToast("Холбоосыг устгалаа.");
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
 
   function classReportBox(classroom) {
     const base = `/api/teacher/report.xlsx?class_id=${encodeURIComponent(classroom.id)}`;
@@ -2347,6 +2386,7 @@
       loadLearning().catch((error) => console.error("Сурагчийн ангийн цахим хичээлийг ачаалж чадсангүй.", error));
     }
     renderProfile();
+    await loadTextbooks();
     await refreshData();
     await refreshLearningState();
   }
@@ -2590,6 +2630,7 @@
       await post("/api/auth/logout", {});
       currentUser = null;
       renderProfile();
+      await loadTextbooks();
       await refreshData();
       await refreshLearningState();
       showToast("Системээс гарлаа.");

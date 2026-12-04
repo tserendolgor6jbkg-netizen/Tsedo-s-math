@@ -877,6 +877,14 @@ def schema() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS lesson_links_lesson_idx ON lesson_links(lesson_id, created_at);
+            CREATE TABLE IF NOT EXISTS textbook_links (
+                id TEXT PRIMARY KEY,
+                grade TEXT NOT NULL,
+                title TEXT NOT NULL,
+                url TEXT NOT NULL,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS lesson_quiz_attempts (
                 id TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -2520,6 +2528,9 @@ class Handler(BaseHTTPRequestHandler):
                     ).fetchone()
                 self.send_json(HTTPStatus.OK, {"logo_image": row["setting_value"] if row else None})
                 return
+            if path == "/api/textbooks":
+                self.list_textbooks(valid_grade(query.get("grade", ["12"])[0]))
+                return
             if path == "/api/learning/lessons":
                 lesson_grade = valid_grade(query.get("grade", ["12"])[0])
                 lessons = load_lessons(lesson_grade)
@@ -2983,6 +2994,13 @@ class Handler(BaseHTTPRequestHandler):
         if lesson_link_match:
             self.add_lesson_link(lesson_link_match.group(1), payload)
             return
+        if path == "/api/textbooks" and self.command == "POST":
+            self.add_textbook(payload)
+            return
+        textbook_match = re.fullmatch(r"/api/textbooks/([a-f0-9]{32})", path)
+        if textbook_match and self.command == "DELETE":
+            self.delete_textbook(textbook_match.group(1))
+            return
         if path == "/api/auth/register":
             self.register(payload)
             return
@@ -3401,6 +3419,48 @@ class Handler(BaseHTTPRequestHandler):
             valid = header.startswith(bytes.fromhex("1A45DFA3"))
         if not valid:
             raise APIError(HTTPStatus.BAD_REQUEST, "Файлын агуулга өргөтгөлтэйгээ тохирохгүй байна.")
+
+    def list_textbooks(self, grade: str) -> None:
+        user = self.current_user(required=False)
+        with connect_db() as db:
+            rows = db.execute(
+                "SELECT id,title,url,created_by FROM textbook_links WHERE grade=? ORDER BY created_at,rowid",
+                (grade,)).fetchall()
+        self.send_json(HTTPStatus.OK, {"textbooks": [
+            {"id": row["id"], "title": row["title"], "url": row["url"], "host": urlsplit(row["url"]).hostname,
+             "can_delete": bool(user and user["role"] == "teacher" and row["created_by"] == user["id"])}
+            for row in rows]})
+
+    def add_textbook(self, payload: dict) -> None:
+        """Сурах бичгийн файлыг сайтад хуулахгүй: зөвхөн эх сурвалжийн https холбоос хадгална."""
+        teacher = self.require_role("teacher")
+        if not check_rate_limit((teacher["id"], "textbook"), 60, 3600):
+            raise APIError(HTTPStatus.TOO_MANY_REQUESTS, "Холбоос нэмэх хязгаар хэтэрлээ. Дараа дахин оролдоно уу.")
+        grade = valid_grade(payload.get("grade"))
+        title = str(payload.get("title", "")).strip()
+        if not title or len(title) > 120 or any(not char.isprintable() for char in title):
+            raise APIError(HTTPStatus.BAD_REQUEST, "Сурах бичгийн нэр 1–120 тэмдэгт байна.")
+        url = str(payload.get("url", "")).strip()
+        try:
+            parts = urlsplit(url)
+            valid = (parts.scheme == "https" and bool(parts.hostname) and "." in parts.hostname
+                     and parts.username is None and parts.password is None)
+        except ValueError:
+            valid = False
+        if not valid or len(url) > 500 or any(char.isspace() or not char.isprintable() for char in url):
+            raise APIError(HTTPStatus.BAD_REQUEST, "https:// -ээр эхэлсэн зөв холбоос оруулна уу.")
+        with connect_db() as db:
+            db.execute("INSERT INTO textbook_links(id,grade,title,url,created_by,created_at) VALUES(?,?,?,?,?,?)",
+                       (uuid.uuid4().hex, grade, title, url, teacher["id"], timestamp()))
+        self.send_json(HTTPStatus.CREATED, {"ok": True})
+
+    def delete_textbook(self, link_id: str) -> None:
+        teacher = self.require_role("teacher")
+        with connect_db() as db:
+            removed = db.execute("DELETE FROM textbook_links WHERE id=? AND created_by=?", (link_id, teacher["id"])).rowcount
+        if not removed:
+            raise APIError(HTTPStatus.NOT_FOUND, "Таны нэмсэн ийм холбоос олдсонгүй.")
+        self.send_json(HTTPStatus.OK, {"ok": True})
 
     def add_lesson_link(self, lesson_id: str, payload: dict) -> None:
         teacher = self.require_role("teacher")
