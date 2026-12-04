@@ -2719,3 +2719,56 @@ body .nav-link.active .nav-icon, body.dark-mode .nav-link.active .nav-icon { col
 /* Мэндчилгээний самбар: зураггүй бол тод өнгө, зурагтай бол доод хэсэгт нь нил ягаан туяа */
 #homeBoard:not(.has-cover) .home-greet { background: linear-gradient(112deg, #4F46E5, #A21CAF 55%, #C2410C); box-shadow: 0 12px 28px #7c3aed40; }
 #homeBoard.has-cover .home-greet { background: linear-gradient(180deg, #7c3aed00 45%, #5b1a8ee6 100%), var(--welcome-cover-image) center 40% / cover no-repeat; box-shadow: 0 12px 28px #7c3aed33; }
+
+/* ---- Өнгөлөг хажуугийн цэс ---- */
+body:not(.dark-mode) .sidebar, body.dark-mode .sidebar { color: #fff; border-color: transparent; background: linear-gradient(170deg, #312E81 0%, #5B21B6 52%, #86198F 100%); }
+body .sidebar .brand-name strong, body .sidebar .profile-button strong { color: #fff; }
+body .sidebar .brand-name small, body .sidebar .profile-button small, body .sidebar .more-icon { color: #E4DBFF; }
+body .sidebar .sidebar-label, body.dark-mode .sidebar .sidebar-label { color: #FDE68A; }
+body .sidebar .side-nav, body .sidebar .profile-button { border-color: #ffffff2e; }
+body .sidebar .nav-link, body.dark-mode .sidebar .nav-link { color: #F3EFFF; background: transparent; padding-top: 5px; padding-bottom: 5px; }
+body .sidebar .nav-link:hover, body.dark-mode .sidebar .nav-link:hover { color: #fff; background: #ffffff24; }
+body .sidebar .nav-link.active, body.dark-mode .sidebar .nav-link.active { color: #2E1065; background: #fff; box-shadow: 0 6px 16px #0000003d; font-weight: 800; }
+body .sidebar .nav-link .nav-icon, body.dark-mode .sidebar .nav-link .nav-icon { width: 20px; height: 20px; flex-basis: 20px; border-radius: 7px; color: #fff; background: var(--hue, #4F46E5); font-size: 13px; line-height: 1; }
+body .sidebar .nav-link:focus-visible { outline: 3px solid #FDE68A; outline-offset: -1px; }
+.nav-link[href="#home"] { --hue: #4F46E5; } .nav-link[href="#curriculum"] { --hue: #7C3AED; } .nav-link[href="#learning"] { --hue: #0891B2; }
+.nav-link[href="#textbooks"] { --hue: #2563EB; } .nav-link[href="#exercises"] { --hue: #EA580C; } .nav-link[href="#simulations"] { --hue: #DB2777; }
+.nav-link[href="#tests"] { --hue: #E11D48; } .nav-link[href="#eesh"] { --hue: #D97706; } .nav-link[href="#ai"] { --hue: #6366F1; }
+.nav-link[href="#chat"] { --hue: #0284C7; } .nav-link[href="#contact"] { --hue: #0D9488; } .nav-link[href="#classroom"] { --hue: #16A34A; }
+.nav-link[href="#progress"] { --hue: #C026D3; } .nav-link[href="#formulaReference"] { --hue: #9333EA; } .nav-link[href="#glossaryReference"] { --hue: #059669; }
+.nav-link[href="#assessment"] { --hue: #F43F5E; }
+
+/* ---- Хуудсуудын дотор тал: тухайн хуудасны өнгө ---- */
+body { --base: #ffffff; --shade: #000000; }
+body.dark-mode { --base: #1a2033; --shade: #ffffff; }
+body:not(.dark-mode) { background: linear-gradient(135deg, #EEF2FF 0%, #FDF2F8 50%, #ECFEFF 100%) fixed; }
+.main-content > .content-section { border: 1px solid color-mix(in srgb, var(--accent, #4F46E5) 28%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #4F46E5) 10%, var(--base)), var(--base) 420px); box-shadow: 0 14px 34px color-mix(in srgb, var(--accent, #4F46E5) 14%, transparent); }
+.main-content .content-section .page-tabs { border-bottom-color: color-mix(in srgb, var(--accent, #4F46E5) 30%, transparent); }
+.main-content .content-section .page-tabs button.active { color: color-mix(in srgb, var(--accent, #4F46E5) 65%, var(--shade)); border-bottom-color: var(--accent, #4F46E5); border-radius: 10px 10px 0 0; background: color-mix(in srgb, var(--accent, #4F46E5) 15%, var(--base)); }
+.main-content .content-section .filter-button { color: color-mix(in srgb, var(--accent, #4F46E5) 60%, var(--shade)); border-color: color-mix(in srgb, var(--accent, #4F46E5) 45%, transparent); background: color-mix(in srgb, var(--accent, #4F46E5) 9%, var(--base)); }
+.main-content .content-section .filter-button:hover { background: color-mix(in srgb, var(--accent, #4F46E5) 20%, var(--base)); }
+.main-content .content-section :is(.platform-card, .assessment-work, .learning-feature-card, .lesson-detail, .reference-bank) { border: 1px solid color-mix(in srgb, var(--accent, #4F46E5) 25%, transparent); border-top: 5px solid var(--accent, #4F46E5); background: color-mix(in srgb, var(--accent, #4F46E5) 4%, var(--base)); }
+.main-content .content-section :is(.platform-card, .test-heading, .learning-feature-card) h3 { color: color-mix(in srgb, var(--accent, #4F46E5) 55%, var(--shade)); }
+.main-content .content-section table th { color: color-mix(in srgb, var(--accent, #4F46E5) 50%, var(--shade)); background: color-mix(in srgb, var(--accent, #4F46E5) 16%, var(--base)); }
+.main-content .content-section :is(input, select, textarea):focus { border-color: var(--accent, #4F46E5); }
+
+/* Жагсаалтын картууд ээлжлэн өнгөтэй */
+:is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric, .lesson-block, .class-row, .leader-row):nth-of-type(6n+1) { --hue: #7C3AED; }
+:is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric, .lesson-block, .class-row, .leader-row):nth-of-type(6n+2) { --hue: #DB2777; }
+:is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric, .lesson-block, .class-row, .leader-row):nth-of-type(6n+3) { --hue: #EA580C; }
+:is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric, .lesson-block, .class-row, .leader-row):nth-of-type(6n+4) { --hue: #059669; }
+:is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric, .lesson-block, .class-row, .leader-row):nth-of-type(6n+5) { --hue: #0284C7; }
+:is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric, .lesson-block, .class-row, .leader-row):nth-of-type(6n) { --hue: #D97706; }
+.main-content :is(.formula-card, .glossary-card, .textbook-card, .test-card, .lesson-media-item, .student-metric) { border: 1px solid color-mix(in srgb, var(--hue) 30%, transparent); border-left: 6px solid var(--hue); background: color-mix(in srgb, var(--hue) 8%, var(--base)); }
+.main-content .lesson-block { border-left: 5px solid var(--hue); padding-left: 14px; border-radius: 10px; background: color-mix(in srgb, var(--hue) 7%, var(--base)); }
+.main-content :is(.class-row, .leader-row) { padding-left: 10px; padding-right: 10px; border-left: 4px solid var(--hue); background: color-mix(in srgb, var(--hue) 7%, var(--base)); }
+body .sidebar { scrollbar-width: thin; scrollbar-color: #ffffff59 transparent; }
+.learning-chapters > .learning-chapter:nth-of-type(6n+1), .tree-chapter:nth-of-type(6n+1) { --hue: #7C3AED; }
+.learning-chapters > .learning-chapter:nth-of-type(6n+2), .tree-chapter:nth-of-type(6n+2) { --hue: #DB2777; }
+.learning-chapters > .learning-chapter:nth-of-type(6n+3), .tree-chapter:nth-of-type(6n+3) { --hue: #EA580C; }
+.learning-chapters > .learning-chapter:nth-of-type(6n+4), .tree-chapter:nth-of-type(6n+4) { --hue: #059669; }
+.learning-chapters > .learning-chapter:nth-of-type(6n+5), .tree-chapter:nth-of-type(6n+5) { --hue: #0284C7; }
+.learning-chapters > .learning-chapter:nth-of-type(6n), .tree-chapter:nth-of-type(6n) { --hue: #D97706; }
+.main-content .learning-chapter { border: 1px solid color-mix(in srgb, var(--hue, #4F46E5) 32%, transparent); border-left: 6px solid var(--hue, #4F46E5); color: color-mix(in srgb, var(--hue, #4F46E5) 45%, var(--shade)); background: color-mix(in srgb, var(--hue, #4F46E5) 8%, var(--base)); }
+.main-content .learning-chapter.selected { border-color: var(--hue, #4F46E5); background: color-mix(in srgb, var(--hue, #4F46E5) 22%, var(--base)); box-shadow: 0 6px 16px color-mix(in srgb, var(--hue, #4F46E5) 25%, transparent); }
+.main-content .learning-chapter strong { color: inherit; }
