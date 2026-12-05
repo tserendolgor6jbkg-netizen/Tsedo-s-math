@@ -69,7 +69,7 @@ SIMULATION_FRAME_CSP = (
 PROFILE_PHOTO_DIR = DB_PATH.parent / "uploads" / "profiles"
 COVER_IMAGE_DIR = DB_PATH.parent / "uploads" / "cover"
 LESSON_MEDIA_DIR = DB_PATH.parent / "uploads" / "lessons"
-STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "banner.js", "school-logo.png", "sitemap.xml"}
+STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "banner.js", "mathtext.js", "school-logo.png", "sitemap.xml"}
 ASSESSMENT_MINUTES = 20
 LEVELS = {"basic", "standard", "advanced"}
 RATE_LIMITS: dict[tuple[str, str], list[float]] = {}
@@ -5791,7 +5791,8 @@ class Handler(BaseHTTPRequestHandler):
                 candidate = ROOT / "__not_found__"
         else:
             candidate = (ROOT / relative).resolve()
-            if relative not in STATIC_FILES and not re.fullmatch(r"assets/illustrations/[a-z0-9-]+\.svg", relative):
+            if relative not in STATIC_FILES and not re.fullmatch(
+                    r"assets/illustrations/[a-z0-9-]+\.svg|vendor/katex/(?:katex\.min\.(?:js|css)|fonts/KaTeX_[A-Za-z0-9-]+\.woff2)", relative):
                 candidate = ROOT / "__not_found__"
         if not media_file and (INSTANCE in candidate.parents or (ROOT / "tests") in candidate.parents):
             candidate = ROOT / "__not_found__"
@@ -5808,12 +5809,12 @@ class Handler(BaseHTTPRequestHandler):
             ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
             ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
             ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
-            ".webp": "image/webp", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8",
+            ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".xml": "application/xml; charset=utf-8",
         }
         data = candidate.read_bytes()
         if not media_file and candidate == ROOT / "index.html":
             # Файл өөрчлөгдөхөд хаяг нь өөрчлөгдөнө: Cloudflare болон хөтөч хуучин хувилбарыг өгөхгүй.
-            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js|banner\.js)"',
+            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js|banner\.js|mathtext\.js)"',
                           lambda m: b'%s="%s?v=%d"' % (m[1], m[2], (ROOT / m[2].decode()).stat().st_mtime_ns), data)
             art = max(path.stat().st_mtime_ns for path in (ROOT / "assets" / "illustrations").glob("*.svg"))
             data = data.replace(b'<meta name="art-version" content="0">', b'<meta name="art-version" content="%d">' % art)

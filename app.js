@@ -840,16 +840,20 @@
         <summary><span class="theory-index">${number}</span><span class="theory-name">${escapeHtml(topic)}${state ? `<small class="theory-state">${STATE_NAMES[state]}</small>` : ""}</span></summary>
         <div class="theory-body">
           <p class="theory-intro">${escapeHtml(lesson.intro)}</p>
-          <h5>Онолын гол санаа</h5><ul>${lesson.theory.map((paragraph) => `<li>${escapeHtml(paragraph)}</li>`).join("")}</ul>
-          ${lesson.formulas.length ? `<h5>Гол томьёо</h5><div class="theory-formulas">${lesson.formulas.map((item) => `<div class="theory-formula"><span>${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><small>${escapeHtml(item.meaning)}</small></div>`).join("")}</div>` : ""}
-          ${example ? `<h5>Жишээ</h5><p class="theory-intro">${escapeHtml(example.prompt)}</p>${solutionMarkup(example)}` : ""}
+          <div class="theory-sheet">
+            <section class="theory-step"><h5>Үндсэн санаа</h5><ul class="theory-points">${lesson.theory.map((paragraph) => `<li>${escapeHtml(paragraph)}</li>`).join("")}</ul></section>
+            ${lesson.formulas.length ? `<section class="theory-step"><h5>Томьёо, дүрэм</h5><div class="theory-formulas">${lesson.formulas.map((item) => `<div class="theory-formula"><span>${escapeHtml(item.name)}</span><strong data-formula>${escapeHtml(item.formula)}</strong><small>${escapeHtml(item.meaning)}</small></div>`).join("")}</div></section>` : ""}
+            ${example ? `<section class="theory-step"><h5>Жишээ</h5>${exampleMarkup(example, 1)}</section>` : ""}
+            ${lesson.recap.length ? `<section class="theory-step"><h5>Анхаарах зүйл, дүгнэлт</h5><div class="theory-note"><ul>${lesson.recap.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div></section>` : ""}
+          </div>
           <button class="primary-button action-button" type="button" data-theory-lesson="${escapeHtml(lesson.id)}">Бүтэн хичээл, сорил руу →</button>
         </div></details>`;
     }).join("");
   }
 
-  function solutionMarkup(example) {
-    return `<details class="worked-example"><summary>Бодолтыг харах</summary><ol>${example.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(example.answer)}</p></details>`;
+  // Сурах бичгийн хэлбэр: бодлого, зураасаар тусгаарласан алхмууд, хүрээтэй хариу.
+  function exampleMarkup(example, number) {
+    return `<div class="solved"><p class="solved-prompt"><b>${number ? `Жишээ ${number}. ` : ""}</b>${escapeHtml(example.prompt)}</p><div class="solved-steps">${example.steps.map((step) => `<p>${escapeHtml(step)}</p>`).join("")}<p class="solved-answer"><span>Хариу:</span> <span class="solved-value">${escapeHtml(example.answer)}</span></p></div></div>`;
   }
 
   // Хичээл дараа нь ачаалагдахад нээсэн карт, сэдвийг хаалгүйгээр онолыг шинэчилнэ.
@@ -2099,7 +2103,7 @@
     return `<article class="formula-card searchable-formula">
       <div class="formula-top"><span>${escapeHtml(item.lesson.topic)}</span>${starButton(id, favorites.has(id))}</div>
       <h4>${escapeHtml(item.name)}</h4>
-      <strong class="recall-target">${escapeHtml(item.formula)}</strong>
+      <strong class="recall-target" data-formula>${escapeHtml(item.formula)}</strong>
       <button class="filter-button recall-button" type="button" data-reveal>Томьёог харах</button>
       <p class="formula-meaning">${escapeHtml(item.meaning)}</p>
       ${example ? `<details class="worked-example formula-example"><summary>Энэ сэдвийн жишээ</summary><p>${escapeHtml(example.prompt)}</p><ol>${example.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(example.answer)}</p></details>` : ""}
@@ -2164,10 +2168,10 @@
     if (!visible.length) return showToast("Хэвлэх томьёо алга.");
     const groups = learningCatalog.chapters.map((chapter) => [chapter, visible.filter((item) => item.lesson.chapter_id === chapter.id)]).filter(([, items]) => items.length);
     const print = $("#printReport");
-    print.innerHTML = `<h1>Tsedo's math – Томьёоны лавлах, ${escapeHtml(learningGrade())}-р анги</h1>${groups.map(([chapter, items]) => `<h2>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</h2><table><thead><tr><th>Нэр</th><th>Томьёо</th><th>Тайлбар</th></tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td><b>${escapeHtml(item.formula)}</b></td><td>${escapeHtml(item.meaning)}</td></tr>`).join("")}</tbody></table>`).join("")}`;
+    print.innerHTML = `<h1>Tsedo's math – Томьёоны лавлах, ${escapeHtml(learningGrade())}-р анги</h1>${groups.map(([chapter, items]) => `<h2>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</h2><table class="math-text"><thead><tr><th>Нэр</th><th>Томьёо</th><th>Тайлбар</th></tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td><b>${escapeHtml(item.formula)}</b></td><td>${escapeHtml(item.meaning)}</td></tr>`).join("")}</tbody></table>`).join("")}`;
     document.body.classList.add("print-report");
     window.addEventListener("afterprint", () => document.body.classList.remove("print-report"), { once: true });
-    window.print();
+    window.setTimeout(() => window.print(), 100); // томьёо хөрвөж дууссаны дараа хэвлэнэ
   }
 
   async function handleReferenceClick(kind, event) {
@@ -2327,8 +2331,9 @@
 
   function renderLesson(lesson) {
     const progress = lessonProgress(lesson.id);
-    const formulas = lesson.formulas.map((item) => `<article class="formula-card"><span>${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><p>${escapeHtml(item.meaning)}</p></article>`).join("");
-    const examples = lesson.worked_examples.map((item, index) => `<details class="worked-example"><summary>Жишээ ${index + 1}: ${escapeHtml(item.prompt)}</summary><ol>${item.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(item.answer)}</p></details>`).join("");
+    const formulas = lesson.formulas.map((item) => `<article class="formula-card"><span>${escapeHtml(item.name)}</span><strong data-formula>${escapeHtml(item.formula)}</strong><p>${escapeHtml(item.meaning)}</p></article>`).join("");
+    // Эхний жишээ нээлттэй; бусдыг нь өөрөө бодож үзээд нээнэ.
+    const examples = lesson.worked_examples.map((item, index) => index === 0 ? exampleMarkup(item, 1) : `<details class="worked-example"><summary>Жишээ ${index + 1}: ${escapeHtml(item.prompt)}</summary>${exampleMarkup({ ...item, prompt: "Бодолт:" }, 0)}</details>`).join("");
     const questions = lesson.quiz.map((question, index) => {
       const title = `<strong>${index + 1}. ${escapeHtml(question.prompt)} (${question.points} оноо)</strong>`;
       return question.choices?.length
@@ -2376,10 +2381,10 @@
       <div class="lesson-title-row"><div><div class="feature-kicker">${escapeHtml(lesson.topic)} – ${escapeHtml(lesson.objective_codes.join(", "))}</div><h3>${escapeHtml(lesson.title)}</h3></div><span class="lesson-progress-pill state-${lessonState(progress)}">${progress?.completed_at ? "Эзэмшсэн ✓" : STATE_NAMES[lessonState(progress)]}</span></div>
       <p class="lesson-intro">${escapeHtml(lesson.intro)}</p><p class="lesson-source teacher-note">${escapeHtml(lesson.source_note)} – Үнэлгээний шалгуур ${escapeHtml(lesson.criteria.join(", "))}</p>
       ${mediaSection}
-      <section class="lesson-block"><h4>1. Онолын тайлбар</h4><ul class="lesson-theory">${lesson.theory.map((paragraph) => `<li>${escapeHtml(paragraph)}</li>`).join("")}</ul></section>
-      <section class="lesson-block"><h4>2. Алхам алхмаар бодолт</h4>${examples}</section>
-      <section class="lesson-block"><h4>3. Энэ хичээлийн томьёо</h4><div class="formula-grid">${formulas}</div></section>
-      ${lesson.id === "absolute-inequalities" ? `<section class="lesson-block"><h4>4. Интерактив графикийн лаборатори</h4><p>Төв a болон зай b-г өөрчилж y=|x−a| график, |x−a|&lt;b шийдийн завсрыг ажигла.</p><div id="graphLab"></div></section>` : ""}
+      <section class="lesson-block theory-sheet theory-step"><h4>Онолын тайлбар</h4><ul class="theory-points">${lesson.theory.map((paragraph) => `<li>${escapeHtml(paragraph)}</li>`).join("")}</ul></section>
+      <section class="lesson-block theory-sheet theory-step"><h4>Алхам алхмаар бодолт</h4>${examples}</section>
+      <section class="lesson-block theory-sheet theory-step"><h4>Энэ хичээлийн томьёо</h4><div class="formula-grid">${formulas}</div></section>
+      ${lesson.id === "absolute-inequalities" ? `<section class="lesson-block"><h4>Интерактив графикийн лаборатори</h4><p>Төв a болон зай b-г өөрчилж y=|x−a| график, |x−a|&lt;b шийдийн завсрыг ажигла.</p><div id="graphLab"></div></section>` : ""}
       <section class="lesson-block application-block"><h4>Амьдралтай холбосон бодлого</h4><strong>${escapeHtml(result.prompt)}</strong><details class="worked-example"><summary>Бодолтыг нээх</summary><ol>${result.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(result.answer)}</p></details></section>
       <section class="lesson-block"><h4>Хичээлийн дараах мини сорил</h4><p>Нийт онооны 70%-д хүрвэл хичээлийг судалсанд тооцно. Дүн, алдаа тань таны бүртгэлд хадгалагдана.</p><form class="learning-quiz-form" data-quiz="${escapeHtml(lesson.id)}">${questions}<button class="primary-button action-button">Сорил илгээх</button></form><div class="quiz-feedback" aria-live="polite">${quizResult ? `<strong class="${quizResult.passed ? "correct" : "incorrect"}">${quizResult.passed ? "Хичээл амжилттай судлагдлаа." : "Дахин судлаад сорилоо давтан өгөөрэй."} – ${quizResult.points_earned}/${quizResult.points_possible}</strong>${quizResult.answers.map((item) => `<div class="answer-review"><strong class="${item.correct ? "correct" : "incorrect"}">${item.correct ? "Зөв" : "Зөв хариу: " + escapeHtml(item.expected_answer)}</strong><p>${escapeHtml(item.explanation)}</p></div>`).join("")}` : ""}</div></section>
       <section class="lesson-block"><h4>Өмнөх алдаагаа засах – ${errors.length}</h4>${errors.length ? errors.slice(0, 5).map((error) => `<div class="learning-error"><strong>${escapeHtml(error.prompt)}</strong><span>Таны хариу: ${escapeHtml(error.answer || "(хоосон)")} / Зөв хариу: ${escapeHtml(error.expected_answer)}</span><p>${escapeHtml(error.explanation)}</p>${error.quiz_type === "mini" ? `<button class="filter-button retry-learning-quiz" type="button" data-retry-lesson="${escapeHtml(lesson.id)}" data-retry-question="${escapeHtml(error.question_id)}">Энэ асуултыг дахин бодох</button>` : `<button class="filter-button retry-learning-exercise" type="button" data-exercise="${escapeHtml(error.question_id)}" data-chapter="${escapeHtml(lesson.chapter_id)}">Дасгалын санд дахин ажиллах</button>`}</div>`).join("") : `<p class="empty-state">Энэ хичээлийн сорилд одоогоор алдаа бүртгэгдээгүй.</p>`}</section>
