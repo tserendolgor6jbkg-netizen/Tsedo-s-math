@@ -562,6 +562,28 @@ def eesh_answer_correct(value: str, key_answer: str) -> bool:
     return answer_matches(value, key_answer)
 
 
+def eesh_mark(key: list[dict], answers: dict) -> tuple[int, dict]:
+    """Нийт оноо ба асуулт (нүд) бүрийн үнэлгээ.
+
+    Нэг “group”-тай нүднүүд нэг дэд асуулт: бүгд зөв байвал л оноо өгнө (оноо нь бүлгийн эхний мөрд бичигдсэн).
+    """
+    marked: dict[str, dict] = {}
+    broken: set[str] = set()
+    for item in key:
+        value = str(answers.get(item["label"], ""))[:100]
+        correct = eesh_answer_correct(value, item["answer"])
+        marked[item["label"]] = {"answer": value, "correct": correct, "points": 0, "expected_answer": item["answer"]}
+        if item.get("group") and not correct:
+            broken.add(item["group"])
+    total = 0
+    for item in key:
+        result = marked[item["label"]]
+        if result["correct"] and item.get("group") not in broken:
+            result["points"] = item["points"]
+            total += item["points"]
+    return total, marked
+
+
 def eesh_question_list(key: list[dict], choice_count: int = 4) -> list[dict]:
     # Сонгох асуулт 4 сонголттой (A–D); 2018 оных 5 сонголттой (A–E).
     options = list("ABCDE"[:choice_count])
@@ -4599,13 +4621,7 @@ class Handler(BaseHTTPRequestHandler):
             if not row:
                 raise APIError(HTTPStatus.NOT_FOUND, "ЭЕШ-ын сорил олдсонгүй.")
             key = json.loads(row["key_json"])
-            total, marked = 0, {}
-            for item in key:
-                value = str(answers.get(item["label"], ""))[:100]
-                correct = eesh_answer_correct(value, item["answer"])
-                points = item["points"] if correct else 0
-                total += points
-                marked[item["label"]] = {"answer": value, "correct": correct, "points": points, "expected_answer": item["answer"]}
+            total, marked = eesh_mark(key, answers)
             db.execute(
                 "UPDATE eesh_quiz_attempts SET submitted_at=?,answers_json=?,points_earned=? WHERE id=? AND submitted_at IS NULL",
                 (timestamp(), json.dumps(marked, ensure_ascii=False), total, attempt_id),

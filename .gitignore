@@ -9,3 +9,6 @@ data/ocr/
 # Python орчин
 venv/
 .venv/
+
+# ЭЕШ-ын эх материал (БҮТ-ийн өмч, git-д орохгүй)
+esh-materials/2*/
