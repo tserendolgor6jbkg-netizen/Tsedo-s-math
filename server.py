@@ -136,6 +136,19 @@ def load_curriculum() -> dict:
         raise RuntimeError(f"curriculum.js JSON болгон уншигдсангүй: {error}") from error
 
 
+def attach_formula_examples(lessons: list[dict]) -> None:
+    """data/formula_examples.json дахь томьёо бүрийн жишээг хичээлд нь холбоно."""
+    path = ROOT / "data" / "formula_examples.json"
+    if not path.is_file():
+        return
+    examples = json.loads(path.read_text(encoding="utf-8"))
+    for lesson in lessons:
+        own = examples.get(lesson["id"], {})
+        for formula in lesson.get("formulas", []):
+            if formula["name"] in own:
+                formula["example"] = own[formula["name"]]
+
+
 def load_all_lessons() -> list[dict]:
     records = json.loads((ROOT / "data" / "lessons.json").read_text(encoding="utf-8"))
     if not isinstance(records, dict) or not isinstance(records.get("lessons"), list):
@@ -183,6 +196,7 @@ def load_all_lessons() -> list[dict]:
     for lesson in records["lessons"]:
         if any(link["lesson_id"] not in lesson_ids for link in lesson.get("connections", [])):
             raise RuntimeError(f"Сэдэв хоорондын холбоос олдсонгүй: {lesson['id']}")
+    attach_formula_examples(records["lessons"])
     return records["lessons"]
 
 

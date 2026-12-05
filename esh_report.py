@@ -22,6 +22,11 @@ def seconds_between(start: str, end: str) -> int:
     return max(0, int((datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()))
 
 
+def task_order(task_id: str) -> list:
+    """Даалгаврын дугаарыг тоогоор нь эрэмбэлнэ: "2.10" > "2.9", "1а" шиг үсэгтэй дугаар ч болно."""
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in re.findall(r"\d+|[^\d.]+", task_id)]
+
+
 def build_report(db, teacher_id: str, filters: dict, mark, scale) -> dict:
     """filters: class_id, student_id, quiz_id, mode. scale(earned, maximum, quiz мөр) → {"scaled", ...}.
 
@@ -138,8 +143,7 @@ def build_report(db, teacher_id: str, filters: dict, mark, scale) -> dict:
                        "expected": items[0]["answer"] if len(items) == 1 else
                        ", ".join(f'{item["label"][len(task_id):]}={item["answer"]}' for item in items),
                        "images": [esh_exam.image_url(name, image) for image in items[0].get("images", [])]})
-    order = lambda item: (-item["percent"], -item["missed"], item["title"],
-                          [int(part) for part in item["task"].split(".")])
+    order = lambda item: (-item["percent"], -item["missed"], item["title"], task_order(item["task"]))
     missed.sort(key=order)
 
     return {
