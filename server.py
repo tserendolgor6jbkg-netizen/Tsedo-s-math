@@ -61,7 +61,7 @@ MAX_LESSON_MEDIA_BYTES = 100 * 1024 * 1024
 MAX_SIMULATION_HTML_BYTES = 2 * 1024 * 1024
 SIMULATION_DIR = ROOT / "data" / "simulations_12"
 GAMES_DIR = ROOT / "games"  # 10, 11-р ангийн сэдэвт тоглоомууд
-LABS_DIR = ROOT / "labs"  # 6-9-р ангийн сэдэв бүрийн симуляци (scripts/build_labs.py)
+LABS_DIR = ROOT / "labs"  # 6-12-р ангийн сэдэв бүрийн симуляци (scripts/build_labs.py)
 SIMULATION_FRAME_CSP = (
     "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
     "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; "
@@ -5724,6 +5724,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Нэг хөдөлгүүрт сэдвийн тохиргоог оруулна; "<" тэмдэг script-ээс гарахаас сэргийлнэ.
                 config = json.dumps(record["config"], ensure_ascii=False).replace("<", "\\u003c")
                 data = data.replace(b"/*CONFIG*/null", config.encode("utf-8"), 1)
+                data = data.replace(b"/*SENIOR*/", (LABS_DIR / "senior.js").read_bytes(), 1)
         else:
             with connect_db() as db:
                 row = db.execute("SELECT kind,html FROM simulations WHERE id=?", (simulation_id,)).fetchone()

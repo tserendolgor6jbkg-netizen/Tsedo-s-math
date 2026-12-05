@@ -281,10 +281,11 @@ class PlatformTests(unittest.TestCase):
         student = APIClient(self.base_url)
         register(student, "s1@example.test", "student")
 
-        # суурь 3 симуляци 12-р ангид; 6-9-р ангийн суурь симуляцийг энд тооцохгүй (test_labs.py)
+        # суурь 3 симуляци 12-р ангид; сэдэв бүрийн суурь симуляцийг энд тооцохгүй (test_labs.py)
         added = lambda body: [item for item in body["simulations"] if not item["builtin"]]
         status, result = student.request("GET", "/api/simulations?grade=12")
         self.assertEqual(status, 200)
+        result["simulations"] = [item for item in result["simulations"] if not item["id"].startswith("builtin-lab-")]
         self.assertEqual(len(result["simulations"]), 3)
         self.assertTrue(all(item["builtin"] and not item["can_edit"] for item in result["simulations"]))
         self.assertEqual(added(student.request("GET", "/api/simulations?grade=7")[1]), [])

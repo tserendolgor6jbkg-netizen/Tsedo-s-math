@@ -1,4 +1,4 @@
-"""6–9-р ангийн сэдэв бүр симуляцитай; тохиргоо нь хөдөлгүүрт орж, sandbox-той өгөгдөнө."""
+"""6–12-р ангийн сэдэв бүр симуляцитай; тохиргоо нь хөдөлгүүрт орж, sandbox-той өгөгдөнө."""
 import json
 import re
 import unittest
@@ -13,20 +13,23 @@ class LabTests(unittest.TestCase):
     user = test_eesh_pdf.EeshPdfTests.user
     raw_get = test_eesh_pdf.EeshPdfTests.raw_get
 
-    def test_every_topic_of_grades_6_to_9_has_a_lab(self):
+    def test_every_topic_of_grades_6_to_12_has_a_lab(self):
         engine = (server.LABS_DIR / "lab.html").read_text(encoding="utf-8")
+        senior = (server.LABS_DIR / "senior.js").read_text(encoding="utf-8")
         records = json.loads((server.LABS_DIR / "simulations.json").read_text(encoding="utf-8"))
         by_id = {record["id"]: record for record in records}
         self.assertEqual(len(by_id), len(records))
         total = 0
-        for grade in "6789":
+        for grade in ("6", "7", "8", "9", "10", "11", "12"):
             for lesson in server.load_lessons(grade):
                 record = by_id[f"builtin-lab-{lesson['id']}"]
                 self.assertEqual((record["grade"], record["topic"]), (grade, lesson["topic"]))
-                self.assertIn(f"LABS.{record['config']['engine']} = ", engine)
+                self.assertIn(f"LABS.{record['config']['engine']} = ", engine + senior)
                 total += 1
         self.assertEqual(total, len(records))
         self.assertEqual(engine.count("/*CONFIG*/null"), 1)
+        self.assertEqual(engine.count("/*SENIOR*/"), 1)
+        self.assertIsNone(re.search(r"<script[^>]+src=|</script|<form|localStorage|fetch\(", senior))
         self.assertIsNone(re.search(r"<script[^>]+src=|<form|localStorage|fetch\(", engine))
 
     def test_lab_frame_receives_its_topic_and_stays_sandboxed(self):
@@ -41,6 +44,8 @@ class LabTests(unittest.TestCase):
         self.assertNotIn("/*CONFIG*/", page)
         self.assertIn('"engine": "triangle", "mode": "trig"', page)
         self.assertIn("Тригонометр харьцаа", page)
+        self.assertNotIn("/*SENIOR*/", page)
+        self.assertIn("LABS.cplx = ", page)
 
 
 if __name__ == "__main__":

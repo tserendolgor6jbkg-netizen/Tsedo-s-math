@@ -820,7 +820,7 @@
   }
 
   // Сэдэв бүрт симуляцитай ангиуд (labs/simulations.json)
-  const LAB_GRADES = new Set(["6", "7", "8", "9"]);
+  const LAB_GRADES = new Set(["6", "7", "8", "9", "10", "11", "12"]);
 
   async function openLab(lessonId) {
     showSection("simulations");
@@ -3625,7 +3625,7 @@
   function renderSimulationThemes() {
     let shown = 0;
     document.querySelectorAll("[data-sim-theme]").forEach((card) => {
-      const match = simulations.find((item) => THEME_GAMES[card.dataset.simTheme].test(`${item.title} ${item.topic}`.toLocaleLowerCase("mn")));
+      const match = simulations.find((item) => !item.id.startsWith("builtin-lab-") && THEME_GAMES[card.dataset.simTheme].test(`${item.title} ${item.topic}`.toLocaleLowerCase("mn")));
       const builtin = THEME_BUILTINS[card.dataset.simTheme];
       const item = match || (builtin.grade === selectedStudy.grade ? builtin : null);
       card.classList.toggle("hidden", !item);
@@ -3644,13 +3644,18 @@
   // 12-оос олон симуляцитай бол бүлгийн сонголт гарна; өгөгдмөл нь сонгосон анги дахь эхний бүлэг.
   function filteredSimulations() {
     const host = $("#simulationFilter");
-    const groups = [...new Set(simulations.map(simulationChapter))];
-    if (simulations.length <= 12 || groups.length < 2) { host.innerHTML = ""; return simulations; }
+    const added = simulations.filter((item) => !item.builtin);
+    const builtin = simulations.filter((item) => item.builtin);
+    // Бүлгүүд хөтөлбөрийн дарааллаар; бүлэг олдоогүй нь хамгийн сүүлд.
+    const order = chapters.map((entry) => `${entry.number} бүлэг – ${entry.title}`);
+    const rank = (group) => (order.indexOf(group) + 1) || order.length + 1;
+    const groups = [...new Set(builtin.map(simulationChapter))].sort((a, b) => rank(a) - rank(b));
+    if (builtin.length <= 12 || groups.length < 2) { host.innerHTML = ""; return [...added, ...builtin]; }
     if (simulationFilter === null || (simulationFilter && !groups.includes(simulationFilter))) simulationFilter = groups[0];
     const option = (value, label) => `<option value="${escapeHtml(value)}"${value === simulationFilter ? " selected" : ""}>${escapeHtml(label)}</option>`;
-    const count = (group) => simulations.filter((item) => simulationChapter(item) === group).length;
-    host.innerHTML = `<label class="simulation-filter">Бүлэг<select id="simulationChapterSelect">${option("", `Бүх бүлэг (${simulations.length})`)}${groups.map((group) => option(group, `${group} (${count(group)})`)).join("")}</select></label>`;
-    return simulationFilter ? simulations.filter((item) => simulationChapter(item) === simulationFilter) : simulations;
+    const count = (group) => builtin.filter((item) => simulationChapter(item) === group).length;
+    host.innerHTML = `<label class="simulation-filter">Бүлэг<select id="simulationChapterSelect">${option("", `Бүх бүлэг (${builtin.length})`)}${groups.map((group) => option(group, `${group} (${count(group)})`)).join("")}</select></label>`;
+    return [...added, ...(simulationFilter ? builtin.filter((item) => simulationChapter(item) === simulationFilter) : builtin)];
   }
 
   function renderSimulations() {
@@ -3684,7 +3689,7 @@
     host.innerHTML = `<form class="platform-card simulation-form" id="simulationForm" autocomplete="off">
       <div class="test-heading"><h3>${editing ? "Симуляци засах" : "Симуляци нэмэх"}</h3><strong>Багшийн хэсэг</strong></div>
       <label>Анги<select name="grade" required>${gradeOptions}</select></label>
-      <label>Сэдэв<input name="topic" maxlength="120" required value="${escapeHtml(editing?.topic || "")}"></label>
+      <label>Сэдэв<input name="topic" maxlength="120" required list="simulationTopics" value="${escapeHtml(editing?.topic || "")}"><datalist id="simulationTopics">${chapters.flatMap((chapter) => chapter.topics).map((topic) => `<option value="${escapeHtml(topic)}"></option>`).join("")}</datalist></label>
       <label>Гарчиг<input name="title" maxlength="120" required value="${escapeHtml(editing?.title || "")}"></label>
       <label>Тайлбар<textarea name="description" maxlength="500" rows="3" required>${escapeHtml(editing?.description || "")}</textarea></label>
       <fieldset class="simulation-source"><legend>Симуляцийн эх</legend>

@@ -1,6 +1,6 @@
-"""6–9-р ангийн сэдэв бүрт нэг симуляци: labs/simulations.json үүсгэнэ.
+"""6–12-р ангийн сэдэв бүрт нэг симуляци: labs/simulations.json үүсгэнэ.
 
-Бүх симуляци нэг хөдөлгүүр (labs/lab.html) ашиглана; сэдэв бүр ямар загвар,
+Бүх симуляци нэг хөдөлгүүр (labs/lab.html; ахлах ангийн загварууд labs/senior.js) ашиглана; сэдэв бүр ямар загвар,
 горим авахыг доорх хүснэгтэд заана. Мөр бүр: "загвар[:горим[:туг...]]".
 Хичээл нэмэгдвэл энд мөр нэмээд дахин ажиллуулна:  python scripts/build_labs.py
 """
@@ -62,6 +62,44 @@ MAP = {
         "units:speed clock:zones motion:vt area:composite solids:pyramid solids:similar",
         "stats:tally stats:pie stats:scatter stats:average",
     ],
+    "10": [
+        "sets:list sets:interval sets:union",
+        "num:negpow num:nroot num:ratexp num:stdop smart",
+        "expr:conjugate algebra:factor algebra:rational expr:fracsum",
+        "coords:distance graph:slope geo:twopoint geo:circleeq",
+        "func:domain graph:quadratic graph:inverse func:power func:exp calc:secant",
+        "inequality:system graph:roots eq:biquadratic eq:region eq:exponential",
+        "circle geo:incircle geo:chords geo:locus",
+        "trig:obtuse trig:cosine trig:area",
+        "vector vec:length vec:ops vec:dot",
+        "matrix:info matrix:add matrix:multiply matrix:identity matrix:det matrix:inverse",
+        "matrix:transform transform:central transform:axis transform:rotate transform:translate transform:homothety",
+        "data:grouped data:density data:quartile data:cumulative stats:scatter",
+        "comb:factorial comb",
+        "venn:chance chance:compound",
+        "measure:sector measure:round measure:section",
+    ],
+    "11": [
+        "graph:roots eq:quadineq eq:quadgraph",
+        "eq:linepar eq:cramer",
+        "func:table func:power func:injective func:compose func:inverse func:monotonic func:parity",
+        "sequence:pattern sequence prog",
+        "geo:perp space:point space:distance",
+        "trig:circle trig:special trig:identity",
+        "space:vector space:operations space:coords space:dot",
+        "calc:secant calc:secant calc:power calc:poly calc:chain calc:tangent calc:motion calc:extremum calc:sketch",
+        "integ:family integ:power integ:linear integ:sum integ:through integ:riemann integ:between",
+        "data:quartile data:grouped data:std",
+    ],
+    "12": [
+        "absval:modulus absval:equation absval:inequality",
+        "polyn:basics polyn:division polyn:bezout polyn:partial",
+        "logs:definition logs:laws eq:exponential logs:function logs:natural func:hyperbola logs:wave",
+        "calc:exp calc:ln calc:sin calc:product calc:quotient calc:tan calc:sinchain",
+        "integ:elementary integ:rational integ:logarithmic integ:trapezoid integ:substitution",
+        "prob:discrete prob:mean prob:variance",
+        "cplx:number cplx:add cplx:multiply cplx:equality cplx:divide cplx:conjugate cplx:quadratic cplx:polar",
+    ],
 }
 
 DESCRIPTIONS = {
@@ -102,11 +140,33 @@ DESCRIPTIONS = {
     "area": "Дүрсийн хэмжээг өөрчилж талбайг тооцоол.",
     "motion": "Хөдөлгөөн, ажлын хамаарлыг график, зурвасаар ажигла.",
     "stats": "Өгөгдлийг өөрчилж диаграмм, үзүүлэлтийг унш.",
+    "sets": "Олонлог, тоон завсрыг гулсуураар өөрчилж ажигла.",
+    "num": "Зэрэг, язгуур, стандарт хэлбэрийг тоогоор туршиж үз.",
+    "expr": "Алгебрын илэрхийллийн хувиргалтыг алхмаар ажигла.",
+    "geo": "Координат, тойргийн байгуулалтыг өөрчилж судал.",
+    "func": "Функцийн графикийг параметрээр нь хувиргаж чанарыг нь ол.",
+    "eq": "Тэгшитгэл, тэнцэтгэл бишийн шийдийг графикаас хар.",
+    "trig": "Нэгж тойрог, гурвалжин дээр тригонометрийг ажигла.",
+    "vec": "Хавтгайн векторуудыг өөрчилж урт, өнцгийг ол.",
+    "space": "Огторгуйн цэг, векторыг координатаар нь судал.",
+    "matrix": "Матрицын элементийг өөрчилж үйлдлийн үр дүнг хар.",
+    "data": "Өгөгдлийг өөрчилж статистик үзүүлэлтийг ажигла.",
+    "comb": "Сэлгэмэл, хэсэглэлийг зургаар тоол.",
+    "measure": "Тойрог, биетийн хэмжээсийг өөрчилж тооцоол.",
+    "prog": "Геометр прогресс хэрхэн өсөхийг ажигла.",
+    "calc": "Шүргэгчийг хөдөлгөж уламжлалыг ажигла.",
+    "integ": "Муруйн доорх талбайгаар интегралыг ажигла.",
+    "absval": "Модулийг тоон шулуун, графикаар ажигла.",
+    "polyn": "Олон гишүүнтийн язгуур, хуваалтыг судал.",
+    "logs": "Логарифм, тригонометр функцийг графикаар ажигла.",
+    "prob": "Бином тархалтын диаграмм, үзүүлэлтийг ажигла.",
+    "cplx": "Комплекс тоог хавтгай дээр дүрсэлж үйлдэл хий.",
 }
 
 
 def load_lessons(grade):
-    return json.loads((ROOT / "data" / f"lessons_{grade}.json").read_text(encoding="utf-8"))["lessons"]
+    name = "lessons.json" if grade == "12" else f"lessons_{grade}.json"
+    return json.loads((ROOT / "data" / name).read_text(encoding="utf-8"))["lessons"]
 
 
 def parse(spec):

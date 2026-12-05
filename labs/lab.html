@@ -705,7 +705,10 @@ LABS.stats = (c) => {
 };
 const EXAMPLES = [["Ангийнхнаасаа өндрийг нь хэмжсэн", true], ["Статистикийн эмхэтгэлээс авсан хүн ам", false], ["Өөрөө хийсэн санал асуулга", true], ["Интернэтээс авсан цаг агаарын мэдээ", false], ["Шоо хаяж бүртгэсэн дүн", true], ["Сонинд нийтэлсэн судалгааны дүн", false]];
 
+/*SENIOR*/
 // ===== Нийтлэг бүрхүүл =====
+// "1x" -> "x", "(2x + 0)" -> "(2x)": коэффициентын илүүдэл бичлэгийг цэвэрлэнэ.
+const tidy = (s) => String(s).replace(/(?<![\d.,/])1(?=x|eˣ|\(x )/g, "").replace(/ [+−] 0(?=\)| =|$)/g, "");
 function start(config) {
   const lab = LABS[config.engine](config);
   const values = {};
@@ -724,7 +727,7 @@ function start(config) {
   const paint = () => {
     const out = lab.draw(values);
     $("stage").innerHTML = out.svg;
-    $("facts").innerHTML = task && !answered ? "<div>Хариултаа өгсний дараа тайлбар гарна.</div>" : out.facts.map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join("");
+    $("facts").innerHTML = task && !answered ? "<div>Хариултаа өгсний дараа тайлбар гарна.</div>" : out.facts.map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(tidy(v))}</div>`).join("");
     // Даалгаврын үед зурган дээрх бичвэрийг (secret загварт зургийг бүхэлд нь) нууж хариуг харуулахгүй.
     const asking = Boolean(task) && !answered;
     $("stage").classList.toggle("asking", asking);
@@ -781,7 +784,7 @@ function start(config) {
     lab.changed?.();
     task = lab.task(values);
     answered = false;
-    $("question").textContent = task.q;
+    $("question").textContent = tidy(task.q);
     $("msg").textContent = "";
     $("answer").value = "";
     $("answer").hidden = $("check").hidden = Boolean(task.options);
