@@ -23,7 +23,7 @@ class ExamBankTests(unittest.TestCase):
     def test_every_unit_test_uses_questions_hidden_from_practice(self):
         with server.connect_db() as db:
             tests = db.execute("SELECT id,chapter_id,question_ids FROM assessments WHERE published=1").fetchall()
-            self.assertEqual(len(tests), 60)  # 15 + 10 + 7 + 9 + 9 + 10 бүлэг
+            self.assertEqual(len(tests), 72)  # 15 + 10 + 7 + 9 + 9 + 10 + 12 бүлэг
             for test in tests:
                 ids = json.loads(test["question_ids"])
                 self.assertEqual(len(ids), 10, test["id"])

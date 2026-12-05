@@ -139,9 +139,7 @@ class HomeBoardTests(unittest.TestCase):
         self.assertEqual(by_name, {"12А": [90, 80, 70, 60, 50], "12Б": [100]})
 
     def test_guest_and_other_grades(self):
-        student = self.user("six@example.test")
-        self.assertEqual(self.home(student, "6")["today"], [])
-        for grade in ("10", "11"):
+        for grade in ("6", "10", "11"):
             data = self.home(self.user(f"g{grade}@example.test"), grade)
             self.assertTrue(data["journey"] and data["today"])
 

@@ -111,6 +111,17 @@
   ],
   "content": [
     {
+      "grade": "6",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 63,
+      "exercise_count": 1890,
+      "assessment_count": 12,
+      "source": "6-р ангийн математикийн сурах бичиг (2019)",
+      "source_url": "",
+      "curriculum_url": "/api/curriculum/6/mathematics"
+    },
+    {
       "grade": "7",
       "subject": "mathematics",
       "status": "ready",
