@@ -111,6 +111,17 @@
   ],
   "content": [
     {
+      "grade": "8",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 47,
+      "exercise_count": 1410,
+      "assessment_count": 9,
+      "source": "8-р ангийн математикийн сурах бичиг (2019)",
+      "source_url": "",
+      "curriculum_url": "/api/curriculum/8/mathematics"
+    },
+    {
       "grade": "9",
       "subject": "mathematics",
       "status": "ready",

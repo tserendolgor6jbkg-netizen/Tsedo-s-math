@@ -24,13 +24,15 @@ from g9.lib import LEVELS, LEVEL_CODE  # noqa: E402
 sys.path.insert(0, str(ROOT))
 
 CHAPTER_MODULES = [f"ch{n:02d}" for n in range(1, 10)]
+# build_grade8.py энэ утгыг солиод ижил шалгалт, бүтцээр 8-р ангийг үүсгэнэ.
+GRADE = "9"
 
 
 def load_modules():
     modules = []
     for name in CHAPTER_MODULES:
-        if (Path(__file__).resolve().parent / "g9" / f"{name}.py").is_file():
-            modules.append(importlib.import_module(f"g9.{name}"))
+        if (Path(__file__).resolve().parent / f"g{GRADE}" / f"{name}.py").is_file():
+            modules.append(importlib.import_module(f"g{GRADE}.{name}"))
     return modules
 
 
@@ -260,8 +262,15 @@ def verify_inequality(predicate_python: str, answer_text: str):
     return None
 
 
+def solve2(a, b, c, d, e, f):
+    """{ax+by=c, dx+ey=f} системийн шийд (x, y)."""
+    a, b, c, d, e, f = (Fraction(v) for v in (a, b, c, d, e, f))
+    det = a * e - b * d
+    return ((c * e - b * f) / det, (a * f - c * d) / det)
+
+
 def check_value(expression: str):
-    env = {"Fraction": Fraction, "M": M, "mm": mm, "madd": madd, "msub": msub, "msc": msc, "mdet": mdet, "minv": minv, "mpow": mpow, "meye": meye, "roots": real_roots, "root": root, "F": Fraction, "sqrt": math.sqrt, "pi": math.pi, "comb": math.comb, "perm": math.perm,
+    env = {"Fraction": Fraction, "solve2": solve2, "M": M, "mm": mm, "madd": madd, "msub": msub, "msc": msc, "mdet": mdet, "minv": minv, "mpow": mpow, "meye": meye, "roots": real_roots, "root": root, "F": Fraction, "sqrt": math.sqrt, "pi": math.pi, "comb": math.comb, "perm": math.perm,
            "factorial": math.factorial, "isqrt": math.isqrt, "gcd": math.gcd, "sin": math.sin, "cos": math.cos,
            "tan": math.tan, "radians": math.radians, "asin": math.asin, "acos": math.acos, "atan": math.atan, "log": math.log, "abs": abs, "round": round}
     return eval(expression, {"__builtins__": {}}, env)  # noqa: S307 - author-controlled data
@@ -275,6 +284,19 @@ def numbers_equal(value, expected: Fraction) -> bool:
 
 # 9-р ангийн цагийн төлөвлөгөө ирүүлээгүй тул 0.
 CHAPTER_HOURS: dict[str, int] = {}
+
+
+def register(catalog_path: Path, lessons: int, exercises: int, assessments: int) -> None:
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    entry = {"grade": GRADE, "subject": "mathematics", "status": "ready", "lesson_count": lessons,
+             "exercise_count": exercises, "assessment_count": assessments,
+             "source": f"{GRADE}-р ангийн математикийн сурах бичиг (2019)", "source_url": "",
+             "curriculum_url": f"/api/curriculum/{GRADE}/mathematics"}
+    content = [item for item in catalog["content"] if not (item["grade"] == GRADE and item["subject"] == "mathematics")]
+    index = next((i for i, item in enumerate(content) if int(item["grade"]) > int(GRADE)), len(content))
+    content.insert(index, entry)
+    catalog["content"] = content
+    catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def build():
@@ -294,10 +316,10 @@ def build():
             "objectives": [{"code": c, "text": t} for c, t in meta["objectives"]],
             "outcomes": meta["outcomes"],
             "criteria": [{"id": i, "text": t, "objectives": o} for i, t, o in meta["criteria"]],
-            "sourceLessons": [f"9-р ангийн математикийн сурах бичиг · {meta['number']} бүлэг"],
+            "sourceLessons": [f"{GRADE}-р ангийн математикийн сурах бичиг · {meta['number']} бүлэг"],
         })
         for t_index, t in enumerate(topics, start=1):
-            prefix = f"g9-{number:02d}-{t_index:02d}"
+            prefix = f"g{GRADE}-{number:02d}-{t_index:02d}"
             lesson_id = prefix
             L = t["lesson"]
             if not set(t["criteria"]) <= criteria_ids:
@@ -306,10 +328,10 @@ def build():
                 errors.append(f"{prefix}: objectives not in chapter")
             connections = []
             if t_index > 1:
-                connections.append({"lesson_id": f"g9-{number:02d}-{t_index - 1:02d}",
+                connections.append({"lesson_id": f"g{GRADE}-{number:02d}-{t_index - 1:02d}",
                                     "label": f"Өмнөх сэдэв: {topics[t_index - 2]['title']}"})
             if t_index < len(topics):
-                connections.append({"lesson_id": f"g9-{number:02d}-{t_index + 1:02d}",
+                connections.append({"lesson_id": f"g{GRADE}-{number:02d}-{t_index + 1:02d}",
                                     "label": f"Дараагийн сэдэв: {topics[t_index]['title']}"})
             quiz = [{"id": f"{prefix}-q{i}", "prompt": p, "answer": expand_standard_form(a)[0] if a.startswith("SF:") else a,
                      "explanation": e, "points": 1} for i, (p, a, e) in enumerate(L["quiz"], start=1)]
@@ -403,23 +425,15 @@ def build():
         print(f"{len(errors)} error(s)")
         sys.exit(1)
     data = ROOT / "data"
-    (data / "curriculum_9_content.json").write_text(json.dumps({
-        "grade": "9", "subject": "mathematics", "source_pdf": "",
-        "source_unit_plan": "9-р ангийн математикийн сурах бичиг (2019)",
+    (data / f"curriculum_{GRADE}_content.json").write_text(json.dumps({
+        "grade": GRADE, "subject": "mathematics", "source_pdf": "",
+        "source_unit_plan": f"{GRADE}-р ангийн математикийн сурах бичиг (2019)",
         "chapters": chapters_out}, ensure_ascii=False, indent=1), encoding="utf-8")
-    (data / "lessons_9.json").write_text(json.dumps({"lessons": lessons_out}, ensure_ascii=False, indent=1), encoding="utf-8")
-    (data / "exercises_9.json").write_text(json.dumps(exercises_out, ensure_ascii=False, indent=1), encoding="utf-8")
-    catalog_path = data / "grade_catalog.json"
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    entry = {"grade": "9", "subject": "mathematics", "status": "ready", "lesson_count": len(lessons_out),
-             "exercise_count": len(exercises_out), "assessment_count": len(chapters_out),
-             "source": "9-р ангийн математикийн сурах бичиг (2019)", "source_url": "",
-             "curriculum_url": "/api/curriculum/9/mathematics"}
-    content = [item for item in catalog["content"] if not (item["grade"] == "9" and item["subject"] == "mathematics")]
-    index = next((i for i, item in enumerate(content) if item["grade"] == "10"), len(content))
-    content.insert(index, entry)
-    catalog["content"] = content
-    catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+    (data / f"lessons_{GRADE}.json").write_text(json.dumps({"lessons": lessons_out}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (data / f"exercises_{GRADE}.json").write_text(json.dumps(exercises_out, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Бүлэг дутуу үед ангийг сайтын жагсаалтад "бэлэн" гэж бүртгэхгүй.
+    if len(modules) == len(CHAPTER_MODULES):
+        register(data / "grade_catalog.json", len(lessons_out), len(exercises_out), len(chapters_out))
     print(f"OK: {len(chapters_out)} бүлэг, {len(lessons_out)} сэдэв, {len(exercises_out)} дасгал")
 
 
