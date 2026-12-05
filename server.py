@@ -61,6 +61,7 @@ MAX_LESSON_MEDIA_BYTES = 100 * 1024 * 1024
 MAX_SIMULATION_HTML_BYTES = 2 * 1024 * 1024
 SIMULATION_DIR = ROOT / "data" / "simulations_12"
 GAMES_DIR = ROOT / "games"  # 10, 11-р ангийн сэдэвт тоглоомууд
+LABS_DIR = ROOT / "labs"  # 6-9-р ангийн сэдэв бүрийн симуляци (scripts/build_labs.py)
 SIMULATION_FRAME_CSP = (
     "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
     "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; "
@@ -5504,7 +5505,7 @@ class Handler(BaseHTTPRequestHandler):
     @staticmethod
     def builtin_simulations() -> list[dict]:
         items = []
-        for folder in (SIMULATION_DIR, GAMES_DIR):
+        for folder in (SIMULATION_DIR, GAMES_DIR, LABS_DIR):
             path = folder / "simulations.json"
             if not path.is_file():
                 continue
@@ -5719,6 +5720,10 @@ class Handler(BaseHTTPRequestHandler):
             if record is None:
                 raise APIError(HTTPStatus.NOT_FOUND, "Симуляци олдсонгүй.", "not_found")
             data = record["path"].read_bytes()
+            if "config" in record:
+                # Нэг хөдөлгүүрт сэдвийн тохиргоог оруулна; "<" тэмдэг script-ээс гарахаас сэргийлнэ.
+                config = json.dumps(record["config"], ensure_ascii=False).replace("<", "\\u003c")
+                data = data.replace(b"/*CONFIG*/null", config.encode("utf-8"), 1)
         else:
             with connect_db() as db:
                 row = db.execute("SELECT kind,html FROM simulations WHERE id=?", (simulation_id,)).fetchone()

@@ -281,12 +281,13 @@ class PlatformTests(unittest.TestCase):
         student = APIClient(self.base_url)
         register(student, "s1@example.test", "student")
 
-        # суурь 3 симуляци 12-р ангид, бусад ангид алга
+        # суурь 3 симуляци 12-р ангид; 6-9-р ангийн суурь симуляцийг энд тооцохгүй (test_labs.py)
+        added = lambda body: [item for item in body["simulations"] if not item["builtin"]]
         status, result = student.request("GET", "/api/simulations?grade=12")
         self.assertEqual(status, 200)
         self.assertEqual(len(result["simulations"]), 3)
         self.assertTrue(all(item["builtin"] and not item["can_edit"] for item in result["simulations"]))
-        self.assertEqual(student.request("GET", "/api/simulations?grade=7")[1]["simulations"], [])
+        self.assertEqual(added(student.request("GET", "/api/simulations?grade=7")[1]), [])
         self.assertEqual(student.request("GET", "/api/simulations?grade=99")[0], 400)
 
         # суурь симуляцийн frame: sandbox CSP-тэй
@@ -313,8 +314,8 @@ class PlatformTests(unittest.TestCase):
 
         # сурагчид 7-р ангийн жагсаалтад харагдана
         status, result = student.request("GET", "/api/simulations?grade=7")
-        self.assertEqual([item["id"] for item in result["simulations"]], [sim_id])
-        self.assertFalse(result["simulations"][0]["can_edit"])
+        self.assertEqual([item["id"] for item in added(result)], [sim_id])
+        self.assertFalse(added(result)[0]["can_edit"])
         with student.opener.open(urllib.request.Request(self.base_url + f"/api/simulations/{sim_id}/frame")) as response:
             self.assertEqual(response.read(), body["html"].encode("utf-8"))
 
@@ -330,15 +331,15 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual((status, result["simulation"]["title"]), (200, "Шинэ гарчиг"))
         status, result = self.client.request("PUT", f"/api/simulations/{sim_id}", {**edited, "grade": "8", "kind": "link", "url": "https://example.com/sim"})
         self.assertEqual((status, result["simulation"]["url"]), (200, "https://example.com/sim"))
-        self.assertEqual(student.request("GET", "/api/simulations?grade=7")[1]["simulations"], [])
-        self.assertEqual(len(student.request("GET", "/api/simulations?grade=8")[1]["simulations"]), 1)
+        self.assertEqual(added(student.request("GET", "/api/simulations?grade=7")[1]), [])
+        self.assertEqual(len(added(student.request("GET", "/api/simulations?grade=8")[1])), 1)
 
         # суурь симуляцийг засах/устгах боломжгүй
         self.assertEqual(self.client.request("DELETE", "/api/simulations/builtin-polynomials", {})[0], 403)
 
         # устгах
         self.assertEqual(self.client.request("DELETE", f"/api/simulations/{sim_id}", {})[0], 200)
-        self.assertEqual(student.request("GET", "/api/simulations?grade=8")[1]["simulations"], [])
+        self.assertEqual(added(student.request("GET", "/api/simulations?grade=8")[1]), [])
 
     def test_phone_student_may_use_four_digit_pin_but_others_may_not(self):
         reg = lambda client, payload: self.post(client, "/api/auth/register", payload)

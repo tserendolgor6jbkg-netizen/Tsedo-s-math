@@ -31,6 +31,7 @@
   let pendingUser = null; // бүртгүүлсэн ч багшийн зөвшөөрөл хүлээж буй: дэлгэц зочны эрхээр ажиллана
   let simulations = [];
   let simulationEditId = null;
+  let simulationFilter = null; // null: одоо үзэж буй бүлгээр; "" бол бүх бүлэг
   let exercises = [];
   let learningCatalog = { chapters: [], lessons: [] };
   let learningState = { lessons: [], attempts: [], errors: [] };
@@ -818,6 +819,20 @@
     return `<div class="chapter-game-card"><div class="chapter-game-intro"><span class="chapter-game-icon">🎯</span><div><strong>${escapeHtml(title)} – ${game.index + 1}/3</strong><span>${escapeHtml(exercise.topic)} – Оноо: ${game.score}</span></div></div><div class="chapter-game-progress" role="progressbar" aria-label="Тоглоомын явц" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${game.index + (game.feedback ? 1 : 0)}"><span style="width:${((game.index + (game.feedback ? 1 : 0)) / 3) * 100}%"></span></div><h4 class="chapter-game-question">${escapeHtml(exercise.prompt)}</h4><div class="chapter-game-area" id="chapter-game-${escapeHtml(chapter.id)}">${feedback}</div></div>`;
   }
 
+  // Сэдэв бүрт симуляцитай ангиуд (labs/simulations.json)
+  const LAB_GRADES = new Set(["6", "7", "8", "9"]);
+
+  async function openLab(lessonId) {
+    showSection("simulations");
+    await loadSimulations();
+    const id = `builtin-lab-${lessonId}`;
+    const item = simulations.find((entry) => entry.id === id);
+    if (!item) return showToast("Энэ сэдвийн симуляци олдсонгүй.");
+    simulationFilter = simulationChapter(item);
+    renderSimulations();
+    playSimulation(id);
+  }
+
   function chapterLesson(chapterId, topic) {
     return learningCatalog.lessons.find((lesson) => lesson.chapter_id === chapterId && lesson.topic === topic);
   }
@@ -846,7 +861,7 @@
             ${example ? `<section class="theory-step"><h5>Жишээ</h5>${exampleMarkup(example, 1)}</section>` : ""}
             ${lesson.recap.length ? `<section class="theory-step"><h5>Анхаарах зүйл, дүгнэлт</h5><div class="theory-note"><ul>${lesson.recap.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div></section>` : ""}
           </div>
-          <button class="primary-button action-button" type="button" data-theory-lesson="${escapeHtml(lesson.id)}">Бүтэн хичээл, сорил руу →</button>
+          <button class="primary-button action-button" type="button" data-theory-lesson="${escapeHtml(lesson.id)}">Бүтэн хичээл, сорил руу →</button>${currentUser && LAB_GRADES.has(selectedStudy.grade) ? ` <button class="filter-button" type="button" data-theory-lab="${escapeHtml(lesson.id)}">Симуляци тоглох ▶</button>` : ""}
         </div></details>`;
     }).join("");
   }
@@ -3020,6 +3035,11 @@
       advanceChapterGame(nextGameButton.dataset.nextChapterGame);
       return;
     }
+    const labButton = event.target.closest("[data-theory-lab]");
+    if (labButton) {
+      await openLab(labButton.dataset.theoryLab).catch((error) => showToast(error.message));
+      return;
+    }
     const lessonButton = event.target.closest("[data-theory-lesson]");
     if (lessonButton) {
       await openHomeLesson(lessonButton.dataset.theoryLesson);
@@ -3527,6 +3547,7 @@
 
   function chooseGrade(grade) {
     selectedStudy.grade = grade;
+    simulationFilter = null;
     writeStored("tsedo-grade", selectedStudy.grade);
     renderStudyPicker();
     updateGradeBanner();
@@ -3566,6 +3587,7 @@
     $("#simulationScope").textContent = gradeLabel;
     if (!currentUser) {
       simulations = [];
+      $("#simulationFilter").innerHTML = "";
       list.innerHTML = `<p class="empty-state">Симуляци харахын тулд нэвтэрнэ үү.</p>`;
       $("#simulationPlayer").innerHTML = "";
       $("#simulationFormHost").innerHTML = "";
@@ -3619,11 +3641,24 @@
     fillIcons($("#simulations"));
   }
 
+  // 12-оос олон симуляцитай бол бүлгийн сонголт гарна; өгөгдмөл нь сонгосон анги дахь эхний бүлэг.
+  function filteredSimulations() {
+    const host = $("#simulationFilter");
+    const groups = [...new Set(simulations.map(simulationChapter))];
+    if (simulations.length <= 12 || groups.length < 2) { host.innerHTML = ""; return simulations; }
+    if (simulationFilter === null || (simulationFilter && !groups.includes(simulationFilter))) simulationFilter = groups[0];
+    const option = (value, label) => `<option value="${escapeHtml(value)}"${value === simulationFilter ? " selected" : ""}>${escapeHtml(label)}</option>`;
+    const count = (group) => simulations.filter((item) => simulationChapter(item) === group).length;
+    host.innerHTML = `<label class="simulation-filter">Бүлэг<select id="simulationChapterSelect">${option("", `Бүх бүлэг (${simulations.length})`)}${groups.map((group) => option(group, `${group} (${count(group)})`)).join("")}</select></label>`;
+    return simulationFilter ? simulations.filter((item) => simulationChapter(item) === simulationFilter) : simulations;
+  }
+
   function renderSimulations() {
     const list = $("#simulationList");
     const isTeacher = isTeacherView();
-    list.innerHTML = simulations.length
-      ? simulations.map((item) => `<article class="simulation-card">
+    const visible = filteredSimulations();
+    list.innerHTML = visible.length
+      ? visible.map((item) => `<article class="simulation-card">
           <span class="sim-icon" data-icon="${simulationTheme(item)}" aria-hidden="true"></span>
           <span class="card-kicker">${escapeHtml(simulationChapter(item))}</span>
           <h3>${escapeHtml(plainTitle(item.title))}</h3>
@@ -3715,8 +3750,9 @@
   fillIcons($("#eesh"));
   $("#playFirstSimulation").addEventListener("click", () => {
     if (!currentUser) return requireLogin();
-    if (!simulations.length) return showToast("Энэ ангид симуляци одоогоор алга.");
-    playSimulation(simulations[0].id);
+    const first = filteredSimulations()[0];
+    if (!first) return showToast("Энэ ангид симуляци одоогоор алга.");
+    playSimulation(first.id);
   });
   $("#simulations").addEventListener("click", async (event) => {
     try {
@@ -3745,6 +3781,7 @@
     }
   });
   $("#simulations").addEventListener("change", (event) => {
+    if (event.target.id === "simulationChapterSelect") { simulationFilter = event.target.value; renderSimulations(); return; }
     if (event.target.name === "kind") syncSimulationSource();
   });
   $("#simulations").addEventListener("submit", async (event) => {

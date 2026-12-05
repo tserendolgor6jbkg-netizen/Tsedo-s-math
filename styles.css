@@ -1779,7 +1779,7 @@ body.dark-mode .chapter-game-feedback.incorrect {
 .filter-button.danger:hover { color: #c0392b; border-color: #f0b6ae; }
 .simulation-player { margin-bottom: 18px; overflow: hidden; border: 1px solid #e5e9f1; border-radius: 13px; background: #fff; }
 .simulation-player-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; color: #263451; font-size: 13px; border-bottom: 1px solid #edf0f5; }
-.simulation-player iframe { display: block; width: 100%; height: min(78vh, 720px); min-height: 460px; border: 0; background: #fff; }
+.simulation-player iframe { display: block; width: 100%; height: min(86vh, 920px); min-height: 460px; border: 0; background: #fff; }
 .simulation-form { display: grid; gap: 11px; max-width: 640px; }
 .simulation-form label { display: grid; gap: 5px; color: #59667d; font-size: 13px; font-weight: 600; }
 .simulation-form input:not([type="radio"]), .simulation-form select, .simulation-form textarea { padding: 9px 11px; border: 1px solid #e5e9f1; border-radius: 9px; font: inherit; font-weight: 400; }
@@ -3037,3 +3037,8 @@ body.dark-mode .theory-topic .theory-sheet :is(.theory-points li, .solved, .solv
 .number-line .line-dot { fill: #fff; stroke: #1f9d63; stroke-width: 3; }
 .number-line .line-dot.closed { fill: #1f9d63; }
 body.dark-mode .number-line .line-dot:not(.closed) { fill: #1b2133; }
+
+/* Симуляцийн бүлгийн сонголт */
+.simulation-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; font-weight: 700; }
+.simulation-filter select { min-height: 44px; max-width: 100%; padding: 8px 12px; border: 2px solid #7c3aed; border-radius: 12px; background: var(--paper, #fff); color: inherit; font: inherit; }
+body.dark-mode .simulation-filter select { background: #171c2d; }

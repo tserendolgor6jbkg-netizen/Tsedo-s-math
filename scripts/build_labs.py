@@ -1,0 +1,154 @@
+"""6–9-р ангийн сэдэв бүрт нэг симуляци: labs/simulations.json үүсгэнэ.
+
+Бүх симуляци нэг хөдөлгүүр (labs/lab.html) ашиглана; сэдэв бүр ямар загвар,
+горим авахыг доорх хүснэгтэд заана. Мөр бүр: "загвар[:горим[:туг...]]".
+Хичээл нэмэгдвэл энд мөр нэмээд дахин ажиллуулна:  python scripts/build_labs.py
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "labs" / "simulations.json"
+
+MAP = {
+    "6": [
+        # I Бүхэл тоо, хуваагдах чанар
+        "compare addsub muldiv divisible gcdlcm:gcd gcdlcm:lcm primes power:square logic venn",
+        # II Бутархай
+        "compare:dec round decimals:addsub decimals:int decimals:dec smart fraction:reduce fraction:addsub fraction:mul fraction:div percent",
+        "ratio:share ratio:equal ratio:direct",
+        "counting chance:marbles",
+        "algebra:value algebra:like algebra:expand balance",
+        "sequence:figure sequence:pattern graph:machine coords:point graph:slope",
+        "angles:segment angles:lines angles:draw angles:adjacent triangle:sas triangle:sum polygon:sum triangle:inequality polygon:diagonals polygon:quad circle:measure solids:euler",
+        "transform:translate transform:axis transform:central triangle:sss",
+        "clock units:metric gauge",
+        "units:area area:rect area:relation solids:surface solids:volume",
+        "stats:tally stats:pie",
+        "stats:average stats:pie",
+    ],
+    "7": [
+        "compare addsub muldiv power:cube primes:factor gcdlcm",
+        "power:ten round smart fraction:reduce fraction:addsub fraction:muldiv fraction:convert motion motion:work percent percent:change",
+        "ratio:equal ratio:direct",
+        "chance:complement chance:fair",
+        "algebra:like algebra:exponent algebra:monomial algebra:expand balance",
+        "sequence:pattern sequence graph:linear graph:linear",
+        "angles:transversal triangle:exterior polygon:quadsum polygon:quad triangle:sss triangle:inequality",
+        "coords:mid transform:rotate transform:twice transform:rotate2",
+        "units:mongol units:areavolume area area:trapezoid circle:measure solids:pyramid solids:box",
+        "stats stats:histogram stats:pie stats:average stats:average chance:coin",
+    ],
+    "8": [
+        "root:recur fraction:muldiv power:natural power:ten:negative",
+        "percent:mix ratio:scale ratio:inverse",
+        "venn venn:chance chance:marbles",
+        "algebra:monomial algebra:identity algebra:factor algebra:rational balance:rational graph:system inequality",
+        "sequence:pattern sequence graph:linear graph:slope graph:system graph:inverse graph:ax2",
+        "polygon:sum triangle:median triangle:pythagoras circle:line circle polygon:regular triangle:similar",
+        "transform:homothety triangle:similar transform:axis coords:distance solids:symmetry angles:bearing",
+        "units:length motion circle:measure solids:prismcyl triangle:similar",
+        "stats:tally stats:histogram stats:stem stats:average stats:pie",
+    ],
+    "9": [
+        "root root:simplify power:ten:standard round",
+        "percent:change ratio:share",
+        "chance:compound",
+        "algebra:identity algebra:rational graph:system inequality:system graph:roots balance:rational",
+        "sequence graph:system graph:quadratic graph:slope",
+        "triangle:median triangle:trig circle:chord triangle:thales",
+        "transform:axis transform:mixed vector angles:bearing",
+        "units:speed clock:zones motion:vt area:composite solids:pyramid solids:similar",
+        "stats:tally stats:pie stats:scatter stats:average",
+    ],
+}
+
+DESCRIPTIONS = {
+    "compare": "Тоон шулуун дээр хоёр тоог байрлуулж жиш.",
+    "addsub": "Тоон шулуун дээр алхаж нэмэх, хасахыг ажигла.",
+    "muldiv": "Тэмдгийн дүрмийг нүдэн загвараар ажигла.",
+    "divisible": "Тоог бүлэглэж үлдэгдэл, хуваагдах шинжийг шалга.",
+    "gcdlcm": "Хуваагч, хуваагдагчдыг жагсааж харьцуул.",
+    "primes": "Тэгш өнцөгт байгуулж тоог задал.",
+    "power": "Зэрэг, язгуурыг загвараар хөдөлгөж үз.",
+    "logic": "Тоог сольж хэллэг үнэн эсвэл худал болохыг шалга.",
+    "venn": "Венийн диаграмм дээр олонлогийн үйлдлийг ажигла.",
+    "root": "Язгуур, үет бутархайг тоон загвараар судал.",
+    "round": "Тоон шулуун дээр тоймлолтыг ажигла.",
+    "decimals": "Аравтын бутархайн үйлдлийг зурвасаар харьцуул.",
+    "smart": "Талбайн загвараар хуваарилах хуулийг ашиглан амаар бод.",
+    "fraction": "Бутархайн зурвас, талбайн загвараар үйлдэл хий.",
+    "percent": "Процентыг нүдэн болон баганан загвараар бод.",
+    "ratio": "Харьцаа, пропорцын хамаарлыг гулсуураар өөрчил.",
+    "counting": "Бүх боломжит хослолыг зургаар тоол.",
+    "chance": "Туршилт хийж онолын магадлалтай харьцуул.",
+    "algebra": "Алгебрын илэрхийллийг талбай, хавтангийн загвараар задал.",
+    "balance": "Жингийн загвараар тэгшитгэл бод.",
+    "inequality": "Тэнцэтгэл бишийн шийдийг тоон шулуун дээр хар.",
+    "sequence": "Дарааллын гишүүд хэрхэн өсөхийг ажигла.",
+    "coords": "Координатын хавтгай дээр цэгүүдийг хөдөлгө.",
+    "graph": "Коэффициентыг өөрчилж график хэрхэн хувирахыг ажигла.",
+    "angles": "Шулуун, өнцгийг эргүүлж чанарыг нь нээ.",
+    "triangle": "Гурвалжны талууд, өнцгийг өөрчилж чанарыг шалга.",
+    "polygon": "Олон өнцөгтийн талын тоо, хэлбэрийг өөрчил.",
+    "circle": "Тойргийн радиус, өнцөг, шулууныг өөрчилж судал.",
+    "solids": "Биетийн хэмжээсийг өөрчилж гадаргуу, эзлэхүүнийг ажигла.",
+    "transform": "Дүрсийг хувиргаж дүрийнх нь координатыг ажигла.",
+    "vector": "Векторуудыг нэмж урт, координатыг ажигла.",
+    "clock": "Цагийн зүүгээр хугацаа, цагийн бүсийг тооцоол.",
+    "units": "Хэмжих нэгжүүдийг хооронд нь хөрвүүл.",
+    "gauge": "Хуваарийн утгыг олж багажийн заалтыг унш.",
+    "area": "Дүрсийн хэмжээг өөрчилж талбайг тооцоол.",
+    "motion": "Хөдөлгөөн, ажлын хамаарлыг график, зурвасаар ажигла.",
+    "stats": "Өгөгдлийг өөрчилж диаграмм, үзүүлэлтийг унш.",
+}
+
+
+def load_lessons(grade):
+    return json.loads((ROOT / "data" / f"lessons_{grade}.json").read_text(encoding="utf-8"))["lessons"]
+
+
+def parse(spec):
+    engine, *rest = spec.split(":")
+    config = {"engine": engine}
+    if rest:
+        config["mode"] = rest[0]
+    for flag in rest[1:]:
+        config[flag] = True
+    if flag_mode := config.get("mode"):
+        # зарим горим нь загварын тугийн үүрэг гүйцэтгэнэ
+        if flag_mode in ("dec", "chance", "system") and engine in ("compare", "venn", "inequality"):
+            config[flag_mode] = True
+    return config
+
+
+def build():
+    records = []
+    for grade, rows in MAP.items():
+        specs = [spec for row in rows for spec in row.split()]
+        lessons = load_lessons(grade)
+        if len(specs) != len(lessons):
+            sys.exit(f"{grade}-р анги: {len(lessons)} хичээл, {len(specs)} загвар")
+        for lesson, spec in zip(lessons, specs):
+            config = parse(spec)
+            config["title"] = lesson["topic"]
+            records.append({
+                "id": f"builtin-lab-{lesson['id']}",
+                "grade": grade,
+                "topic": lesson["topic"],
+                "title": f"Лаборатори: {lesson['topic']}",
+                "description": DESCRIPTIONS[config["engine"]],
+                "filename": "lab.html",
+                "config": config,
+            })
+    OUTPUT.write_text(
+        "[\n" + ",\n".join(json.dumps(record, ensure_ascii=False) for record in records) + "\n]\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return records
+
+
+if __name__ == "__main__":
+    print(f"{len(build())} симуляци: {OUTPUT}")

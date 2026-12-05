@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Математикийн лаборатори</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#f4f2ff;color:#17233c;font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto}
+h1{margin:0 0 4px;font-size:21px;color:#3b1d8f}
+p{margin:6px 0}
+#stage{display:block;width:100%;height:auto;max-height:56vh;margin:10px 0;border:2px solid #7c3aed;border-radius:14px;background:#fff}
+#stage.asking text{visibility:hidden}
+#stage text{font:600 15px system-ui,"Segoe UI",sans-serif;fill:#17233c}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.control{display:block;padding:8px 12px;border-radius:12px;background:#fff;font-weight:600}
+.control output{float:right;color:#6d28d9;font-weight:800}
+.row{display:flex;align-items:center;gap:8px}
+.row input{flex:1;min-width:0;height:34px;accent-color:#7c3aed}
+.row button{min-width:38px;min-height:36px;padding:0;font-size:20px}
+.facts{display:grid;gap:4px;margin:10px 0;padding:10px 14px;border:2px solid #2f6fdd;border-radius:12px;background:#e8f0ff}
+.facts b{color:#1d4ed8}
+.task{padding:12px 14px;border:2px solid #e8833a;border-radius:14px;background:#fff4e8}
+.task .q{font-weight:700}
+.buttons{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+button{min-height:44px;padding:8px 18px;border:2px solid #4c1d95;border-radius:12px;background:#7c3aed;color:#fff;font:700 15px system-ui,"Segoe UI",sans-serif;cursor:pointer}
+button.alt{background:#fff;color:#4c1d95}
+#answer{min-height:44px;width:160px;padding:6px 12px;border:2px solid #a78bfa;border-radius:12px;font-size:17px}
+.msg{margin:8px 0 0;font-weight:700}
+.msg.ok{color:#15803d}.msg.no{color:#be185d}
+.score{font-weight:800;color:#b45309}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (max-width:500px){#stage text{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<p id="hint"></p>
+<svg id="stage" viewBox="0 0 640 360" role="img" aria-label="Симуляцийн зураг"></svg>
+<div class="controls" id="controls"></div>
+<div class="buttons" id="actions"></div>
+<div class="facts" id="facts" aria-live="polite"></div>
+<section class="task">
+  <p class="q" id="question">Гулсуурыг хөдөлгөж ажигла. Дараа нь даалгавар авч өөрийгөө шалга.</p>
+  <div class="buttons">
+    <button type="button" id="newTask">Даалгавар авах</button>
+    <input id="answer" autocomplete="off" aria-label="Таны хариу" placeholder="Хариу" hidden>
+    <span id="options" class="buttons" style="margin:0"></span>
+    <button type="button" id="check" hidden>Шалгах</button>
+    <span class="score" id="score"></span>
+  </div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</section>
+</main>
+<script>
+"use strict";
+const CONFIG = /*CONFIG*/null;
+const $ = (id) => document.getElementById(id);
+
+// ===== Туслах функцууд =====
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+const lcm = (a, b) => Math.abs(a * b) / gcd(a, b);
+const r = (x, n = 2) => { const v = Math.round(x * 10 ** n) / 10 ** n; return Object.is(v, -0) ? 0 : v; };
+const show = (x, n = 2) => String(r(x, n)).replace("-", "−");
+const par = (x) => x < 0 ? `(${show(x)})` : show(x);
+const sign = (x) => x < 0 ? `− ${show(-x)}` : `+ ${show(x)}`;
+const frac = (n, d) => { const g = gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? show(n) : `${show(n)}/${d}`; };
+const rad = (deg) => deg * Math.PI / 180;
+const COLORS = ["#7c3aed", "#db2777", "#ea580c", "#16a34a", "#0284c7", "#d97706"];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const line = (x1, y1, x2, y2, c = "#17233c", w = 2, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
+const rect = (x, y, w, h, fill = "none", stroke = "#17233c", extra = "") => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
+const dot = (x, y, c = "#7c3aed", rr = 6) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}"/>`;
+const circle = (x, y, rr, fill = "none", stroke = "#17233c", w = 2) => `<circle cx="${x}" cy="${y}" r="${Math.max(0, rr)}" fill="${fill}" stroke="${stroke}" stroke-width="${w}"/>`;
+const text = (x, y, s, anchor = "middle", color = "") => `<text x="${x}" y="${y}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ""}>${esc(s)}</text>`;
+const poly = (points, fill = "#ede9fe", stroke = "#7c3aed", extra = "") => `<polygon points="${points.map((p) => p.join(",")).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" ${extra}/>`;
+const path = (d, stroke = "#17233c", fill = "none", w = 2.5) => `<path d="${d}" stroke="${stroke}" fill="${fill}" stroke-width="${w}"/>`;
+const arc = (cx, cy, rr, from, to, c = "#ea580c") => {
+  const p = (a) => `${cx + rr * Math.cos(rad(a))},${cy - rr * Math.sin(rad(a))}`;
+  return path(`M${p(from)} A${rr},${rr} 0 ${to - from > 180 ? 1 : 0} 0 ${p(to)}`, c, "none", 3);
+};
+// Тоон шулуун
+function axisLine(min, max, y, step = 1) {
+  const x = (v) => 40 + (v - min) / (max - min) * 560;
+  let s = line(20, y, 620, y) + `<path d="M630 ${y}l-12-6v12z" fill="#17233c"/>`;
+  for (let v = min; v <= max + 1e-9; v += step) s += line(x(v), y - 6, x(v), y + 6) + text(x(v), y + 26, show(v));
+  return { x, s };
+}
+// Координатын хавтгай
+function plane(range = 8) {
+  const u = 156 / range;
+  const x = (v) => 320 + v * u;
+  const y = (v) => 180 - v * u;
+  let s = "";
+  for (let i = -range; i <= range; i++) s += line(x(i), y(-range), x(i), y(range), "#e2e8f0", 1) + line(x(-range), y(i), x(range), y(i), "#e2e8f0", 1);
+  s += line(x(-range) - 8, y(0), x(range) + 8, y(0)) + line(x(0), y(-range) - 8, x(0), y(range) + 8) + text(x(range) + 20, y(0) + 5, "x") + text(x(0) + 14, y(range) - 2, "y");
+  const step = range > 6 ? 2 : 1;
+  for (let i = -range; i <= range; i += step) if (i) s += text(x(i), y(0) + 17, show(i)) + text(x(0) - 12, y(i) + 5, show(i));
+  const graph = (f, c = "#7c3aed") => {
+    let d = "", on = false;
+    for (let v = -range; v <= range + 1e-9; v += range / 160) {
+      const w = f(v);
+      if (!Number.isFinite(w) || Math.abs(w) > range) { on = false; continue; }
+      d += `${on ? "L" : "M"}${x(v)},${y(w)} `; on = true;
+    }
+    return path(d, c, "none", 3);
+  };
+  return { x, y, s, graph };
+}
+function bar(x, y, w, h, n, d, color = "#7c3aed") {
+  let s = "";
+  for (let i = 0; i < d; i++) s += rect(x + i * w / d, y, w / d, h, i < n ? color : "#fff", "#17233c");
+  return s;
+}
+function bars(values, labels, max) {
+  const top = max || Math.max(1, ...values);
+  const w = 560 / values.length;
+  return line(40, 310, 620, 310) + values.map((v, i) => rect(48 + i * w, 310 - v / top * 260, w - 16, v / top * 260, COLORS[i % 6], "none") + text(40 + i * w + w / 2, 334, labels[i]) + text(40 + i * w + w / 2, 300 - v / top * 260, show(v))).join("");
+}
+const P = (key, label, min, max, value, step = 1) => ({ key, label, min, max, value, step });
+const F = (...rows) => rows;
+const yesNo = (q, truth) => ({ q, a: truth ? "Тийм" : "Үгүй", options: ["Тийм", "Үгүй"] });
+
+// ===== Загварууд =====
+const LABS = {};
+
+LABS.compare = (c) => {
+  const d = c.dec ? 10 : 1;
+  return { hint: "Хоёр тоог тоон шулуун дээр байрлуулж жиш. Баруун талд байгаа тоо их.",
+    params: [P("a", "a тоо", -10, 10, c.dec ? 2.4 : -5, 1 / d), P("b", "b тоо", -10, 10, c.dec ? 2.7 : 3, 1 / d)],
+    draw(v) {
+      const n = axisLine(-10, 10, 190, 2);
+      return { svg: n.s + dot(n.x(v.a), 190, COLORS[0], 10) + text(n.x(v.a), 150, `a = ${show(v.a)}`) + dot(n.x(v.b), 190, COLORS[2], 7) + text(n.x(v.b), 120, `b = ${show(v.b)}`),
+        facts: F(["Харьцуулалт", `${show(v.a)} ${v.a > v.b ? ">" : v.a < v.b ? "<" : "="} ${show(v.b)}`], ["Модуль", `|a| = ${show(Math.abs(v.a))}, |b| = ${show(Math.abs(v.b))}`], ["Хоорондын зай", show(Math.abs(v.a - v.b))]) };
+    },
+    task: (v) => pick([{ q: `${show(v.a)} ба ${show(v.b)} тоонуудын ИХ нь аль вэ?`, a: Math.max(v.a, v.b) }, { q: `${show(v.a)} ба ${show(v.b)} цэгийн хоорондын зайг ол.`, a: Math.abs(v.a - v.b) }, { q: `|${show(v.a)}| хэдтэй тэнцэх вэ?`, a: Math.abs(v.a) }]) };
+};
+
+LABS.addsub = () => ({ hint: "a цэгээс эхэлж b алхам хий: эерэг бол баруун, сөрөг бол зүүн тийш. Хасах бол эсрэг тоог нэмнэ.",
+  params: [P("a", "a тоо", -10, 10, -3), P("b", "b тоо", -9, 9, 5), P("op", "Үйлдэл: 1 нэмэх, 2 хасах", 1, 2, 1)],
+  draw(v) {
+    const step = v.op === 1 ? v.b : -v.b, end = v.a + step, n = axisLine(-20, 20, 220, 4);
+    const mid = (n.x(v.a) + n.x(end)) / 2;
+    return { svg: n.s + dot(n.x(v.a), 220, COLORS[0], 9) + path(`M${n.x(v.a)},210 Q${mid},90 ${n.x(end)},210`, COLORS[2]) + dot(n.x(end), 220, COLORS[3], 9) + text(mid, 105, step >= 0 ? `+${step} алхам →` : `← ${-step} алхам`),
+      facts: F(["Илэрхийлэл", `${show(v.a)} ${v.op === 1 ? "+" : "−"} ${par(v.b)} = ${show(end)}`]) };
+  },
+  task: (v) => ({ q: `${show(v.a)} ${v.op === 1 ? "+" : "−"} ${par(v.b)} = ?`, a: v.op === 1 ? v.a + v.b : v.a - v.b }) });
+
+LABS.muldiv = () => ({ hint: "Ижил тэмдэгтэй хоёр тооны үржвэр эерэг, эсрэг тэмдэгтэйнх сөрөг.",
+  params: [P("a", "a тоо", -9, 9, -4), P("b", "b тоо", -9, 9, 3)],
+  draw(v) {
+    let s = "";
+    for (let i = 0; i < Math.abs(v.a); i++) for (let j = 0; j < Math.abs(v.b); j++) s += rect(200 + j * 30, 40 + i * 30, 26, 26, v.a * v.b > 0 ? "#86efac" : "#f9a8d4", "none");
+    return { svg: s + text(320, 340, `${Math.abs(v.a)} мөр, ${Math.abs(v.b)} багана`),
+      facts: F(["Үржвэр", `${par(v.a)} · ${par(v.b)} = ${show(v.a * v.b)}`], ["Ногдвор", v.b ? `${show(v.a * v.b)} : ${par(v.b)} = ${show(v.a)}` : "0-д хуваахгүй"], ["Тэмдэг", v.a * v.b > 0 ? "эерэг" : v.a * v.b < 0 ? "сөрөг" : "тэг"]) };
+  },
+  task: (v) => v.b && Math.random() < .5 ? { q: `${show(v.a * v.b)} : ${par(v.b)} = ?`, a: v.a } : { q: `${par(v.a)} · ${par(v.b)} = ?`, a: v.a * v.b } });
+
+LABS.divisible = () => ({ hint: "Тоог d-ээр бүлэглэ. Үлдэгдэл 0 бол хуваагдана. 4-т сүүлийн хоёр орон, 8-д сүүлийн гурван орон, 6-д 2 ба 3-т зэрэг хуваагдах шинжийг шалга.",
+  params: [P("n", "Тоо n", 1, 120, 48), P("d", "Хуваагч: 4, 6 эсвэл 8", 4, 8, 4, 2)],
+  draw(v) {
+    let s = "";
+    const rows = Math.ceil(v.n / v.d), size = Math.min(20, 300 / rows);
+    for (let i = 0; i < v.n; i++) s += dot(240 + (i % v.d) * 24, 20 + Math.floor(i / v.d) * size, i >= v.n - v.n % v.d ? "#db2777" : "#7c3aed", Math.min(8, size / 2));
+    return { svg: s + text(320, 348, `${v.d}-аар бүлэглэхэд үлдэгдэл ${v.n % v.d}`),
+      facts: F(["Хуваалт", `${v.n} = ${v.d} · ${Math.floor(v.n / v.d)} + ${v.n % v.d}`], ["Хуваагдах уу", v.n % v.d ? "Үгүй" : "Тийм"], ["Цифрийн нийлбэр", [...String(v.n)].reduce((t, x) => t + Number(x), 0)]) };
+  },
+  task: (v) => yesNo(`${v.n} тоо ${v.d}-д хуваагдах уу?`, v.n % v.d === 0) });
+
+LABS.gcdlcm = (c) => ({ hint: "Хоёр тооны хуваагч, хуваагдагчдыг харьцуул.",
+  params: [P("a", "a тоо", 2, 36, 12), P("b", "b тоо", 2, 36, 18)],
+  draw(v) {
+    const g = gcd(v.a, v.b), m = lcm(v.a, v.b);
+    const divs = (n) => Array.from({ length: n }, (_, i) => i + 1).filter((i) => n % i === 0);
+    const chips = (list, y) => list.map((d, i) => rect(20 + i * 62, y, 54, 34, (v.a % d === 0 && v.b % d === 0) ? (d === g ? "#fbbf24" : "#86efac") : "#ede9fe", "none", 'rx="8"') + text(47 + i * 62, y + 23, d)).join("");
+    const mults = (n, y) => Array.from({ length: 10 }, (_, i) => n * (i + 1)).map((k, i) => rect(20 + i * 62, y, 54, 34, k % m === 0 ? "#fbbf24" : "#e0f2fe", "none", 'rx="8"') + text(47 + i * 62, y + 23, k)).join("");
+    return { svg: text(20, 30, `${v.a}-ийн хуваагчид`, "start") + chips(divs(v.a), 40) + text(20, 105, `${v.b}-ийн хуваагчид`, "start") + chips(divs(v.b), 115) + text(20, 205, `${v.a}-ийн хуваагдагчид`, "start") + mults(v.a, 215) + text(20, 280, `${v.b}-ийн хуваагдагчид`, "start") + mults(v.b, 290),
+      facts: F(["ХИЕХ", g], ["ХБЕХ", m], ["Шалгалт", `ХИЕХ · ХБЕХ = ${g * m} = ${v.a} · ${v.b}`]) };
+  },
+  task: (v) => c.mode === "gcd" ? { q: `ХИЕХ(${v.a}, ${v.b}) = ?`, a: gcd(v.a, v.b) } : c.mode === "lcm" ? { q: `ХБЕХ(${v.a}, ${v.b}) = ?`, a: lcm(v.a, v.b) } : pick([{ q: `ХИЕХ(${v.a}, ${v.b}) = ?`, a: gcd(v.a, v.b) }, { q: `ХБЕХ(${v.a}, ${v.b}) = ?`, a: lcm(v.a, v.b) }]) });
+
+const factors = (n) => { const list = []; for (let p = 2; n > 1; p++) while (n % p === 0) { list.push(p); n /= p; } return list; };
+LABS.primes = (c) => ({ hint: "n ширхэг дөрвөлжнөөр хэдэн янзын тэгш өнцөгт хийж болохыг ажигла. Анхны тоогоор зөвхөн нэг мөр гарна.",
+  params: [P("n", "Тоо n", 2, 100, c.mode === "factor" ? 60 : 12)],
+  draw(v) {
+    const pairs = []; for (let i = 1; i * i <= v.n; i++) if (v.n % i === 0) pairs.push([i, v.n / i]);
+    const [h, w] = pairs[pairs.length - 1], size = Math.min(40, 580 / w, 250 / h);
+    let s = ""; for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) s += rect(320 - w * size / 2 + j * size, 30 + i * size, size - 2, size - 2, "#a78bfa", "none");
+    const f = factors(v.n);
+    return { svg: s + text(320, 330, `${h} × ${w} тэгш өнцөгт`), facts: F(["Тэгш өнцөгтүүд", pairs.map((p) => p.join("×")).join(", ")], ["Анхны үржигдэхүүн", f.join(" · ")], ["Төрөл", f.length === 1 ? "анхны тоо" : "зохиомол тоо"]) };
+  },
+  task: (v) => c.mode === "factor" ? { q: `${v.n}-ийн хамгийн их анхны хуваагчийг ол.`, a: Math.max(...factors(v.n)) } : yesNo(`${v.n} анхны тоо мөн үү?`, factors(v.n).length === 1) });
+
+LABS.power = (c) => {
+  const modes = {
+    square: { hint: "a талтай квадратын талбай a²; талбайгаас тал руу буцвал квадрат язгуур.", params: [P("a", "Тал a", 1, 15, 5)],
+      draw(v) { const s = Math.min(36, 290 / v.a); let g = ""; for (let i = 0; i < v.a; i++) for (let j = 0; j < v.a; j++) g += rect(320 - v.a * s / 2 + j * s, 20 + i * s, s, s, "#c4b5fd", "#fff");
+        return { svg: g + text(320, 345, `тал ${v.a}, талбай ${v.a * v.a}`), facts: F(["Квадрат зэрэг", `${v.a}² = ${v.a * v.a}`], ["Квадрат язгуур", `√${v.a * v.a} = ${v.a}`]) }; },
+      task: (v) => pick([{ q: `${v.a}² = ?`, a: v.a ** 2 }, { q: `√${v.a ** 2} = ?`, a: v.a }]) },
+    cube: { hint: "a ирмэгтэй кубын эзлэхүүн a³; эзлэхүүнээс ирмэг рүү буцвал куб язгуур.", params: [P("a", "Ирмэг a", -6, 8, 3)],
+      draw(v) { const k = Math.abs(v.a), s = 22 * Math.min(1, 6 / (k || 1)) + 4; let g = "";
+        for (let z = k - 1; z >= 0; z--) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (z === 0 || i === 0 || j === k - 1) g += rect(190 + j * s + z * s * .45, 110 + i * s - z * s * .45, s, s, z === 0 ? "#c4b5fd" : "#ddd6fe", "#5b21b6");
+        return { svg: g + text(320, 345, `${Math.abs(v.a) ** 3} ширхэг нэгж куб`), facts: F(["Куб зэрэг", `${par(v.a)}³ = ${show(v.a ** 3)}`], ["Куб язгуур", `∛${par(v.a ** 3)} = ${show(v.a)}`]) }; },
+      task: (v) => pick([{ q: `${par(v.a)}³ = ?`, a: v.a ** 3 }, { q: `∛${par(v.a ** 3)} = ?`, a: v.a }]) },
+    natural: { hint: "aⁿ нь a-г n удаа үржүүлсэн үржвэр. Хэр хурдан өсөхийг ажигла.", params: [P("a", "Суурь a", 2, 5, 2), P("n", "Илтгэгч n", 1, 6, 4)],
+      draw(v) { const list = Array.from({ length: v.n }, (_, i) => v.a ** (i + 1)); return { svg: bars(list, list.map((_, i) => `${v.a}^${i + 1}`)), facts: F(["Задаргаа", `${Array(v.n).fill(v.a).join(" · ")} = ${v.a ** v.n}`], ["Квадрат язгуур", `√${v.a ** 2} = ${v.a}`]) }; },
+      task: (v) => ({ q: `${v.a}^${v.n} = ?`, a: v.a ** v.n }) },
+    ten: { hint: "10-ын зэргээр үржихэд аравтын таслал шилжинэ.", params: [P("m", "Тоо m", 1, 9.9, 3.6, 0.1), P("n", "Илтгэгч n", c.negative ? -5 : 0, 7, c.standard ? 5 : 3)],
+      draw(v) { const value = v.m * 10 ** v.n, written = v.n >= 0 ? Math.round(value * 10) / 10 : value.toFixed(1 - v.n);
+        return { svg: text(320, 110, `${r(v.m, 1)} × 10^${v.n}`) + path("M320 130v60m-10 -14l10 14l10 -14", COLORS[2]) + text(320, 240, String(written)) + text(320, 300, v.n >= 0 ? `таслал ${v.n} орон баруун тийш` : `таслал ${-v.n} орон зүүн тийш`), facts: F(["Стандарт хэлбэр", `${r(v.m, 1)} × 10^${v.n}`], ["Энгийн бичлэг", String(written)]) }; },
+      task: (v) => ({ q: `${v.n >= 0 ? String(Math.round(v.m * 10 ** v.n * 10) / 10) : (v.m * 10 ** v.n).toFixed(1 - v.n)} тоог m × 10ⁿ стандарт хэлбэрээр бичвэл n хэд вэ?`, a: v.n }) }
+  };
+  return modes[c.mode];
+};
+
+LABS.root = (c) => {
+  if (c.mode === "recur") return { hint: "Үет аравтын бутархайг энгийн бутархай болгоно: 0.(a) = a/9, 0.(ab) = ab/99.", params: [P("a", "Давтагдах тоо", 1, 98, 27), P("t", "Үеийн орны тоо: 1 эсвэл 2", 1, 2, 2)],
+    draw(v) { const a = v.t === 1 ? v.a % 10 || 1 : v.a, d = v.t === 1 ? 9 : 99, w = String(a).padStart(v.t, "0"); return { svg: text(320, 110, `0.${w}${w}${w}${w}…`) + path("M320 140v70m-12 -16l12 16l12 -16", "#ea580c") + text(320, 260, `${a}/${d} = ${frac(a, d)}`) + text(320, 320, `0.(${w})`), facts: F(["Рационал тоо", frac(a, d)], ["Тоймлосон (2 орон)", show(a / d)]) }; },
+    task(v) { const a = v.t === 1 ? v.a % 10 || 1 : v.a; return { q: `0.(${String(a).padStart(v.t, "0")}) үет бутархайг энгийн бутархайгаар бич.`, a: a / (v.t === 1 ? 9 : 99), tol: .0005 }; } };
+  if (c.mode === "simplify") return { hint: "√(a²·b) = a·√b. Квадрат үржигдэхүүнийг язгуурын гадна гаргана.", params: [P("a", "a", 2, 9, 3), P("b", "b: 1=2, 2=3, 3=5, 4=7", 1, 4, 1)],
+    draw(v) { const b = [2, 3, 5, 7][v.b - 1], n = v.a * v.a * b, s = Math.min(44, 270 / v.a); let g = ""; for (let i = 0; i < v.a; i++) for (let j = 0; j < v.a; j++) g += rect(180 + j * s, 30 + i * s, s, s, "#c4b5fd", "#5b21b6") + text(180 + j * s + s / 2, 30 + i * s + s / 2 + 5, b); return { svg: g + text(320, 340, `√${n} = ${v.a}√${b}`), facts: F(["Задаргаа", `√${n} = √(${v.a * v.a}·${b}) = ${v.a}√${b}`], ["Ойролцоо утга", show(Math.sqrt(n))]) }; },
+    task(v) { const b = [2, 3, 5, 7][v.b - 1]; return { q: `√${v.a * v.a * b} = k√${b} бол k = ?`, a: v.a }; } };
+  return { hint: "n² < a < (n+1)² бол n < √a < n+1. Бүтэн квадрат биш натурал тооны язгуур иррационал.", params: [P("a", "Тоо a", 2, 99, 20)],
+    draw(v) { const n = Math.floor(Math.sqrt(v.a)), line0 = axisLine(0, 10, 200, 1), x = line0.x(Math.sqrt(v.a)); return { svg: line0.s + line(line0.x(n), 200, line0.x(n + 1), 200, "#16a34a", 8) + dot(x, 200, "#db2777", 8) + text(x, 150, `√${v.a} ≈ ${show(Math.sqrt(v.a), 3)}`), facts: F(["Үнэлгээ", `${n * n} ≤ ${v.a} < ${(n + 1) ** 2}, тиймээс ${n} ≤ √${v.a} < ${n + 1}`], ["Төрөл", n * n === v.a ? "рационал" : "иррационал"]) }; },
+    task: (v) => pick([{ q: `√${v.a}-ийн бүхэл хэсэг хэд вэ?`, a: Math.floor(Math.sqrt(v.a)) }, { q: `√${v.a} рационал уу, иррационал уу?`, a: Number.isInteger(Math.sqrt(v.a)) ? "Рационал" : "Иррационал", options: ["Рационал", "Иррационал"] }]) };
+};
+
+LABS.logic = () => ({ secret: true, hint: "Хэллэг бол үнэн эсвэл худал нь тодорхой өгүүлбэр. n-ийг сольж шалга.",
+  params: [P("n", "Тоо n", 1, 40, 12), P("s", "Хэллэгийн дугаар", 1, 4, 1)],
+  draw(v) {
+    const list = [[`${v.n} бол тэгш тоо`, v.n % 2 === 0], [`${v.n} бол анхны тоо`, v.n > 1 && factors(v.n).length === 1], [`${v.n} нь 3-т хуваагдана`, v.n % 3 === 0], [`${v.n} > 20`, v.n > 20]];
+    const [s, t] = list[v.s - 1];
+    return { svg: rect(90, 100, 460, 90, "#ede9fe", "#7c3aed", 'rx="16"') + text(320, 152, s) + rect(220, 230, 200, 70, t ? "#bbf7d0" : "#fbcfe8", "none", 'rx="16"') + text(320, 272, t ? "ҮНЭН" : "ХУДАЛ"), facts: F(["Хэллэг", s], ["Утга", t ? "үнэн" : "худал"], ["Үгүйсгэл", t ? "худал" : "үнэн"]) };
+  },
+  task(v) { const list = [[`"${v.n} бол тэгш тоо"`, v.n % 2 === 0], [`"${v.n} бол анхны тоо"`, v.n > 1 && factors(v.n).length === 1], [`"${v.n} нь 3-т хуваагдана"`, v.n % 3 === 0], [`"${v.n} > 20"`, v.n > 20]]; const [s, t] = list[v.s - 1]; return { q: `${s} хэллэг үнэн үү, худал уу?`, a: t ? "Үнэн" : "Худал", options: ["Үнэн", "Худал"] }; } });
+
+LABS.venn = (c) => ({ hint: "1-ээс N хүртэлх тооноос: A нь a-д хуваагддаг, B нь b-д хуваагддаг тоонуудын олонлог.",
+  params: [P("N", "N", 10, 40, 24), P("a", "A: a-д хуваагдана", 2, 7, 2), P("b", "B: b-д хуваагдана", 2, 7, 3)],
+  draw(v) {
+    const all = Array.from({ length: v.N }, (_, i) => i + 1);
+    const only = all.filter((n) => n % v.a === 0 && n % v.b), both = all.filter((n) => n % v.a === 0 && n % v.b === 0), other = all.filter((n) => n % v.b === 0 && n % v.a), none = all.filter((n) => n % v.a && n % v.b);
+    const put = (list, x) => list.map((n, i) => text(x + (i % 3) * 36 - 36, 130 + Math.floor(i / 3) * 24, n)).join("");
+    const union = only.length + both.length + other.length;
+    return { svg: circle(250, 180, 150, "rgba(124,58,237,.15)", "#7c3aed") + circle(390, 180, 150, "rgba(234,88,12,.15)", "#ea580c") + text(150, 40, "A") + text(490, 40, "B") + put(only, 170) + put(both, 320) + put(other, 470) + text(320, 352, `гадна үлдсэн: ${none.length}`),
+      facts: c.chance ? F(["P(A)", frac(only.length + both.length, v.N)], ["P(B)", frac(other.length + both.length, v.N)], ["P(A ба B)", frac(both.length, v.N)], ["P(A эсвэл B)", frac(union, v.N)], ["Нийцтэй эсэх", both.length ? "нийцтэй" : "нийцгүй"])
+        : F(["|A|", only.length + both.length], ["|B|", other.length + both.length], ["|A ∩ B|", both.length], ["|A ∪ B|", union]) };
+  },
+  task(v) {
+    const all = Array.from({ length: v.N }, (_, i) => i + 1);
+    const both = all.filter((n) => n % v.a === 0 && n % v.b === 0).length, union = all.filter((n) => n % v.a === 0 || n % v.b === 0).length;
+    const head = `N = ${v.N}, A: ${v.a}-д, B: ${v.b}-д хуваагдах тоо. `;
+    if (c.chance) return { q: `${head}Санамсаргүй сонгосон тоо A эсвэл B-д орох магадлал? (бутархайгаар)`, a: union / v.N };
+    return pick([{ q: `${head}A ∩ B хэдэн элементтэй вэ?`, a: both }, { q: `${head}A ∪ B хэдэн элементтэй вэ?`, a: union }]);
+  } });
+
+LABS.round = () => ({ hint: "Тоймлох орны дараах цифр 5 ба түүнээс их бол нэгээр нэмэгдүүлнэ.",
+  params: [P("x", "Тоо x", 0.05, 99.95, 37.46, 0.01), P("k", "Таслалаас хойших орон", 0, 1, 1)],
+  draw(v) {
+    const u = 10 ** -v.k, low = Math.floor(v.x / u + 1e-9) * u, high = low + u, x = 80 + (v.x - low) / u * 480, near = Math.round(v.x / u + 1e-9) * u;
+    return { svg: line(40, 200, 600, 200) + line(80, 188, 80, 212) + line(560, 188, 560, 212) + line(320, 180, 320, 220, "#94a3b8", 2, 'stroke-dasharray="5 4"') + text(80, 240, show(low)) + text(560, 240, show(high)) + dot(x, 200, COLORS[2], 10) + text(x, 160, show(v.x)) + text(320, 310, `ойр нь: ${show(near)}`), facts: F(["Тоймлосон утга", `${show(v.x)} ≈ ${show(near)}`], ["Алдаа", show(Math.abs(v.x - near))]) };
+  },
+  task: (v) => ({ q: `${show(v.x)} тоог ${v.k ? "аравтын орон хүртэл" : "бүхэл болгож"} тоймло.`, a: Math.round(v.x * 10 ** v.k + 1e-9) / 10 ** v.k }) });
+
+LABS.decimals = (c) => {
+  const ops = { addsub: ["+", "−"], int: ["×", ":"], dec: ["×", ":"] }[c.mode];
+  const params = c.mode === "int" ? [P("a", "Аравтын бутархай a", 0.1, 20, 4.8, 0.1), P("b", "Бүхэл тоо b", 2, 12, 4)] : [P("a", "a тоо", 0.1, 20, 6.4, 0.1), P("b", "b тоо", 0.1, 10, 1.6, 0.1)];
+  const make = (v) => v.op === 1 ? { s: `${show(v.a)} ${ops[0]} ${show(v.b)}`, a: ops[0] === "+" ? v.a + v.b : v.a * v.b } : c.mode === "addsub" ? { s: `${show(Math.max(v.a, v.b))} − ${show(Math.min(v.a, v.b))}`, a: Math.abs(v.a - v.b) } : { s: `${show(r(v.a * v.b, 2))} : ${show(v.b)}`, a: v.a };
+  return { hint: c.mode === "addsub" ? "Таслалыг таслалын дор бичиж нэмнэ, хасна." : "Эхлээд бүхэл тоо мэт бодоод, таслалын оронг тоолно.",
+    params: [...params, P("op", `Үйлдэл: 1 (${ops[0]}), 2 (${ops[1]})`, 1, 2, 1)],
+    draw(v) { const m = make(v), k = c.mode === "dec" ? 100 : 10;
+      return { svg: text(320, 80, `${m.s} = ?`) + rect(80, 130, Math.min(480, v.a * 24), 40, "#c4b5fd") + text(80, 120, `a = ${show(v.a)}`, "start") + rect(80, 220, Math.min(480, v.b * 24), 40, "#fdba74") + text(80, 210, `b = ${show(v.b)}`, "start") + text(320, 320, `бүхлээр: ${Math.round(v.a * 10)} ба ${Math.round(v.b * (c.mode === "int" ? 1 : 10))}, таслал ÷ ${k}`), facts: F(["Хариу", `${m.s} = ${show(m.a, 4)}`]) }; },
+    task: (v) => ({ q: `${make(v).s} = ?`, a: make(v).a }) };
+};
+
+LABS.smart = () => ({ hint: "Хуваарилах хууль: a·b = a·(c + d) = a·c + a·d. Бөөрөнхий тоонд задалж хурдан бод.",
+  params: [P("a", "Үржигдэхүүн a", 2, 25, 6), P("t", "Аравтын тоо", 1, 9, 4), P("d", "Нэмэх нь", -4, 4, -2)],
+  draw(v) {
+    const b = v.t * 10 + v.d, s = 480 / (v.t * 10 + 4);
+    return { svg: rect(80, 100, v.t * 10 * s, 140, "#c4b5fd") + (v.d ? rect(80 + (v.d > 0 ? v.t * 10 : b) * s, 100, Math.abs(v.d) * s, 140, v.d > 0 ? "#fdba74" : "#fff", "#be185d", 'stroke-dasharray="6 4"') : "") + text(80 + v.t * 5 * s, 175, `${v.a} · ${v.t * 10}`) + text(320, 80, `${v.a} · ${b}`) + text(320, 290, v.d >= 0 ? `нэмэх нь ${v.a} · ${v.d}` : `хасах нь ${v.a} · ${-v.d}`), facts: F(["Задаргаа", `${v.a}·${b} = ${v.a}·${v.t * 10} ${sign(v.a * v.d)} = ${v.a * b}`]) };
+  },
+  task: (v) => ({ q: `${v.a} · ${v.t * 10 + v.d} = ? (амаар бод)`, a: v.a * (v.t * 10 + v.d) }) });
+
+LABS.fraction = (c) => {
+  const two = [P("a", "1-р хүртвэр", 1, 11, 2), P("b", "1-р хуваарь", 2, 12, 3), P("m", "2-р хүртвэр", 1, 11, 1), P("n", "2-р хуваарь", 2, 12, 4)];
+  const proper = (v) => ({ a: Math.min(v.a, v.b), b: v.b, m: Math.min(v.m, v.n), n: v.n });
+  const twoBars = (w, extra) => bar(80, 60, 480, 50, w.a, w.b) + text(40, 92, `${w.a}/${w.b}`) + bar(80, 150, 480, 50, w.m, w.n, "#ea580c") + text(40, 182, `${w.m}/${w.n}`) + extra;
+  if (c.mode === "reduce") return { hint: "Хүртвэр, хуваарийг ХИЕХ-д нь хуваавал бутархай хураагдана; утга өөрчлөгдөхгүй.", params: [P("a", "Хүртвэр", 1, 11, 4), P("b", "Хуваарь", 2, 12, 6), P("m", "Жиших бутархайн хүртвэр", 1, 11, 3), P("n", "Жиших бутархайн хуваарь", 2, 12, 4)],
+    draw(v) { const w = proper(v), g = gcd(w.a, w.b); return { svg: twoBars(w, text(320, 260, `хураавал ${w.a}/${w.b} = ${frac(w.a, w.b)}`) + text(320, 300, `ерөнхий хуваарь ${lcm(w.b, w.n)}`)), facts: F(["ХИЕХ", g], ["Хураасан", frac(w.a, w.b)], ["Харьцуулалт", `${w.a}/${w.b} ${w.a * w.n > w.m * w.b ? ">" : w.a * w.n < w.m * w.b ? "<" : "="} ${w.m}/${w.n}`]) }; },
+    task(v) { const w = proper(v); return pick([{ q: `${w.a}/${w.b} бутархайг хурааж бич.`, a: w.a / w.b }, { q: `${w.a}/${w.b} ба ${w.m}/${w.n}-ийн ихийг бич.`, a: Math.max(w.a / w.b, w.m / w.n) }]); } };
+  if (c.mode === "addsub") return { hint: "Ерөнхий хуваарьт шилжүүлээд хүртвэрүүдийг нэмнэ, хасна.", params: [...two, P("op", "Үйлдэл: 1 нэмэх, 2 хасах", 1, 2, 1)],
+    draw(v) { const w = proper(v), d = lcm(w.b, w.n), top = v.op === 1 ? w.a * d / w.b + w.m * d / w.n : w.a * d / w.b - w.m * d / w.n; return { svg: twoBars(w, bar(80, 260, 240, 40, w.a * d / w.b, d) + bar(340, 260, 240, 40, w.m * d / w.n, d, "#ea580c") + text(320, 340, `ерөнхий хуваарь ${d}`)), facts: F(["Бодолт", `${w.a * d / w.b}/${d} ${v.op === 1 ? "+" : "−"} ${w.m * d / w.n}/${d} = ${frac(top, d)}`]) }; },
+    task(v) { const w = proper(v); return { q: `${w.a}/${w.b} ${v.op === 1 ? "+" : "−"} ${w.m}/${w.n} = ?`, a: v.op === 1 ? w.a / w.b + w.m / w.n : w.a / w.b - w.m / w.n }; } };
+  if (c.mode === "mul" || c.mode === "div" || c.mode === "muldiv") {
+    const div = (v) => c.mode === "div" || (c.mode === "muldiv" && v.op === 2);
+    return { hint: "Үржүүлэхдээ хүртвэрийг хүртвэрээр, хуваарийг хуваариар үржүүлнэ. Хуваахдаа хуваагчийг урвуулж үржүүлнэ.", params: c.mode === "muldiv" ? [...two, P("op", "Үйлдэл: 1 үржих, 2 хуваах", 1, 2, 1)] : two,
+      draw(v) { const w = proper(v); let g = ""; for (let i = 0; i < w.n; i++) for (let j = 0; j < w.b; j++) g += rect(170 + j * 300 / w.b, 30 + i * 270 / w.n, 300 / w.b, 270 / w.n, j < w.a && i < w.m ? "#16a34a" : j < w.a ? "#c4b5fd" : i < w.m ? "#fdba74" : "#fff");
+        return { svg: g + text(320, 330, div(v) ? `${w.a}/${w.b} : ${w.m}/${w.n} = ${w.a}/${w.b} · ${w.n}/${w.m}` : `ногоон хэсэг = ${w.a * w.m}/${w.b * w.n}`), facts: F(["Хариу", div(v) ? `${w.a}/${w.b} : ${w.m}/${w.n} = ${frac(w.a * w.n, w.b * w.m)}` : `${w.a}/${w.b} · ${w.m}/${w.n} = ${frac(w.a * w.m, w.b * w.n)}`]) }; },
+      task(v) { const w = proper(v); return { q: `${w.a}/${w.b} ${div(v) ? ":" : "·"} ${w.m}/${w.n} = ?`, a: div(v) ? w.a * w.n / (w.b * w.m) : w.a * w.m / (w.b * w.n) }; } };
+  }
+  return { hint: "Нэг тоог энгийн бутархай, аравтын бутархай, процентоор бичиж болно.", params: [P("a", "Хүртвэр", 0, 20, 3), P("b", "Хуваарь: 1=2, 2=4, 3=5, 4=10, 5=20", 1, 5, 2)],
+    draw(v) { const d = [2, 4, 5, 10, 20][v.b - 1], a = Math.min(v.a, d); return { svg: bar(70, 130, 500, 70, a, d) + text(320, 100, `${a}/${d}`) + text(320, 260, `${show(a / d)} = ${show(a / d * 100)}%`), facts: F(["Энгийн", frac(a, d)], ["Аравтын", show(a / d)], ["Процент", `${show(a / d * 100)}%`]) }; },
+    task(v) { const d = [2, 4, 5, 10, 20][v.b - 1], a = Math.min(v.a, d); return pick([{ q: `${a}/${d} хэдэн процент вэ?`, a: a / d * 100 }, { q: `${a / d * 100}%-ийг аравтын бутархайгаар бич.`, a: a / d }]); } };
+};
+
+const grid100 = (p, color = "#7c3aed") => { let s = ""; for (let i = 0; i < 100; i++) s += rect(180 + (i % 10) * 28, 20 + Math.floor(i / 10) * 28, 26, 26, i < p ? color : "#ede9fe", "none"); return s; };
+LABS.percent = (c) => {
+  if (c.mode === "change") return { hint: "Өсөлт: N·(1 + p/100). Бууралт: N·(1 − p/100).", params: [P("N", "Анхны хэмжээ", 100, 1000, 400, 50), P("p", "Өөрчлөлт, % (сөрөг бол бууралт)", -50, 100, 20, 5)],
+    draw(v) { const after = v.N * (1 + v.p / 100); return { svg: bars([v.N, after], ["өмнө", "дараа"], 2000), facts: F(["Шинэ хэмжээ", `${v.N} · ${show(1 + v.p / 100)} = ${show(after)}`], ["Зөрүү", show(after - v.N)]) }; },
+    task: (v) => ({ q: `${v.N} хэмжээ ${Math.abs(v.p)}%-иар ${v.p < 0 ? "буурвал" : "өсвөл"} хэд болох вэ?`, a: v.N * (1 + v.p / 100) }) };
+  if (c.mode === "mix") return { hint: "Хольцын агууламж = ууссан бодисын масс : нийт масс · 100%.", params: [P("m1", "1-р уусмал, г", 50, 500, 200, 50), P("p1", "1-р агууламж, %", 0, 60, 10, 5), P("m2", "2-р уусмал, г", 50, 500, 200, 50), P("p2", "2-р агууламж, %", 0, 60, 30, 5)],
+    draw(v) { const p = (v.m1 * v.p1 + v.m2 * v.p2) / (v.m1 + v.m2); return { svg: bars([v.p1, v.p2, p], ["1-р", "2-р", "холимог"], 60), facts: F(["Бодисын масс", `${show(v.m1 * v.p1 / 100)} + ${show(v.m2 * v.p2 / 100)} = ${show((v.m1 * v.p1 + v.m2 * v.p2) / 100)} г`], ["Холимгийн агууламж", `${show(p)}%`]) }; },
+    task: (v) => ({ q: `${v.p1}%-ийн ${v.m1} г ба ${v.p2}%-ийн ${v.m2} г уусмалыг холив. Агууламж хэдэн % вэ?`, a: (v.m1 * v.p1 + v.m2 * v.p2) / (v.m1 + v.m2), tol: .06 }) };
+  return { hint: "N тооны p% нь N·p/100.", params: [P("N", "Тоо N", 20, 500, 200, 20), P("p", "Процент p", 0, 100, 35, 5)],
+    draw(v) { return { svg: grid100(v.p) + text(320, 330, `100 нүдний ${v.p} нь будагдсан`), facts: F([`${v.N}-ийн ${v.p}%`, show(v.N * v.p / 100)], ["Бутархайгаар", frac(v.p, 100)]) }; },
+    task: (v) => pick([{ q: `${v.N}-ийн ${v.p}% хэд вэ?`, a: v.N * v.p / 100 }, { q: `${show(v.N * v.p / 100)} нь ${v.N}-ийн хэдэн процент вэ?`, a: v.p }]) };
+};
+
+LABS.ratio = (c) => {
+  if (c.mode === "share") return { hint: "N-ийг a : b харьцаагаар хуваахын тулд эхлээд нэг хэсгийн хэмжээг ол.", params: [P("a", "a хэсэг", 1, 9, 2), P("b", "b хэсэг", 1, 9, 3), P("k", "Нэг хэсгийн хэмжээ", 1, 30, 10)],
+    draw(v) { const n = v.a + v.b, N = n * v.k; return { svg: bar(60, 140, 520, 70, v.a, n) + text(60 + 260 * v.a / n, 120, `${v.a * v.k}`) + text(60 + 520 * (v.a + v.b / 2) / n, 120, `${v.b * v.k}`) + text(320, 270, `нийт ${N}, ${n} тэнцүү хэсэг`), facts: F(["Нэг хэсэг", `${N} : ${n} = ${v.k}`], ["Хувиуд", `${v.a * v.k} ба ${v.b * v.k}`]) }; },
+    task: (v) => ({ q: `${(v.a + v.b) * v.k}-ийг ${v.a} : ${v.b} харьцаагаар хуваахад эхний хэсэг хэд вэ?`, a: v.a * v.k }) };
+  if (c.mode === "equal") return { hint: "Пропорцын үндсэн чанар: a : b = c : x бол a·x = b·c.", params: [P("a", "a", 1, 12, 3), P("b", "b", 1, 12, 4), P("k", "Өсгөх дахин", 2, 8, 3)],
+    draw(v) { return { svg: bar(60, 80, 260, 50, v.a, v.a + v.b) + bar(60, 200, 260, 50, v.a * v.k, (v.a + v.b) * v.k) + text(460, 112, `${v.a} : ${v.b}`) + text(460, 232, `${v.a * v.k} : ${v.b * v.k}`) + text(320, 320, "харьцаа хоёулаа ижил"), facts: F(["Пропорц", `${v.a} : ${v.b} = ${v.a * v.k} : ${v.b * v.k}`], ["Захын үржвэр", v.a * v.b * v.k], ["Дундах үржвэр", v.b * v.a * v.k]) }; },
+    task: (v) => ({ q: `${v.a} : ${v.b} = ${v.a * v.k} : x бол x = ?`, a: v.b * v.k }) };
+  if (c.mode === "direct") return { hint: "Шууд пропорционал: y = kx. x хэд дахин өсөхөд y мөн тэр дахин өснө.", params: [P("k", "Коэффициент k", 1, 8, 3), P("x", "x", 0, 8, 4)],
+    draw(v) { const q = plane(8); return { svg: q.s + q.graph((x) => x >= 0 ? v.k * x / 5 : NaN) + dot(q.x(v.x), q.y(Math.min(8, v.k * v.x / 5)), COLORS[2]) + text(500, 40, `y = ${v.k}x (y-ийг 5 дахин шахав)`), facts: F(["Утга", `y = ${v.k} · ${v.x} = ${v.k * v.x}`], ["y : x", v.x ? v.k : "—"]) }; },
+    task: (v) => ({ q: `y = ${v.k}x. x = ${v.x + 2} үед y = ?`, a: v.k * (v.x + 2) }) };
+  if (c.mode === "inverse") return { hint: "Урвуу пропорционал: y = k/x. x·y үржвэр тогтмол. Жишээ: ажилчид олон бол хугацаа богино.", params: [P("k", "Үржвэр k", 4, 36, 12, 2), P("x", "x", 1, 8, 3)],
+    draw(v) { const q = plane(8); return { svg: q.s + q.graph((x) => x > 0 ? v.k / x / 2 : NaN) + dot(q.x(v.x), q.y(Math.min(8, v.k / v.x / 2)), COLORS[2]) + text(500, 40, `y = ${v.k}/x`), facts: F(["Утга", `y = ${v.k}/${v.x} = ${show(v.k / v.x)}`], ["x · y", v.k]) }; },
+    task: (v) => ({ q: `x · y = ${v.k}. x = ${v.x} үед y = ?`, a: v.k / v.x, tol: .06 }) };
+  return { hint: "Масштаб 1 : M гэдэг нь зурган дээрх 1 см бодит M см-тэй тэнцэнэ.", params: [P("M", "Масштаб 1 : M (мянгаар)", 1, 100, 25), P("d", "Зурган дээрх урт, см", 1, 20, 6)],
+    draw(v) { return { svg: rect(60, 80, v.d * 25, 30, "#c4b5fd") + text(60, 65, `зурган дээр ${v.d} см`, "start") + path("M320 140v70m-12 -16l12 16l12 -16", COLORS[2]) + rect(60, 240, 520, 36, "#fdba74") + text(320, 310, `бодит ${show(v.d * v.M * 10)} м`), facts: F(["Бодит урт", `${v.d} · ${v.M * 1000} = ${v.d * v.M * 1000} см = ${show(v.d * v.M * 10)} м`]) }; },
+    task: (v) => ({ q: `Масштаб 1 : ${v.M * 1000}. Зурган дээр ${v.d} см бол бодитоор хэдэн метр вэ?`, a: v.d * v.M * 10 }) };
+};
+
+LABS.counting = () => ({ hint: "Үржвэрийн зарчим: a сонголт БА b сонголт бол a·b. Нийлбэрийн зарчим: ЭСВЭЛ бол a+b.",
+  params: [P("a", "Цамцны тоо", 1, 6, 3), P("b", "Өмдний тоо", 1, 6, 4)],
+  draw(v) { let s = ""; for (let i = 0; i < v.a; i++) for (let j = 0; j < v.b; j++) s += rect(120 + j * 70, 50 + i * 48, 28, 40, COLORS[i % 6], "none") + rect(150 + j * 70, 50 + i * 48, 24, 40, COLORS[(j + 3) % 6], "none", 'opacity=".55"'); return { svg: s + text(320, 30, "боломжит хослол бүр"), facts: F(["Хослол (цамц ба өмд)", `${v.a} · ${v.b} = ${v.a * v.b}`], ["Нэг хувцас (цамц эсвэл өмд)", `${v.a} + ${v.b} = ${v.a + v.b}`]) }; },
+  task: (v) => pick([{ q: `${v.a} цамц, ${v.b} өмднөөс нэг цамц БА нэг өмд хэдэн янзаар сонгох вэ?`, a: v.a * v.b }, { q: `${v.a} цамц, ${v.b} өмднөөс зөвхөн нэг хувцсыг хэдэн янзаар сонгох вэ?`, a: v.a + v.b }]) });
+
+LABS.chance = (c) => {
+  const state = { tried: 0, hit: 0, last: "" };
+  const reset = () => Object.assign(state, { tried: 0, hit: 0, last: "" });
+  const kinds = {
+    marbles: { hint: "Уутнаас нэг бөмбөг авна. P(улаан) = улааны тоо : нийт тоо. Олон удаа туршиж харьцангуй давтамжийг ажигла.", params: [P("a", "Улаан бөмбөг", 0, 12, 3), P("b", "Цэнхэр бөмбөг", 1, 12, 5)],
+      p: (v) => v.a / (v.a + v.b), once: (v) => Math.random() < v.a / (v.a + v.b), event: () => "улаан бөмбөг гарах",
+      scene: (v) => Array.from({ length: v.a + v.b }, (_, i) => dot(110 + (i % 12) * 38, 80 + Math.floor(i / 12) * 40, i < v.a ? "#e11d48" : "#2563eb", 15)).join("") },
+    complement: { hint: "Эсрэг үзэгдэл: P(Ā) = 1 − P(A).", params: [P("a", "Улаан бөмбөг", 0, 12, 4), P("b", "Бусад бөмбөг", 1, 12, 6)],
+      p: (v) => v.b / (v.a + v.b), once: (v) => Math.random() < v.b / (v.a + v.b), event: () => "улаан БИШ бөмбөг гарах",
+      scene: (v) => Array.from({ length: v.a + v.b }, (_, i) => dot(110 + (i % 12) * 38, 80 + Math.floor(i / 12) * 40, i < v.a ? "#e11d48" : "#16a34a", 15)).join("") },
+    dice: { hint: "Хоёр шоо хаяна. 36 боломжоос нийлбэр нь s-тэй тэнцэх тохиолдлыг тоол.", params: [P("s", "Нийлбэр s", 2, 12, 7)],
+      p: (v) => (6 - Math.abs(v.s - 7)) / 36, once: (v) => rnd(1, 6) + rnd(1, 6) === v.s, event: (v) => `нийлбэр ${v.s} буух`,
+      scene: (v) => { let g = ""; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) g += rect(200 + j * 36, 4 + i * 30, 34, 28, i + j === v.s ? "#fbbf24" : "#ede9fe", "none") + text(217 + j * 36, 24 + i * 30, i + j); return g; } },
+    fair: { hint: "Тоглоом шударга бол хоёр тоглогчийн хожих магадлал тэнцүү. A нь хоёр шооны нийлбэр k-аас бага бол хожно.", params: [P("k", "Хил k", 3, 12, 7)],
+      p: (v) => { let n = 0; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) if (i + j < v.k) n++; return n / 36; }, once: (v) => rnd(1, 6) + rnd(1, 6) < v.k, event: (v) => `A хожих (нийлбэр < ${v.k})`,
+      scene: (v) => { let g = ""; for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) g += rect(200 + j * 36, 4 + i * 30, 34, 28, i + j < v.k ? "#86efac" : "#fbcfe8", "none") + text(217 + j * 36, 24 + i * 30, i + j); return g; } },
+    compound: { hint: "Нийлмэл үзэгдэл: уутнаас бөмбөг аваад буцааж хийгээд дахин авна. P(хоёулаа улаан) = p·p.", params: [P("a", "Улаан бөмбөг", 1, 10, 3), P("b", "Цэнхэр бөмбөг", 1, 10, 2)],
+      p: (v) => (v.a / (v.a + v.b)) ** 2, once: (v) => Math.random() < v.a / (v.a + v.b) && Math.random() < v.a / (v.a + v.b), event: () => "хоёр удаа улаан гарах",
+      scene: (v) => Array.from({ length: v.a + v.b }, (_, i) => dot(110 + (i % 12) * 38, 80 + Math.floor(i / 12) * 40, i < v.a ? "#e11d48" : "#2563eb", 15)).join("") },
+    coin: { hint: "Зоосыг олон удаа хаяхад сүлд буух харьцангуй давтамж 0.5 руу ойртоно.", params: [P("n", "Нэг удаад хаях тоо", 10, 500, 50, 10)],
+      p: () => .5, once: () => Math.random() < .5, event: () => "сүлд буух",
+      scene: () => circle(320, 110, 70, "#fcd34d", "#b45309", 4) + text(320, 117, "сүлд / тоо") }
+  };
+  const k = kinds[c.mode];
+  return { hint: k.hint, params: k.params, changed: reset,
+    actions: [{ label: "Туршилт хийх", run(v) { const n = c.mode === "coin" ? v.n : 100; for (let i = 0; i < n; i++) { state.tried++; if (k.once(v)) state.hit++; } } }, { label: "Тэглэх", alt: true, run: reset }],
+    draw(v) { const p = k.p(v), f = state.tried ? state.hit / state.tried : 0;
+      return { svg: k.scene(v) + rect(120, 238, 400, 26, "#ede9fe", "none") + rect(120, 238, 400 * p, 26, "#7c3aed", "none") + text(110, 257, "онол", "end") + rect(120, 282, 400, 26, "#ffedd5", "none") + rect(120, 282, 400 * f, 26, "#ea580c", "none") + text(110, 301, "туршилт", "end") + text(320, 340, `${state.tried} туршилтаас ${state.hit} тохиолдол`),
+        facts: F(["Үзэгдэл", k.event(v)], ["Онолын магадлал", `${show(p, 3)}`], ["Харьцангуй давтамж", state.tried ? show(f, 3) : "туршилт хийгээгүй"]) }; },
+    task: (v) => ({ q: `${k.event(v)} үзэгдлийн магадлалыг ол (бутархай эсвэл аравтаар). ${c.mode === "marbles" || c.mode === "complement" || c.mode === "compound" ? `Улаан ${v.a}, бусад ${v.b}.` : ""}`, a: k.p(v), tol: .006 }) };
+};
+
+LABS.algebra = (c) => {
+  const area = (cols, rows, labels) => { const W = cols.reduce((t, x) => t + x, 0) || 1, H = rows.reduce((t, x) => t + x, 0) || 1; let y = 40, s = ""; rows.forEach((h, i) => { let x = 100; cols.forEach((w, j) => { const ww = w / W * 440, hh = h / H * 260; s += rect(x, y, ww, hh, ["#c4b5fd", "#fdba74", "#86efac", "#f9a8d4"][(i * 2 + j) % 4]) + text(x + ww / 2, y + hh / 2 + 5, labels[i][j]); x += ww; }); y += h / H * 260; }); return s; };
+  const modes = {
+    value: { hint: "Илэрхийллийн утгыг олохын тулд хувьсагчийн оронд тоог тавина.", params: [P("a", "a", -6, 9, 3), P("b", "b", -9, 9, 4), P("x", "x", -6, 9, 5)],
+      draw: (v) => ({ svg: rect(60, 130, 130, 80, "#c4b5fd", "#5b21b6", 'rx="12"') + text(125, 176, `x = ${show(v.x)}`) + path("M200 170h70m-14 -10l14 10l-14 10") + rect(280, 120, 160, 100, "#fde68a", "#b45309", 'rx="12"') + text(360, 176, `${show(v.a)}x ${sign(v.b)}`) + path("M450 170h60m-14 -10l14 10l-14 10") + text(560, 176, show(v.a * v.x + v.b)), facts: F(["Орлуулалт", `${show(v.a)}·${par(v.x)} ${sign(v.b)} = ${show(v.a * v.x + v.b)}`]) }),
+      task: (v) => ({ q: `x = ${show(v.x)} үед ${show(v.a)}x ${sign(v.b)} = ?`, a: v.a * v.x + v.b }) },
+    like: { hint: "Ижил төрлийн гишүүдийн коэффициентыг нэмнэ.", params: [P("a", "Эхний x-ийн коэффициент", 1, 9, 3), P("b", "Хоёр дахь коэффициент", 1, 9, 4), P("m", "Сул гишүүн", 0, 9, 2), P("x", "x-ийн утга", 1, 6, 2)],
+      draw: (v) => { let s = ""; for (let i = 0; i < v.a + v.b; i++) s += rect(40 + i * 31, 110, 27, 80, i < v.a ? "#c4b5fd" : "#fdba74") + text(53 + i * 31, 155, "x"); for (let i = 0; i < v.m; i++) s += rect(40 + i * 31, 230, 27, 27, "#86efac") + text(53 + i * 31, 250, "1"); return { svg: s, facts: F(["Хялбарчилбал", `${v.a}x + ${v.b}x + ${v.m} = ${v.a + v.b}x + ${v.m}`], ["x орлуулбал", (v.a + v.b) * v.x + v.m]) }; },
+      task: (v) => pick([{ q: `${v.a}x + ${v.b}x = kx бол k = ?`, a: v.a + v.b }, { q: `x = ${v.x} үед ${v.a}x + ${v.b}x + ${v.m} = ?`, a: (v.a + v.b) * v.x + v.m }]) },
+    expand: { hint: "a(x + b) = ax + ab. Тэгш өнцөгтийн талбайгаар хаалт задлах, ерөнхий үржигдэхүүн гаргахыг хар.", params: [P("a", "Ерөнхий үржигдэхүүн a", 1, 9, 3), P("x", "x-ийн урт", 2, 10, 5), P("b", "b", 1, 9, 4)],
+      draw: (v) => ({ svg: area([v.x, v.b], [v.a], [[`${v.a}x`, `${v.a}·${v.b}`]]) + text(320, 330, `өндөр ${v.a}, өргөн x + ${v.b}`), facts: F(["Задаргаа", `${v.a}(x + ${v.b}) = ${v.a}x + ${v.a * v.b}`], ["Буцааж", `${v.a}x + ${v.a * v.b} = ${v.a}(x + ${v.b})`]) }),
+      task: (v) => pick([{ q: `${v.a}(x + ${v.b}) = ${v.a}x + k бол k = ?`, a: v.a * v.b }, { q: `${v.a}x + ${v.a * v.b} = k(x + ${v.b}) бол k = ?`, a: v.a }]) },
+    exponent: { hint: "aᵐ·aⁿ = aᵐ⁺ⁿ; aᵐ : aⁿ = aᵐ⁻ⁿ; (aᵐ)ⁿ = aᵐⁿ.", params: [P("m", "m", 1, 7, 4), P("n", "n", 1, 6, 2), P("op", "1 үржих, 2 хуваах, 3 зэрэгт дэвшүүлэх", 1, 3, 1)],
+      draw: (v) => { const chips = (k, y, col) => Array.from({ length: k }, (_, i) => rect(40 + i * 50, y, 42, 42, col, "none", 'rx="8"') + text(61 + i * 50, y + 27, "a")).join(""); const e = v.op === 1 ? v.m + v.n : v.op === 2 ? v.m - v.n : v.m * v.n; return { svg: chips(v.m, 60, "#c4b5fd") + chips(v.n, 150, "#fdba74") + text(320, 260, v.op === 1 ? `aᵐ · aⁿ = a^${e}` : v.op === 2 ? `aᵐ : aⁿ = a^${e}` : `(aᵐ)ⁿ = a^${e}`), facts: F(["Илтгэгч", `${v.m} ${v.op === 1 ? "+" : v.op === 2 ? "−" : "·"} ${v.n} = ${show(e)}`]) }; },
+      task: (v) => ({ q: `${v.op === 3 ? `(a^${v.m})^${v.n}` : `a^${v.m} ${v.op === 1 ? "·" : ":"} a^${v.n}`} = a^k бол k = ?`, a: v.op === 1 ? v.m + v.n : v.op === 2 ? v.m - v.n : v.m * v.n }) },
+    monomial: { hint: "Коэффициентуудыг үржүүлж (хувааж), ижил суурийн илтгэгчийг нэмнэ (хасна).", params: [P("a", "a", 2, 12, 6), P("m", "m", 2, 8, 5), P("b", "b", 1, 6, 2), P("n", "n", 1, 5, 2), P("op", "1 үржих, 2 хуваах", 1, 2, 1)],
+      draw: (v) => ({ svg: text(320, 110, `${v.a}x^${v.m} ${v.op === 1 ? "·" : ":"} ${v.b}x^${v.n}`) + path("M320 140v60m-12 -14l12 14l12 -14", COLORS[2]) + text(320, 250, v.op === 1 ? `(${v.a}·${v.b}) x^(${v.m}+${v.n})` : `(${v.a}:${v.b}) x^(${v.m}−${v.n})`), facts: F(["Хариу", v.op === 1 ? `${v.a * v.b}x^${v.m + v.n}` : `${frac(v.a, v.b)}x^${show(v.m - v.n)}`]) }),
+      task: (v) => pick([{ q: `${v.a}x^${v.m} ${v.op === 1 ? "·" : ":"} ${v.b}x^${v.n}: коэффициент хэд вэ?`, a: v.op === 1 ? v.a * v.b : v.a / v.b }, { q: `${v.a}x^${v.m} ${v.op === 1 ? "·" : ":"} ${v.b}x^${v.n}: x-ийн илтгэгч хэд вэ?`, a: v.op === 1 ? v.m + v.n : v.m - v.n }]) },
+    identity: { hint: "(a + b)² = a² + 2ab + b². Квадратыг дөрвөн хэсэгт хуваан үз.", params: [P("a", "a", 2, 12, 7), P("b", "b", 1, 9, 3)],
+      draw: (v) => ({ svg: area([v.a, v.b], [v.a, v.b], [["a²", "ab"], ["ab", "b²"]]), facts: F(["(a+b)²", `${(v.a + v.b) ** 2} = ${v.a ** 2} + ${2 * v.a * v.b} + ${v.b ** 2}`], ["a² − b²", `(a−b)(a+b) = ${v.a ** 2 - v.b ** 2}`]) }),
+      task: (v) => pick([{ q: `(x + ${v.b})² = x² + kx + ${v.b ** 2} бол k = ?`, a: 2 * v.b }, { q: `${v.a}² − ${v.b}² = ?`, a: v.a ** 2 - v.b ** 2 }]) },
+    factor: { hint: "x² + (p+q)x + pq = (x + p)(x + q). Талбайн дөрвөн хэсгийг нийлүүл.", params: [P("p", "p", 1, 9, 2), P("q", "q", 1, 9, 5)],
+      draw: (v) => ({ svg: area([10, v.p], [10, v.q], [["x²", `${v.p}x`], [`${v.q}x`, `${v.p * v.q}`]]), facts: F(["Задаргаа", `x² + ${v.p + v.q}x + ${v.p * v.q} = (x + ${v.p})(x + ${v.q})`]) }),
+      task: (v) => ({ q: `x² + ${v.p + v.q}x + ${v.p * v.q} = (x + ${v.p})(x + k) бол k = ?`, a: v.q }) },
+    rational: { hint: "Алгебрын бутархайн хуваарь 0 байж болохгүй. Хураасны дараа утгыг харьцуул.", params: [P("a", "a", 1, 9, 3), P("x", "x", -9, 9, 5)],
+      draw: (v) => { const bad = v.x === v.a; return { svg: text(320, 100, `(x² − ${v.a ** 2}) / (x − ${v.a})`) + line(180, 130, 460, 130) + text(320, 200, `= x + ${v.a},  x ≠ ${v.a}`) + text(320, 280, bad ? "хуваарь 0: утгагүй!" : `x = ${show(v.x)} үед ${show(v.x + v.a)}`), facts: F(["Тодорхойлогдох муж", `x ≠ ${v.a}`], ["Утга", bad ? "тодорхойлогдохгүй" : show(v.x + v.a)]) }; },
+      task: (v) => ({ q: `x = ${show(v.x === v.a ? v.x + 1 : v.x)} үед (x² − ${v.a ** 2})/(x − ${v.a}) = ?`, a: (v.x === v.a ? v.x + 1 : v.x) + v.a }) }
+  };
+  return modes[c.mode];
+};
+
+LABS.balance = (c) => {
+  const scale = (left, right) => path("M320 300l-30 40h60z", "#17233c", "#94a3b8") + line(320, 300, 320, 190, "#17233c", 5) + line(130, 190, 510, 190, "#17233c", 6) + rect(60, 100, 180, 86, "#c4b5fd", "#5b21b6", 'rx="10"') + rect(400, 100, 180, 86, "#fdba74", "#c2410c", 'rx="10"') + text(150, 148, left) + text(490, 148, right);
+  if (c.mode === "rational") return { hint: "k/x + b = c: хуваарь 0 биш. b-г шилжүүлээд x = k/(c − b).", params: [P("x", "Шийд x", 1, 9, 3), P("m", "k/x-ийн утга", 1, 9, 4), P("b", "b", -6, 9, 2)],
+    draw: (v) => ({ svg: scale(`${v.x * v.m}/x ${sign(v.b)}`, show(v.m + v.b)), facts: F(["Алхам", `${v.x * v.m}/x = ${v.m}`], ["Шийд", `x = ${v.x}`]) }),
+    task: (v) => ({ q: `${v.x * v.m}/x ${sign(v.b)} = ${show(v.m + v.b)} бол x = ?`, a: v.x }) };
+  return { hint: "Тэгшитгэл бол тэнцвэртэй жин: хоёр талд ижил үйлдэл хийвэл тэнцвэр хадгалагдана.", params: [P("a", "a", 2, 9, 3), P("x", "Шийд x", -9, 12, 4), P("b", "b", -12, 12, 5)],
+    draw: (v) => ({ svg: scale(`${v.a}x ${sign(v.b)}`, show(v.a * v.x + v.b)), facts: F(["1-р алхам", `${v.a}x = ${show(v.a * v.x)}`], ["2-р алхам", `x = ${show(v.a * v.x)} : ${v.a} = ${show(v.x)}`]) }),
+    task: (v) => ({ q: `${v.a}x ${sign(v.b)} = ${show(v.a * v.x + v.b)} тэгшитгэлийг бод.`, a: v.x }) };
+};
+
+LABS.inequality = (c) => ({ hint: "Тэнцэтгэл бишийг сөрөг тоогоор үржүүлэх, хуваахад тэмдэг эсрэгээр солигдоно.",
+  params: c.system ? [P("p", "x > p", -9, 5, -2), P("q", "x ≤ q", -5, 9, 4)] : [P("a", "a (0 биш)", -5, 5, -2), P("k", "Хилийн цэг", -8, 8, 3), P("b", "b", -9, 9, 1)],
+  draw(v) {
+    const n = axisLine(-10, 10, 200, 2);
+    if (c.system) { const ok = v.p < v.q; return { svg: n.s + line(n.x(v.p), 170, 620, 170, COLORS[0], 6) + circle(n.x(v.p), 170, 7, "#fff", COLORS[0], 3) + line(20, 145, n.x(v.q), 145, COLORS[2], 6) + circle(n.x(v.q), 145, 7, COLORS[2], COLORS[2]) + (ok ? line(n.x(v.p), 200, n.x(v.q), 200, "#16a34a", 8) : ""), facts: F(["Систем", `x > ${show(v.p)} ба x ≤ ${show(v.q)}`], ["Шийд", ok ? `${show(v.p)} < x ≤ ${show(v.q)}` : "шийдгүй"], ["Бүхэл шийдийн тоо", Math.max(0, v.q - v.p)]) }; }
+    const a = v.a || 1, right = a * v.k + v.b, greater = a < 0;
+    return { svg: n.s + line(n.x(v.k), 200, greater ? 620 : 20, 200, "#16a34a", 8) + circle(n.x(v.k), 200, 8, "#fff", "#16a34a", 3) + text(320, 80, `${show(a)}x ${sign(v.b)} < ${show(right)}`), facts: F(["Алхам", `${show(a)}x < ${show(right - v.b)}`], ["Шийд", `x ${greater ? ">" : "<"} ${show(v.k)}`]) };
+  },
+  task(v) { if (c.system) return { q: `x > ${show(v.p)} ба x ≤ ${show(v.q)} системийн бүхэл шийд хэд вэ?`, a: Math.max(0, v.q - v.p) }; const a = v.a || 1; return { q: `${show(a)}x ${sign(v.b)} < ${show(a * v.k + v.b)}. Шийд аль вэ?`, a: `x ${a < 0 ? ">" : "<"} ${show(v.k)}`, options: [`x < ${show(v.k)}`, `x > ${show(v.k)}`] }; } });
+
+LABS.sequence = (c) => {
+  if (c.mode === "figure") return { hint: "Дүрс бүрд хэдэн цэг нэмэгдэж байгааг ажиглан n-р дүрсийн томьёог ол.", params: [P("d", "Алхам бүрд нэмэх цэг", 1, 5, 3), P("s", "1-р дүрсийн цэг", 1, 5, 4)],
+    draw(v) { let g = ""; for (let n = 0; n < 4; n++) { const count = v.s + v.d * n; for (let i = 0; i < count; i++) g += dot(60 + n * 150 + (i % 4) * 22, 280 - Math.floor(i / 4) * 22, COLORS[n], 8); g += text(95 + n * 150, 325, `${n + 1}-р: ${count}`); } return { svg: g, facts: F(["n-р дүрс", `${v.d}n ${sign(v.s - v.d)}`]) }; },
+    task: (v) => ({ q: `1-р дүрс ${v.s} цэгтэй, алхам бүрд ${v.d} нэмэгдэнэ. 10-р дүрс хэдэн цэгтэй вэ?`, a: v.s + 9 * v.d }) };
+  if (c.mode === "pattern") return { hint: "Дарааллын зүй тогтлыг таньж дараагийн гишүүнийг ол: тэгш, сондгой, квадрат, хоёрын зэрэг.", params: [P("t", "1 тэгш, 2 сондгой, 3 квадрат, 4 зэрэг", 1, 4, 3), P("n", "Гишүүний тоо", 3, 8, 5)],
+    draw(v) { const f = [(n) => 2 * n, (n) => 2 * n - 1, (n) => n * n, (n) => 2 ** n][v.t - 1], list = Array.from({ length: v.n }, (_, i) => f(i + 1)); return { svg: bars(list, list.map((_, i) => `a${i + 1}`)), facts: F(["Томьёо", ["aₙ = 2n", "aₙ = 2n − 1", "aₙ = n²", "aₙ = 2ⁿ"][v.t - 1]], ["Гишүүд", list.join(", ")]) }; },
+    task(v) { const f = [(n) => 2 * n, (n) => 2 * n - 1, (n) => n * n, (n) => 2 ** n][v.t - 1]; return { q: `${[1, 2, 3, 4].map(f).join(", ")}, … дарааллын ${v.n + 3}-р гишүүнийг ол.`, a: f(v.n + 3) }; } };
+  return { hint: "Арифметик прогресс: гишүүн бүр өмнөхөөсөө тогтмол d-ээр ялгаатай. aₙ = a₁ + (n − 1)d.", params: [P("a", "a₁", -10, 15, 3), P("d", "Ялгавар d", -5, 8, 4), P("n", "n", 2, 10, 6)],
+    draw(v) { const list = Array.from({ length: v.n }, (_, i) => v.a + i * v.d), top = Math.max(1, ...list.map(Math.abs)), w = 560 / v.n; return { svg: line(40, 190, 620, 190) + list.map((x, i) => rect(48 + i * w, x >= 0 ? 190 - x / top * 140 : 190, w - 16, Math.abs(x) / top * 140, COLORS[i % 6], "none") + text(40 + i * w + w / 2, x >= 0 ? 180 - x / top * 140 : 205 - x / top * 140, show(x))).join(""), facts: F([`a${v.n}`, show(v.a + (v.n - 1) * v.d)], ["Нийлбэр Sₙ", show(v.n * (2 * v.a + (v.n - 1) * v.d) / 2)]) }; },
+    task: (v) => ({ q: `a₁ = ${show(v.a)}, d = ${show(v.d)}. a${v.n + 5} = ?`, a: v.a + (v.n + 4) * v.d }) };
+};
+
+LABS.coords = (c) => {
+  if (c.mode === "point") return { hint: "Цэгийн координат (x; y): эхлээд хэвтээ, дараа нь босоо чиглэлд.", params: [P("x", "x", -8, 8, 3), P("y", "y", -8, 8, -2)],
+    draw(v) { const q = plane(8); return { svg: q.s + line(q.x(v.x), q.y(0), q.x(v.x), q.y(v.y), "#ea580c", 2, 'stroke-dasharray="5 4"') + line(q.x(0), q.y(v.y), q.x(v.x), q.y(v.y), "#ea580c", 2, 'stroke-dasharray="5 4"') + dot(q.x(v.x), q.y(v.y)) + text(q.x(v.x) + 8, q.y(v.y) - 10, `(${show(v.x)}; ${show(v.y)})`, "start"), facts: F(["Мөч", v.x * v.y === 0 ? "тэнхлэг дээр" : v.x > 0 ? (v.y > 0 ? "I" : "IV") : (v.y > 0 ? "II" : "III")]) }; },
+    task: (v) => ({ q: `(${show(v.x || 2)}; ${show(v.y || 3)}) цэг хэддүгээр мөчид байх вэ? (1–4)`, a: (v.x || 2) > 0 ? ((v.y || 3) > 0 ? 1 : 4) : ((v.y || 3) > 0 ? 2 : 3) }) };
+  const two = [P("x", "A: x", -8, 8, -4), P("y", "A: y", -8, 8, -1), P("u", "B: x", -8, 8, 4), P("w", "B: y", -8, 8, 5)];
+  return { hint: c.mode === "mid" ? "Дундаж цэг: ((x₁+x₂)/2; (y₁+y₂)/2)." : "Хоёр цэгийн зай: √((x₂−x₁)² + (y₂−y₁)²). Пифагорын теоремыг хар.", params: two,
+    draw(v) { const q = plane(8), mx = (v.x + v.u) / 2, my = (v.y + v.w) / 2, d = Math.hypot(v.u - v.x, v.w - v.y); return { svg: q.s + line(q.x(v.x), q.y(v.y), q.x(v.u), q.y(v.w), "#7c3aed", 3) + (c.mode === "mid" ? dot(q.x(mx), q.y(my), "#16a34a", 7) : line(q.x(v.x), q.y(v.y), q.x(v.u), q.y(v.y), "#ea580c") + line(q.x(v.u), q.y(v.y), q.x(v.u), q.y(v.w), "#ea580c")) + dot(q.x(v.x), q.y(v.y)) + text(q.x(v.x), q.y(v.y) - 10, "A") + dot(q.x(v.u), q.y(v.w)) + text(q.x(v.u), q.y(v.w) - 10, "B"), facts: F(["Дундаж цэг", `(${show(mx)}; ${show(my)})`], ["Зай AB", show(d)]) }; },
+    task: (v) => c.mode === "mid" ? { q: `A(${show(v.x)}; ${show(v.y)}), B(${show(v.u)}; ${show(v.w)}). Дундаж цэгийн x координат?`, a: (v.x + v.u) / 2 } : { q: `A(${show(v.x)}; ${show(v.y)}), B(${show(v.u)}; ${show(v.w)}). AB зайг аравтын 2 орноор.`, a: Math.hypot(v.u - v.x, v.w - v.y), tol: .02 } };
+};
+
+LABS.graph = (c) => {
+  if (c.mode === "linear" || c.mode === "machine") return { hint: c.mode === "machine" ? "Функц бол оролт бүрд яг нэг гаралт өгөх дүрэм: y = kx + b." : "k нь налалт, b нь y тэнхлэгийг огтлох цэг.", params: [P("k", "k", -4, 4, 2), P("b", "b", -6, 6, 1), P("x", "x", -4, 4, 2)],
+    draw(v) { const q = plane(8), y = v.k * v.x + v.b; return { svg: q.s + q.graph((x) => v.k * x + v.b) + (Math.abs(y) <= 8 ? dot(q.x(v.x), q.y(y), COLORS[2], 7) : "") + text(520, 30, `y = ${show(v.k)}x ${sign(v.b)}`), facts: F(["Утга", `y(${show(v.x)}) = ${show(y)}`], ["Тэг", v.k ? `x = ${frac(-v.b, v.k)}` : "—"], ["Чиглэл", v.k > 0 ? "өснө" : v.k < 0 ? "буурна" : "тогтмол"]) }; },
+    task: (v) => pick([{ q: `y = ${show(v.k)}x ${sign(v.b)}. x = ${show(v.x)} үед y = ?`, a: v.k * v.x + v.b }, { q: `y = ${show(v.k)}x ${sign(v.b)} шулуун y тэнхлэгийг ямар ординаттай цэгт огтлох вэ?`, a: v.b }]) };
+  if (c.mode === "slope") return { hint: "Налалт k = (y₂ − y₁)/(x₂ − x₁). Ерөнхий тэгшитгэл: y = kx + b.", params: [P("x", "x₁", -6, 0, -3), P("y", "y₁", -6, 6, -2), P("d", "x₂ − x₁", 1, 6, 4), P("k", "Налалт k", -3, 3, 1)],
+    draw(v) { const q = plane(8), u = v.x + v.d, w = v.y + v.k * v.d, b = v.y - v.k * v.x; return { svg: q.s + q.graph((x) => v.k * x + b) + line(q.x(v.x), q.y(v.y), q.x(u), q.y(v.y), "#ea580c", 3) + line(q.x(u), q.y(v.y), q.x(u), q.y(Math.max(-8, Math.min(8, w))), "#16a34a", 3) + dot(q.x(v.x), q.y(v.y)), facts: F(["Хоёр цэг", `(${show(v.x)}; ${show(v.y)}), (${show(u)}; ${show(w)})`], ["Налалт", `${show(w - v.y)} / ${v.d} = ${show(v.k)}`], ["Тэгшитгэл", `y = ${show(v.k)}x ${sign(b)}`]) }; },
+    task: (v) => ({ q: `(${show(v.x)}; ${show(v.y)}) ба (${show(v.x + v.d)}; ${show(v.y + v.k * v.d)}) цэгийг дайрсан шулууны налалт?`, a: v.k }) };
+  if (c.mode === "system") return { hint: "Системийн шийд нь хоёр шулууны огтлолцлын цэг. Налалт тэнцүү бол огтлолцохгүй.", params: [P("k", "k₁", -3, 3, 1), P("x", "Огтлолцлын x", -4, 4, 2), P("y", "Огтлолцлын y", -4, 4, 1), P("m", "k₂", -3, 3, -1)],
+    draw(v) { const q = plane(8), m = v.m === v.k ? (v.k === 3 ? 2 : v.k + 1) : v.m, b = v.y - v.k * v.x, e = v.y - m * v.x; return { svg: q.s + q.graph((x) => v.k * x + b) + q.graph((x) => m * x + e, "#ea580c") + dot(q.x(v.x), q.y(v.y), "#16a34a", 8), facts: F(["1-р шулуун", `y = ${show(v.k)}x ${sign(b)}`], ["2-р шулуун", `y = ${show(m)}x ${sign(e)}`], ["Шийд", `(${show(v.x)}; ${show(v.y)})`]) }; },
+    task(v) { const m = v.m === v.k ? (v.k === 3 ? 2 : v.k + 1) : v.m; return { q: `y = ${show(v.k)}x ${sign(v.y - v.k * v.x)}, y = ${show(m)}x ${sign(v.y - m * v.x)} системийн шийдийн x = ?`, a: v.x }; } };
+  if (c.mode === "ax2") return { hint: "y = ax²: a > 0 бол салаанууд дээшээ, a < 0 бол доошоо. |a| их байх тусам нарийн.", params: [P("a", "a (хагасаар)", -4, 4, 1), P("x", "x", -4, 4, 2)],
+    draw(v) { const q = plane(8), a = v.a / 2, y = a * v.x * v.x; return { svg: q.s + q.graph((x) => a * x * x) + (Math.abs(y) <= 8 ? dot(q.x(v.x), q.y(y), COLORS[2], 7) : ""), facts: F(["Функц", `y = ${show(a)}x²`], ["Утга", `y(${show(v.x)}) = ${show(y)}`], ["Салаа", a > 0 ? "дээшээ" : a < 0 ? "доошоо" : "шулуун"]) }; },
+    task: (v) => ({ q: `y = ${show(v.a / 2)}x². x = ${show(v.x)} үед y = ?`, a: v.a / 2 * v.x * v.x }) };
+  if (c.mode === "quadratic" || c.mode === "roots") return { hint: c.mode === "roots" ? "Квадрат тэгшитгэлийн шийд нь параболын x тэнхлэгийг огтлох цэгүүд. D = b² − 4ac." : "y = a(x − m)² + n: орой нь (m; n).", params: c.mode === "roots" ? [P("p", "1-р язгуур", -6, 6, -1), P("q", "2-р язгуур", -6, 6, 3)] : [P("a", "a", -2, 2, 1), P("m", "Оройн x", -4, 4, 1), P("n", "Оройн y", -5, 5, -4)],
+    draw(v) { const g = plane(8); if (c.mode === "roots") { const b = -(v.p + v.q), k = v.p * v.q; return { svg: g.s + g.graph((x) => x * x + b * x + k) + dot(g.x(v.p), g.y(0), COLORS[2], 7) + dot(g.x(v.q), g.y(0), COLORS[3], 7), facts: F(["Тэгшитгэл", `x² ${sign(b)}x ${sign(k)} = 0`], ["Дискриминант", b * b - 4 * k], ["Язгуурууд", `${show(v.p)}, ${show(v.q)}`], ["Виет", `нийлбэр ${show(-b)}, үржвэр ${show(k)}`]) }; }
+      const a = v.a || 1; return { svg: g.s + g.graph((x) => a * (x - v.m) ** 2 + v.n) + line(g.x(v.m), g.y(-8), g.x(v.m), g.y(8), "#ea580c", 1.5, 'stroke-dasharray="5 4"') + dot(g.x(v.m), g.y(v.n), COLORS[2], 7), facts: F(["Функц", `y = ${show(a)}(x ${sign(-v.m)})² ${sign(v.n)}`], ["Орой", `(${show(v.m)}; ${show(v.n)})`], ["y тэнхлэгтэй огтлолцол", show(a * v.m * v.m + v.n)]) }; },
+    task: (v) => c.mode === "roots" ? { q: `x² ${sign(-(v.p + v.q))}x ${sign(v.p * v.q)} = 0 тэгшитгэлийн ИХ язгуур?`, a: Math.max(v.p, v.q) } : { q: `y = ${show(v.a || 1)}(x ${sign(-v.m)})² ${sign(v.n)} параболын оройн x координат?`, a: v.m } };
+  return { hint: "y = k/x гипербол. k > 0 бол I, III мөчид; k < 0 бол II, IV мөчид. Урвуу функцийн график y = x шулуунтай тэгш хэмтэй.", params: [P("k", "k", -12, 12, 6, 2), P("x", "x", -6, 6, 2)],
+    draw(v) { const q = plane(8), k = v.k || 2, x0 = v.x || 1; return { svg: q.s + q.graph((x) => Math.abs(x) > .05 ? k / x : NaN) + line(q.x(-8), q.y(-8), q.x(8), q.y(8), "#94a3b8", 1, 'stroke-dasharray="5 4"') + (Math.abs(k / x0) <= 8 ? dot(q.x(x0), q.y(k / x0), COLORS[2], 7) : ""), facts: F(["Функц", `y = ${show(k)}/x`], ["Утга", `y(${show(x0)}) = ${show(k / x0)}`], ["Мөч", k > 0 ? "I ба III" : "II ба IV"]) }; },
+    task: (v) => ({ q: `y = ${show(v.k || 2)}/x. x = ${show(v.x || 1)} үед y = ?`, a: (v.k || 2) / (v.x || 1), tol: .02 }) };
+};
+
+LABS.angles = (c) => {
+  const ray = (cx, cy, a, len = 220, col = "#17233c") => line(cx, cy, cx + len * Math.cos(rad(a)), cy - len * Math.sin(rad(a)), col, 3);
+  if (c.mode === "segment") return { hint: "Шулуун хоёр тийш, цацраг нэг тийш төгсгөлгүй; хэрчим хоёр төгсгөлтэй. AC = AB + BC.", params: [P("a", "AB, см", 1, 12, 5), P("b", "BC, см", 1, 12, 7)],
+    draw(v) { const u = 22, x = 70; return { svg: line(x, 180, x + (v.a + v.b) * u, 180, "#7c3aed", 5) + [[0, "A"], [v.a, "B"], [v.a + v.b, "C"]].map(([d, n]) => dot(x + d * u, 180) + text(x + d * u, 160, n)).join("") + text(x + v.a * u / 2, 215, `${v.a}`) + text(x + (v.a + v.b / 2) * u, 215, `${v.b}`), facts: F(["AC", `${v.a} + ${v.b} = ${v.a + v.b} см`], ["AC-ийн дундаж цэг хүртэл", `${show((v.a + v.b) / 2)} см`]) }; },
+    task: (v) => ({ q: `AC = ${v.a + v.b} см, AB = ${v.a} см. BC = ?`, a: v.b }) };
+  if (c.mode === "lines") return { hint: "Хоёр шулууны хоорондын өнцөг 0° бол параллель, 90° бол перпендикуляр.", params: [P("a", "Хоорондын өнцөг", 0, 90, 30, 5)],
+    draw(v) { return { svg: line(60, 180, 580, 180, "#17233c", 3) + (v.a ? line(320 - 230 * Math.cos(rad(v.a)), 180 + 150 * Math.sin(rad(v.a)), 320 + 230 * Math.cos(rad(v.a)), 180 - 150 * Math.sin(rad(v.a)), "#7c3aed", 3) + arc(320, 180, 60, 0, v.a) : line(60, 110, 580, 110, "#7c3aed", 3)), facts: F(["Харилцан байршил", v.a === 0 ? "параллель" : v.a === 90 ? "перпендикуляр" : "огтлолцсон"], ["Хамар өнцөг", `${180 - v.a}°`]) }; },
+    task: (v) => ({ q: `Хоёр шулуун ${v.a}° өнцгөөр огтлолцов. Мохоо (эсвэл нөгөө хамар) өнцөг хэдэн градус вэ?`, a: 180 - v.a }) };
+  if (c.mode === "draw") return { hint: "Транспортирын төвийг оройд тавьж, нэг талыг 0°-тэй давхцуулна.", params: [P("a", "Өнцөг", 0, 180, 60, 5)],
+    draw(v) { let s = path("M130 280 A190 190 0 0 1 510 280", "#a78bfa"); for (let a = 0; a <= 180; a += 10) s += line(320 + 180 * Math.cos(rad(a)), 280 - 180 * Math.sin(rad(a)), 320 + 190 * Math.cos(rad(a)), 280 - 190 * Math.sin(rad(a))) + (a % 30 === 0 ? text(320 + 212 * Math.cos(rad(a)), 285 - 212 * Math.sin(rad(a)), a) : ""); return { svg: s + ray(320, 280, 0, 170) + ray(320, 280, v.a, 170, "#7c3aed") + arc(320, 280, 50, 0, v.a), facts: F(["Өнцөг", `${v.a}°`], ["Төрөл", v.a < 90 ? "хурц" : v.a === 90 ? "тэгш" : v.a < 180 ? "мохоо" : "дэлгэмэл"]) }; },
+    task: (v) => ({ q: `${v.a}° өнцөг ямар төрөл вэ?`, a: v.a < 90 ? "Хурц" : v.a === 90 ? "Тэгш" : v.a < 180 ? "Мохоо" : "Дэлгэмэл", options: ["Хурц", "Тэгш", "Мохоо", "Дэлгэмэл"] }) };
+  if (c.mode === "adjacent") return { hint: "Хамар өнцгүүдийн нийлбэр 180°. Босоо (солбисон) өнцгүүд тэнцүү.", params: [P("a", "α өнцөг", 10, 170, 50, 5)],
+    draw(v) { return { svg: line(80, 180, 560, 180, "#17233c", 3) + ray(320, 180, v.a, 170, "#7c3aed") + ray(320, 180, v.a + 180, 170, "#7c3aed") + arc(320, 180, 50, 0, v.a) + arc(320, 180, 66, v.a, 180, "#16a34a") + arc(320, 180, 50, 180, 180 + v.a) + text(410, 150, `α = ${v.a}°`) + text(220, 140, `${180 - v.a}°`), facts: F(["Хамар өнцөг", `180° − ${v.a}° = ${180 - v.a}°`], ["Босоо өнцөг", `${v.a}°`]) }; },
+    task: (v) => pick([{ q: `α = ${v.a}°. Хамар өнцөг нь?`, a: 180 - v.a }, { q: `α = ${v.a}°. Босоо өнцөг нь?`, a: v.a }]) };
+  if (c.mode === "bearing") return { hint: "Азимут (хойд зүгтэй үүсгэх өнцөг)-ийг хойноос цагийн зүүний дагуу хэмжинэ. Буцах чиглэл ±180°.", params: [P("a", "Хойд зүгээс өнцөг", 0, 355, 60, 5)],
+    draw(v) { const x = 320 + 150 * Math.sin(rad(v.a)), y = 180 - 150 * Math.cos(rad(v.a)); return { svg: circle(320, 180, 150, "#f5f3ff", "#a78bfa") + text(320, 20, "Х") + text(320, 352, "Ө") + text(492, 186, "З.үүн") + text(148, 186, "Баруун") + line(320, 180, 320, 30, "#94a3b8", 2) + line(320, 180, x, y, "#7c3aed", 4) + dot(x, y, "#ea580c", 8) + (v.a ? arc(320, 180, 50, 90 - v.a, 90) : ""), facts: F(["Чиглэл", `${String(v.a).padStart(3, "0")}°`], ["Буцах чиглэл", `${String((v.a + 180) % 360).padStart(3, "0")}°`]) }; },
+    task: (v) => ({ q: `A-аас B-ийн чиглэл ${v.a}°. B-ээс A-ийн чиглэл хэдэн градус вэ?`, a: (v.a + 180) % 360 }) };
+  return { hint: "Параллель шулуунуудыг огтлогч огтлоход харгалзах ба солбисон өнцгүүд тэнцүү, нэг талын өнцгүүдийн нийлбэр 180°.", params: [P("a", "Огтлогчийн өнцөг", 30, 150, 65, 5)],
+    draw(v) { const dx = 60 / Math.tan(rad(v.a)); return { svg: line(60, 120, 580, 120, "#17233c", 3) + line(60, 240, 580, 240, "#17233c", 3) + line(320 - 2.5 * dx, 330, 320 + 2.5 * dx, 30, "#7c3aed", 3) + arc(320 + dx, 120, 34, 0, v.a) + arc(320 - dx, 240, 34, 0, v.a) + text(380 + dx, 100, `${v.a}°`) + text(380 - dx, 220, `${v.a}°`), facts: F(["Харгалзах өнцөг", `${v.a}°`], ["Солбисон өнцөг", `${v.a}°`], ["Нэг талын өнцөг", `${180 - v.a}°`]) }; },
+    task: (v) => pick([{ q: `Нэг өнцөг ${v.a}°. Солбисон өнцөг нь?`, a: v.a }, { q: `Нэг өнцөг ${v.a}°. Нэг талын дотоод өнцөг нь?`, a: 180 - v.a }]) };
+};
+
+// A, B, C оройтой гурвалжныг зурахад тохируулна
+function fit(points) {
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const k = Math.min(500 / (Math.max(...xs) - Math.min(...xs) || 1), 260 / (Math.max(...ys) - Math.min(...ys) || 1));
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return points.map(([x, y]) => [320 + (x - cx) * k, 180 - (y - cy) * k]);
+}
+const triAngles = (A, B) => { const base = 10, b = base * Math.sin(rad(B)) / Math.sin(rad(180 - A - B)); return fit([[0, 0], [base, 0], [b * Math.cos(rad(A)), b * Math.sin(rad(A))]]); };
+const names = (pts, list = ["A", "B", "C"]) => pts.map((p, i) => text(p[0] + (p[0] < 320 ? -16 : 16), p[1] + (p[1] < 180 ? -10 : 20), list[i])).join("");
+
+LABS.triangle = (c) => {
+  const two = [P("a", "∠A", 20, 100, 50, 5), P("b", "∠B", 20, 75, 60, 5)];
+  if (c.mode === "sum" || c.mode === "exterior") return { hint: c.mode === "sum" ? "Гурвалжны дотоод өнцгүүдийн нийлбэр 180°." : "Гадаад өнцөг нь түүнтэй хамар бус хоёр дотоод өнцгийн нийлбэртэй тэнцүү.", params: two,
+    draw(v) { const p = triAngles(v.a, v.b); return { svg: poly(p) + names(p) + (c.mode === "exterior" ? line(p[1][0], p[1][1], p[1][0] + 50, p[1][1], "#ea580c", 3) : "") + text(320, 345, `∠A = ${v.a}°, ∠B = ${v.b}°`), facts: F(["∠C", `180° − ${v.a}° − ${v.b}° = ${180 - v.a - v.b}°`], ["B орой дахь гадаад өнцөг", `${v.a}° + ${180 - v.a - v.b}° = ${180 - v.b}°`]) }; },
+    task: (v) => c.mode === "sum" ? { q: `∠A = ${v.a}°, ∠B = ${v.b}°. ∠C = ?`, a: 180 - v.a - v.b } : { q: `∠A = ${v.a}°, ∠C = ${180 - v.a - v.b}°. B орой дахь гадаад өнцөг?`, a: 180 - v.b } };
+  const sides = [P("a", "a тал", 2, 15, 6), P("b", "b тал", 2, 15, 8), P("c", "c тал", 2, 20, 10)];
+  const can = (v) => v.a + v.b > v.c && v.a + v.c > v.b && v.b + v.c > v.a;
+  const bySides = (v) => { const x = (v.c * v.c + v.b * v.b - v.a * v.a) / (2 * v.c); return fit([[0, 0], [v.c, 0], [x, Math.sqrt(Math.max(0, v.b * v.b - x * x))]]); };
+  if (c.mode === "inequality" || c.mode === "sss") return { hint: c.mode === "sss" ? "Тэнцүүгийн ТТТ шинж: гурван тал нь харгалзан тэнцүү гурвалжнууд тэнцүү." : "Дурын хоёр талын нийлбэр гуравдахаасаа их байх ёстой.", params: sides,
+    draw(v) { if (!can(v)) { const u = 500 / Math.max(v.a, v.b, v.c, v.a + v.b, v.a + v.c, v.b + v.c), part = (x, y, n, col, name) => line(x, y, x + n * u, y, col, 8) + text(x + n * u / 2, y - 14, `${name} = ${n}`); const [s, m, l] = [["a", v.a], ["b", v.b], ["c", v.c]].sort((x, y) => x[1] - y[1]); return { svg: part(70, 130, l[1], "#17233c", l[0]) + part(70, 210, s[1], "#7c3aed", s[0]) + part(70 + s[1] * u, 210, m[1], "#ea580c", m[0]) + text(320, 300, "талууд нийлэхгүй: гурвалжин үүсэхгүй"), facts: F(["Дүгнэлт", "гурвалжин үүсэхгүй"]) }; } const p = bySides(v); return { svg: poly(p) + names(p) + (c.mode === "sss" ? poly(p.map(([x, y]) => [x + 40, y - 26]), "none", "#ea580c", 'stroke-dasharray="6 5"') : ""), facts: F(["Дүгнэлт", "гурвалжин үүснэ"], ["Периметр", v.a + v.b + v.c], ["Төрөл", v.a === v.b && v.b === v.c ? "зөв" : v.a === v.b || v.b === v.c || v.a === v.c ? "адил хажуут" : "элдэв талт"]) }; },
+    task: (v) => yesNo(`${v.a}, ${v.b}, ${v.c} урттай талуудаар гурвалжин байгуулж болох уу?`, can(v)) };
+  if (c.mode === "sas") return { hint: "Хоёр тал ба хоорондын өнцөг өгөгдвөл гурвалжин нэг утгатай байгуулагдана (ТӨТ).", params: [P("a", "AB", 3, 15, 8), P("b", "AC", 3, 15, 6), P("g", "∠A", 20, 150, 60, 5)],
+    draw(v) { const p = fit([[0, 0], [v.a, 0], [v.b * Math.cos(rad(v.g)), v.b * Math.sin(rad(v.g))]]), bc = Math.sqrt(v.a * v.a + v.b * v.b - 2 * v.a * v.b * Math.cos(rad(v.g))); return { svg: poly(p) + names(p) + text(320, 345, `AB = ${v.a}, AC = ${v.b}, ∠A = ${v.g}°`), facts: F(["BC тал (хэмжилтээр)", show(bc, 1)], ["Периметр", show(v.a + v.b + bc, 1)]) }; },
+    task: (v) => ({ q: `∠A = ${v.g}°, AB = AC = ${v.a}. ∠B хэдэн градус вэ?`, a: (180 - v.g) / 2 }) };
+  const shape = [P("w", "Суурь AB", 6, 24, 16), P("x", "C оройн хэвтээ байрлал", 0, 24, 6), P("h", "Өндөр", 4, 18, 12)];
+  const pts = (v) => fit([[0, 0], [v.w, 0], [v.x, v.h]]);
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  if (c.mode === "midline") return { hint: "Дундаж шугам хоёр талын дундаж цэгийг холбоно; гуравдах талтай параллель, хагастай тэнцүү.", params: shape,
+    draw(v) { const p = pts(v), m = mid(p[0], p[2]), n = mid(p[1], p[2]); return { svg: poly(p) + names(p) + line(...m, ...n, "#ea580c", 4) + dot(...m) + dot(...n), facts: F(["Суурь", v.w], ["Дундаж шугам", `${v.w} : 2 = ${show(v.w / 2)}`]) }; },
+    task: (v) => ({ q: `Суурь ${v.w} см. Түүнтэй параллель дундаж шугам хэдэн см вэ?`, a: v.w / 2 }) };
+  if (c.mode === "median") return { hint: "Гурван медиан нэг цэгт (хүндийн төв) огтлолцож, оройгоосоо 2 : 1 харьцаагаар хуваагдана. Биссектрис эсрэг талыг хажуу талуудын харьцаагаар хуваана.", params: [...shape, P("m", "Медианы урт", 3, 30, 12, 3)],
+    draw(v) { const p = pts(v), o = [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3]; return { svg: poly(p) + names(p) + [0, 1, 2].map((i) => line(...p[i], ...mid(p[(i + 1) % 3], p[(i + 2) % 3]), COLORS[i + 1], 2.5)).join("") + dot(...o, "#17233c"), facts: F([`${v.m} урттай медиан`, `оройгоос ${show(v.m * 2 / 3)}, талаас ${show(v.m / 3)}`], ["Биссектрисийн чанар", "BD : DC = AB : AC"]) }; },
+    task: (v) => ({ q: `Медианы урт ${v.m}. Оройгоос огтлолцлын цэг хүртэл хэд вэ?`, a: v.m * 2 / 3 }) };
+  if (c.mode === "pythagoras") return { hint: "Тэгш өнцөгт гурвалжинд c² = a² + b².", params: [P("a", "Катет a", 3, 15, 6), P("b", "Катет b", 4, 20, 8)],
+    draw(v) { const k = Math.min(340 / (v.a + 2 * v.b), 560 / (2 * v.a + v.b)), x = 320 - v.b * k / 2, y = 10 + (v.a + v.b) * k, A = [x, y - v.a * k], B = [x + v.b * k, y], C = [x, y], n = [v.a * k, -v.b * k]; return { svg: rect(x - v.a * k, y - v.a * k, v.a * k, v.a * k, "#fdba74") + rect(x, y, v.b * k, v.b * k, "#86efac") + poly([A, B, [B[0] + n[0], B[1] + n[1]], [A[0] + n[0], A[1] + n[1]]], "#c4b5fd") + poly([A, B, C], "#fff") + text(x - v.a * k / 2, y - v.a * k / 2, `${v.a * v.a}`) + text(x + v.b * k / 2, y + v.b * k / 2, `${v.b * v.b}`), facts: F(["a² + b²", `${v.a * v.a} + ${v.b * v.b} = ${v.a * v.a + v.b * v.b}`], ["Гипотенуз c", show(Math.hypot(v.a, v.b))]) }; },
+    task: (v) => ({ q: `Катетууд ${v.a} ба ${v.b}. Гипотенуз (2 орноор)?`, a: Math.hypot(v.a, v.b), tol: .02 }) };
+  if (c.mode === "trig") return { hint: "sin α = эсрэг катет : гипотенуз, cos α = налсан катет : гипотенуз, tg α = эсрэг : налсан.", params: [P("a", "α өнцөг", 15, 75, 30, 5), P("c", "Гипотенуз", 4, 20, 10)],
+    draw(v) { const x = v.c * Math.cos(rad(v.a)), y = v.c * Math.sin(rad(v.a)), p = fit([[0, 0], [x, 0], [x, y]]); return { svg: poly(p) + names(p, ["α", "", ""]) + text(320, 345, `налсан ${show(x)}, эсрэг ${show(y)}, гипотенуз ${v.c}`), facts: F(["sin α", show(Math.sin(rad(v.a)), 3)], ["cos α", show(Math.cos(rad(v.a)), 3)], ["tg α", show(Math.tan(rad(v.a)), 3)]) }; },
+    task: (v) => ({ q: `α = ${v.a}°, гипотенуз ${v.c}. Эсрэг катетыг 1 орноор ол.`, a: v.c * Math.sin(rad(v.a)), tol: .11 }) };
+  return { hint: c.mode === "thales" ? "Фалесын теорем: параллель шулуунууд өнцгийн талуудыг пропорционал хэрчмүүдэд хуваана." : "Төсөөтэй гурвалжны харгалзах талууд пропорционал, талбай нь k² дахин ялгаатай.", params: [P("k", "Төсөөгийн коэффициент", 2, 5, 2), P("a", "Жижиг талын урт", 2, 12, 4), P("b", "Нөгөө тал", 2, 12, 6)],
+    draw(v) { const small = 260 / v.k; const A = [90, 310], B = [550, 310], C = [260, 50], on = (p, t) => [A[0] + (p[0] - A[0]) * t, A[1] + (p[1] - A[1]) * t]; return { svg: poly([A, B, C]) + poly([A, on(B, 1 / v.k), on(C, 1 / v.k)], "#fdba74", "#ea580c") + names([A, B, C]) + text(320, 345, `коэффициент k = ${v.k}`), facts: F(["Харгалзах талууд", `${v.a} → ${v.a * v.k}, ${v.b} → ${v.b * v.k}`], ["Периметрийн харьцаа", v.k], ["Талбайн харьцаа", v.k ** 2], ["Туслах дүрс", `суурийн хэмжээ ${show(small, 0)}`]) }; },
+    task: (v) => pick([{ q: `k = ${v.k}. Жижиг гурвалжны ${v.a} талд харгалзах том тал?`, a: v.a * v.k }, { q: `k = ${v.k}. Талбайнууд хэд дахин ялгаатай вэ?`, a: v.k ** 2 }]) };
+};
+
+const regular = (n, cx = 320, cy = 180, rr = 140, turn = 0) => Array.from({ length: n }, (_, i) => [cx + rr * Math.cos(rad(90 + turn + i * 360 / n)), cy - rr * Math.sin(rad(90 + turn + i * 360 / n))]);
+LABS.polygon = (c) => {
+  if (c.mode === "quad") return { hint: "Параллелограмм: эсрэг талууд тэнцүү, эсрэг өнцгүүд тэнцүү, диагоналиуд огтлолцлын цэгээрээ таллагдана.", params: [P("a", "Суурь", 4, 16, 10), P("b", "Хажуу тал", 3, 12, 6), P("g", "Өнцөг", 40, 140, 70, 5)],
+    draw(v) { const dx = v.b * Math.cos(rad(v.g)), dy = v.b * Math.sin(rad(v.g)), p = fit([[0, 0], [v.a, 0], [v.a + dx, dy], [dx, dy]]); const kind = v.g === 90 ? (v.a === v.b ? "квадрат" : "тэгш өнцөгт") : v.a === v.b ? "ромб" : "параллелограмм"; return { svg: poly(p) + names(p, ["A", "B", "C", "D"]) + line(...p[0], ...p[2], "#ea580c") + line(...p[1], ...p[3], "#16a34a"), facts: F(["Төрөл", kind], ["Өнцгүүд", `${v.g}°, ${180 - v.g}°, ${v.g}°, ${180 - v.g}°`], ["Периметр", 2 * (v.a + v.b)]) }; },
+    task: (v) => pick([{ q: `Параллелограммын нэг өнцөг ${v.g}°. Зэргэлдээ өнцөг?`, a: 180 - v.g }, { q: `Параллелограммын талууд ${v.a}, ${v.b}. Периметр?`, a: 2 * (v.a + v.b) }]) };
+  if (c.mode === "quadsum") return { hint: "Дөрвөн өнцөгтийг диагоналиар хоёр гурвалжин болгоно: нийлбэр 360°.", params: [P("a", "∠A", 70, 110, 80, 5), P("b", "∠B", 70, 110, 90, 5), P("g", "∠C", 70, 110, 100, 5)],
+    draw(v) { const d = 360 - v.a - v.b - v.g, B = [10, 0], dirB = rad(180 - v.b), C = [10 + 7 * Math.cos(dirB), 7 * Math.sin(dirB)], dirC = dirB + rad(180 - v.g), t = (C[0] * Math.sin(rad(v.a)) - C[1] * Math.cos(rad(v.a))) / Math.sin(dirC - rad(v.a)) , D = [C[0] + t * Math.cos(dirC), C[1] + t * Math.sin(dirC)], p = fit([[0, 0], B, C, D]); return { svg: poly(p) + names(p, ["A", "B", "C", "D"]) + line(...p[0], ...p[2], "#ea580c", 2, 'stroke-dasharray="6 4"'), facts: F(["∠D", `360° − ${v.a}° − ${v.b}° − ${v.g}° = ${d}°`]) }; },
+    task: (v) => ({ q: `∠A = ${v.a}°, ∠B = ${v.b}°, ∠C = ${v.g}°. ∠D = ?`, a: 360 - v.a - v.b - v.g }) };
+  if (c.mode === "regular") return { hint: "Зөв n өнцөгтийг тойрогт багтаан байгуулна: төв өнцөг 360° : n. Зөв зургаан өнцөгтийн тал a = R.", params: [P("n", "Талын тоо n", 3, 12, 6)],
+    draw(v) { const p = regular(v.n); return { svg: circle(320, 180, 140, "none", "#a78bfa", 2) + poly(p, "rgba(196,181,253,.5)") + p.map((q) => line(320, 180, ...q, "#ea580c", 1.5) + dot(...q)).join("") + text(320, 350, `төв өнцөг ${show(360 / v.n)}°`), facts: F(["Төв өнцөг", `360° : ${v.n} = ${show(360 / v.n)}°`], ["Дотоод өнцөг", `${show(180 - 360 / v.n)}°`], ["R = 1 үед тал", show(2 * Math.sin(Math.PI / v.n), 3)]) }; },
+    task: (v) => ({ q: `Зөв ${v.n} өнцөгтийн төв өнцөг хэдэн градус вэ? (2 орноор)`, a: 360 / v.n, tol: .02 }) };
+  return { hint: c.mode === "diagonals" ? "n өнцөгтийн диагоналийн тоо n(n−3)/2." : "n өнцөгтийн дотоод өнцгүүдийн нийлбэр (n−2)·180°, гадаад өнцгүүдийн нийлбэр 360°.", params: [P("n", "Талын тоо n", 3, 12, 5)],
+    draw(v) { const p = regular(v.n); let s = poly(p); if (c.mode === "diagonals") { for (let i = 0; i < v.n; i++) for (let j = i + 2; j < v.n; j++) if (!(i === 0 && j === v.n - 1)) s += line(...p[i], ...p[j], "#ea580c", 1.2); } else for (let i = 2; i < v.n - 1; i++) s += line(...p[0], ...p[i], "#ea580c", 2, 'stroke-dasharray="6 4"'); return { svg: s + p.map((q) => dot(...q)).join(""), facts: F(["Дотоод өнцгүүдийн нийлбэр", `${(v.n - 2) * 180}°`], ["Зөв олон өнцөгтийн нэг өнцөг", `${show((v.n - 2) * 180 / v.n)}°`], ["Нэг гадаад өнцөг", `${show(360 / v.n)}°`], ["Диагоналийн тоо", v.n * (v.n - 3) / 2]) }; },
+    task: (v) => c.mode === "diagonals" ? { q: `${v.n} өнцөгт хэдэн диагональтай вэ?`, a: v.n * (v.n - 3) / 2 } : pick([{ q: `${v.n} өнцөгтийн дотоод өнцгүүдийн нийлбэр?`, a: (v.n - 2) * 180 }, { q: `Зөв ${v.n} өнцөгтийн нэг гадаад өнцөг (2 орноор)?`, a: 360 / v.n, tol: .02 }]) };
+};
+
+LABS.circle = (c) => {
+  if (c.mode === "measure") return { hint: "Тойргийн урт C = 2πr, дугуйн талбай S = πr². π ≈ 3.14.", params: [P("r", "Радиус r", 1, 14, 5)],
+    draw(v) { const k = 10; return { svg: circle(320, 175, v.r * k, "#ede9fe", "#7c3aed", 3) + line(320, 175, 320 + v.r * k, 175, "#ea580c", 3) + text(320 + v.r * k / 2, 165, `r = ${v.r}`) + text(320, 345, `d = ${2 * v.r}`), facts: F(["Тойргийн урт", `2 · 3.14 · ${v.r} = ${show(6.28 * v.r)}`], ["Талбай", `3.14 · ${v.r}² = ${show(3.14 * v.r * v.r)}`]) }; },
+    task: (v) => pick([{ q: `r = ${v.r}. Тойргийн урт? (π ≈ 3.14)`, a: 6.28 * v.r, tol: .05 }, { q: `r = ${v.r}. Дугуйн талбай? (π ≈ 3.14)`, a: 3.14 * v.r * v.r, tol: .1 }]) };
+  if (c.mode === "line") return { hint: "Төвөөс шулуун хүртэлх зай d ба радиус r-ийг харьцуул: d < r огтлогч, d = r шүргэгч, d > r огтлолцохгүй.", params: [P("r", "Радиус r", 3, 10, 7), P("d", "Зай d", 0, 13, 4)],
+    draw(v) { const k = 12, cy = 130; const rel = v.d < v.r ? "огтлогч (2 цэг)" : v.d === v.r ? "шүргэгч (1 цэг)" : "огтлолцохгүй"; return { svg: circle(320, cy, v.r * k, "#ede9fe", "#7c3aed", 3) + dot(320, cy) + line(60, cy + v.d * k, 580, cy + v.d * k, "#ea580c", 3) + line(320, cy, 320, cy + v.d * k, "#17233c", 1.5, 'stroke-dasharray="5 4"') + text(320, 350, rel), facts: F(["Байршил", rel], ["Хөвчийн урт", v.d < v.r ? show(2 * Math.sqrt(v.r * v.r - v.d * v.d)) : "—"]) }; },
+    task: (v) => ({ q: `r = ${v.r}, d = ${v.d}. Шулуун тойрогтой хэдэн ерөнхий цэгтэй вэ?`, a: v.d < v.r ? 2 : v.d === v.r ? 1 : 0 }) };
+  if (c.mode === "chord") return { hint: "Төвөөс хөвч хүртэлх зай d: R² = d² + (c/2)². Шүргэгчийн урт: MA² = MO² − R².", params: [P("R", "Радиус R", 5, 13, 10), P("d", "Хөвч хүртэлх зай d", 0, 12, 6), P("m", "MO зай", 6, 26, 20)],
+    draw(v) { const d = Math.min(v.d, v.R - 1), k = 11, half = Math.sqrt(v.R * v.R - d * d), cx = 220, cy = 175, y = cy + d * k; const t = v.m > v.R ? Math.sqrt(v.m * v.m - v.R * v.R) : 0; return { svg: circle(cx, cy, v.R * k, "#f5f3ff", "#7c3aed", 3) + line(cx - half * k, y, cx + half * k, y, "#ea580c", 4) + line(cx, cy, cx, y, "#17233c", 2, 'stroke-dasharray="5 4"') + line(cx, cy, cx + half * k, y, "#16a34a", 3) + dot(cx, cy) + text(cx, 345, `R = ${v.R}, d = ${d}`) + text(500, 150, `c = ${show(2 * half)}`) + text(500, 210, t ? `шүргэгч ${show(t)}` : "M дотор байна"), facts: F(["Хөвчийн урт", `2·√(${v.R}² − ${d}²) = ${show(2 * half)}`], ["Шүргэгчийн урт", t ? show(t) : "M тойргийн гадна байх ёстой"]) }; },
+    task(v) { const d = Math.min(v.d, v.R - 1); return { q: `R = ${v.R}, хөвч хүртэлх зай ${d}. Хөвчийн урт (2 орноор)?`, a: 2 * Math.sqrt(v.R * v.R - d * d), tol: .02 }; } };
+  return { hint: "Тойрогт багтсан өнцөг нь ижил нумд тулсан төв өнцгийн хагас. Диаметрт тулсан багтсан өнцөг 90°.", params: [P("a", "Төв өнцөг", 20, 180, 100, 10)],
+    draw(v) { const on = (a) => [320 + 145 * Math.cos(rad(a)), 180 - 145 * Math.sin(rad(a))], A = on(270 - v.a / 2), B = on(270 + v.a / 2), C = on(90); return { svg: circle(320, 180, 145, "#f5f3ff", "#7c3aed", 3) + path(`M${A} L320,180 L${B}`, "#ea580c") + path(`M${A} L${C} L${B}`, "#16a34a") + dot(320, 180) + names([A, B, C]) + text(320, 210, `${v.a}°`) + text(320, 75, `${v.a / 2}°`), facts: F(["Төв өнцөг", `${v.a}°`], ["Багтсан өнцөг", `${v.a / 2}°`], ["Нум", `${v.a}°`]) }; },
+    task: (v) => pick([{ q: `Төв өнцөг ${v.a}°. Ижил нумд тулсан багтсан өнцөг?`, a: v.a / 2 }, { q: `Багтсан өнцөг ${v.a / 2}°. Ижил нумд тулсан төв өнцөг?`, a: v.a }]) };
+};
+
+LABS.solids = (c) => {
+  const box = (a, b, h, x = 200, y = 300) => { const k = Math.min(22, 220 / Math.max(a + b * .5, h + b * .4)); const A = a * k, H = h * k, dx = b * k * .55, dy = b * k * .4; return poly([[x, y - H], [x + dx, y - H - dy], [x + A + dx, y - H - dy], [x + A, y - H]], "#ddd6fe") + poly([[x + A, y - H], [x + A + dx, y - H - dy], [x + A + dx, y - dy], [x + A, y]], "#a78bfa") + rect(x, y - H, A, H, "#c4b5fd", "#7c3aed", 'stroke-width="2.5"') + text(x + A / 2, y + 22, a) + text(x - 14, y - H / 2, h) + text(x + A + dx / 2 + 18, y - dy / 2 + 10, b); };
+  const abc = [P("a", "Урт a", 2, 12, 6), P("b", "Өргөн b", 2, 10, 4), P("h", "Өндөр h", 2, 12, 5)];
+  if (c.mode === "box" || c.mode === "surface" || c.mode === "volume") return { hint: "Параллелепипед: V = abh, гадаргуу S = 2(ab + ah + bh).", params: abc,
+    draw: (v) => ({ svg: box(v.a, v.b, v.h), facts: F(["Эзлэхүүн", `${v.a}·${v.b}·${v.h} = ${v.a * v.b * v.h}`], ["Гадаргуу", `2(${v.a * v.b} + ${v.a * v.h} + ${v.b * v.h}) = ${2 * (v.a * v.b + v.a * v.h + v.b * v.h)}`], ["Нийлмэл биет (хоёр ийм биет)", `V = ${2 * v.a * v.b * v.h}`]) }),
+    task: (v) => c.mode === "surface" ? { q: `${v.a}×${v.b}×${v.h} параллелепипедийн гадаргуугийн талбай?`, a: 2 * (v.a * v.b + v.a * v.h + v.b * v.h) } : c.mode === "volume" ? { q: `${v.a}×${v.b}×${v.h} параллелепипедийн эзлэхүүн?`, a: v.a * v.b * v.h } : pick([{ q: `${v.a}×${v.b}×${v.h} биетийн эзлэхүүн?`, a: v.a * v.b * v.h }, { q: `${v.a}×${v.b}×${v.h} биетийн гадаргуугийн талбай?`, a: 2 * (v.a * v.b + v.a * v.h + v.b * v.h) }]) };
+  if (c.mode === "euler") return { hint: "Эйлерийн томьёо: орой − ирмэг + талс = 2.", params: [P("n", "Суурийн талын тоо", 3, 8, 4), P("t", "1 призм, 2 пирамид", 1, 2, 1)],
+    draw(v) { const base = regular(v.n, 320, 0, 130, 17).map(([x, y]) => [x, 260 + y * .28]), top = base.map(([x, y]) => [x, y - 150]), apex = [320, 50]; let s = poly(base, "#ede9fe"); if (v.t === 1) s += poly(top, "rgba(196,181,253,.5)") + base.map((p, i) => line(...p, ...top[i], "#7c3aed")).join(""); else s += base.map((p) => line(...p, ...apex, "#7c3aed")).join("") + dot(...apex); const O = v.t === 1 ? 2 * v.n : v.n + 1, I = v.t === 1 ? 3 * v.n : 2 * v.n, T = v.t === 1 ? v.n + 2 : v.n + 1; return { svg: s + base.map((p) => dot(...p, "#7c3aed", 4)).join(""), facts: F(["Орой", O], ["Ирмэг", I], ["Талс", T], ["О − И + Т", O - I + T]) }; },
+    task(v) { const prism = v.t === 1, list = [["орой", prism ? 2 * v.n : v.n + 1], ["ирмэг", prism ? 3 * v.n : 2 * v.n], ["талс", prism ? v.n + 2 : v.n + 1]], [w, n] = pick(list); return { q: `${v.n} өнцөгт ${prism ? "призм" : "пирамид"} хэдэн ${w}тэй вэ?`, a: n }; } };
+  if (c.mode === "prismcyl") return { hint: "Призм, цилиндрийн эзлэхүүн V = S суурь · h. Цилиндр: S = 2πr² + 2πrh.", params: [P("r", "Радиус r", 1, 9, 4), P("h", "Өндөр h", 2, 15, 8)],
+    draw(v) { const w = v.r * 15, h = v.h * 14, y = 300; return { svg: rect(320 - w, y - h, 2 * w, h, "#c4b5fd", "none") + line(320 - w, y, 320 - w, y - h) + line(320 + w, y, 320 + w, y - h) + `<ellipse cx="320" cy="${y}" rx="${w}" ry="${w * .28}" fill="#c4b5fd" stroke="#7c3aed" stroke-width="2"/><ellipse cx="320" cy="${y - h}" rx="${w}" ry="${w * .28}" fill="#ddd6fe" stroke="#7c3aed" stroke-width="2"/>` + text(320, 352, `r = ${v.r}, h = ${v.h}`), facts: F(["Эзлэхүүн", `3.14·${v.r}²·${v.h} = ${show(3.14 * v.r ** 2 * v.h)}`], ["Гадаргуу", show(6.28 * v.r * (v.r + v.h))]) }; },
+    task: (v) => ({ q: `Цилиндр: r = ${v.r}, h = ${v.h}. Эзлэхүүн? (π ≈ 3.14)`, a: 3.14 * v.r ** 2 * v.h, tol: .2 }) };
+  if (c.mode === "pyramid") return { hint: "Квадрат суурьтай пирамидын гадаргуу = a² + 4·(a·l/2). Призмийн гадаргуу = 2·суурь + хажуу гадаргуу.", params: [P("a", "Суурийн тал a", 2, 14, 6), P("l", "Апофем l", 3, 16, 8)],
+    draw(v) { const k = Math.min(12, 150 / (v.a / 2 + v.l)), s = v.a * k, L = v.l * k, x = 320 - s / 2, y = 180 - s / 2; return { svg: rect(x, y, s, s, "#c4b5fd") + poly([[x, y], [x + s, y], [320, y - L]]) + poly([[x, y + s], [x + s, y + s], [320, y + s + L]]) + poly([[x, y], [x, y + s], [x - L, 180]]) + poly([[x + s, y], [x + s, y + s], [x + s + L, 180]]) + text(320, 186, `a = ${v.a}`), facts: F(["Суурь", v.a ** 2], ["Хажуу гадаргуу", 2 * v.a * v.l], ["Бүтэн гадаргуу", v.a ** 2 + 2 * v.a * v.l], ["Дэлгэмэл", "зурагт задалж харуулав"]) }; },
+    task: (v) => ({ q: `Суурийн тал ${v.a}, апофем ${v.l} зөв дөрвөн өнцөгт пирамидын бүтэн гадаргуу?`, a: v.a ** 2 + 2 * v.a * v.l }) };
+  if (c.mode === "symmetry") return { hint: "Куб 9 тэгш хэмийн хавтгайтай, куб биш тэгш өнцөгт параллелепипед (гурван хэмжээ ялгаатай) 3 хавтгайтай.", params: [...abc, P("k", "Харуулах хавтгай: 1, 2, 3", 1, 3, 1)],
+    draw(v) { const k = Math.min(22, 220 / Math.max(v.a + v.b * .5, v.h + v.b * .4)), A = v.a * k, H = v.h * k, dx = v.b * k * .55, dy = v.b * k * .4, x = 200, y = 300; const plane3 = [[[x + A / 2, y], [x + A / 2 + dx, y - dy], [x + A / 2 + dx, y - H - dy], [x + A / 2, y - H]], [[x, y - H / 2], [x + A, y - H / 2], [x + A + dx, y - H / 2 - dy], [x + dx, y - H / 2 - dy]], [[x + dx / 2, y - dy / 2], [x + A + dx / 2, y - dy / 2], [x + A + dx / 2, y - H - dy / 2], [x + dx / 2, y - H - dy / 2]]]; const cube = v.a === v.b && v.b === v.h; return { svg: box(v.a, v.b, v.h) + poly(plane3[v.k - 1], "rgba(234,88,12,.45)", "#c2410c"), facts: F(["Биет", cube ? "куб" : "параллелепипед"], ["Тэгш хэмийн хавтгайн тоо", cube ? 9 : v.a === v.b || v.b === v.h || v.a === v.h ? 5 : 3], ["Кубын ирмэг бүрд", "3 параллель, 4 огтлолцсон, 4 солбисон ирмэг"]) }; },
+    task: (v) => pick([{ q: "Куб хэдэн тэгш хэмийн хавтгайтай вэ?", a: 9 }, { q: `${v.a}, ${v.a + 1}, ${v.a + 3} хэмжээтэй параллелепипед хэдэн тэгш хэмийн хавтгайтай вэ?`, a: 3 }, { q: "Кубын нэг ирмэгтэй солбисон ирмэг хэд вэ?", a: 4 }]) };
+  return { hint: "Төсөөтэй биетүүд: уртын харьцаа k бол талбай k², эзлэхүүн k³ дахин. Суурьтай параллель огтлол суурьтайгаа төсөөтэй.", params: [P("k", "Коэффициент k", 1, 4, 2), P("a", "Жижиг кубын ирмэг", 1, 5, 3)],
+    draw(v) { const u = Math.min(14, 190 / (v.a * v.k)); const cube = (x, s) => rect(x, 290 - s, s, s, "#c4b5fd") + poly([[x, 290 - s], [x + s * .4, 290 - s * 1.3], [x + s * 1.4, 290 - s * 1.3], [x + s, 290 - s]], "#ddd6fe") + poly([[x + s, 290 - s], [x + s * 1.4, 290 - s * 1.3], [x + s * 1.4, 290 - s * .3], [x + s, 290]], "#a78bfa"); return { svg: cube(90, v.a * u) + cube(280, v.a * v.k * u) + text(120, 325, `a = ${v.a}`) + text(360, 325, `a = ${v.a * v.k}`), facts: F(["Гадаргуугийн харьцаа", `k² = ${v.k ** 2}`], ["Эзлэхүүний харьцаа", `k³ = ${v.k ** 3}`], ["Эзлэхүүнүүд", `${v.a ** 3} ба ${(v.a * v.k) ** 3}`]) }; },
+    task: (v) => pick([{ q: `Ирмэг ${v.k} дахин өсвөл эзлэхүүн хэд дахин өсөх вэ?`, a: v.k ** 3 }, { q: `Ирмэг ${v.k} дахин өсвөл гадаргуугийн талбай хэд дахин өсөх вэ?`, a: v.k ** 2 }]) };
+};
+
+LABS.transform = (c) => {
+  const shape = [[1, 1], [4, 1], [1, 3]];
+  const draw = (q, pts, fill, stroke, label) => poly(pts.map(([x, y]) => [q.x(x), q.y(y)]), fill, stroke) + pts.map(([x, y], i) => text(q.x(x) + 8, q.y(y) - 8, ["A", "B", "C"][i] + label, "start")).join("");
+  const rotate = ([x, y], a) => [r(x * Math.cos(rad(a)) - y * Math.sin(rad(a)), 4), r(x * Math.sin(rad(a)) + y * Math.cos(rad(a)), 4)];
+  const kinds = {
+    translate: { hint: "Параллел зөөлт: бүх цэг ижил вектороор шилжинэ: (x; y) → (x + a; y + b).", params: [P("a", "Хэвтээ зөөлт", -8, 5, -6), P("b", "Босоо зөөлт", -8, 5, 3)], map: (v) => ([x, y]) => [x + v.a, y + v.b], rule: (v) => `(x; y) → (x ${sign(v.a)}; y ${sign(v.b)})` },
+    twice: { hint: "Дараалсан хоёр зөөлт нэг зөөлттэй тэнцэнэ: векторууд нэмэгдэнэ.", params: [P("a", "1-р зөөлт x", -4, 3, -3), P("b", "1-р зөөлт y", -4, 3, 2), P("m", "2-р зөөлт x", -4, 3, -2), P("n", "2-р зөөлт y", -4, 3, -4)], map: (v) => ([x, y]) => [x + v.a + v.m, y + v.b + v.n], rule: (v) => `нийлбэр вектор (${show(v.a + v.m)}; ${show(v.b + v.n)})` },
+    axis: { hint: "Тэнхлэгийн тэгш хэм: Ox-ийн хувьд (x; −y), Oy-ийн хувьд (−x; y), y = x-ийн хувьд (y; x).", params: [P("t", "Тэнхлэг: 1 Ox, 2 Oy, 3 y = x", 1, 3, 2)], map: (v) => ([x, y]) => v.t === 1 ? [x, -y] : v.t === 2 ? [-x, y] : [y, x], rule: (v) => ["(x; y) → (x; −y)", "(x; y) → (−x; y)", "(x; y) → (y; x)"][v.t - 1] },
+    central: { hint: "Төвийн тэгш хэм: O төвийн хувьд (x; y) → (−x; −y). Энэ нь 180° эргүүлэлт.", params: [P("a", "Төвийн x", -2, 2, 0), P("b", "Төвийн y", -2, 2, 0)], map: (v) => ([x, y]) => [2 * v.a - x, 2 * v.b - y], rule: (v) => `(x; y) → (${show(2 * v.a)} − x; ${show(2 * v.b)} − y)` },
+    rotate: { hint: "O төвийг тойрсон эргүүлэлт: 90° бол (x; y) → (−y; x).", params: [P("a", "Эргэх өнцөг", 0, 360, 90, 90)], map: (v) => (p) => rotate(p, v.a), rule: (v) => `${v.a}° цагийн зүүний эсрэг` },
+    rotate2: { hint: "Дараалсан хоёр эргүүлэлт нэг эргүүлэлттэй тэнцэнэ: өнцгүүд нэмэгдэнэ.", params: [P("a", "1-р өнцөг", 0, 270, 90, 90), P("b", "2-р өнцөг", 0, 270, 180, 90)], map: (v) => (p) => rotate(p, v.a + v.b), rule: (v) => `нийт ${(v.a + v.b) % 360}° эргүүлэлт` },
+    homothety: { hint: "O төвтэй k коэффициенттэй гомотет: (x; y) → (kx; ky). Урт |k| дахин, талбай k² дахин.", params: [P("k", "Коэффициент k", -2, 2, 2)], map: (v) => ([x, y]) => [(v.k || 1) * x, (v.k || 1) * y], rule: (v) => `(x; y) → (${show(v.k || 1)}x; ${show(v.k || 1)}y)` },
+    mixed: { hint: "Дараалсан хувиргалт: эхлээд Oy-ийн хувьд тэгш хэм, дараа нь гомотет.", params: [P("k", "Гомотетийн коэффициент", 1, 2, 2), P("t", "Тэнхлэг: 1 Ox, 2 Oy", 1, 2, 2)], map: (v) => ([x, y]) => v.t === 1 ? [v.k * x, -v.k * y] : [-v.k * x, v.k * y], rule: (v) => `тэгш хэм, дараа нь k = ${v.k}` }
+  };
+  const k = kinds[c.mode];
+  return { hint: k.hint, params: k.params,
+    draw(v) { const q = plane(c.mode === "translate" || c.mode === "twice" ? 10 : 8), image = shape.map(k.map(v)); return { svg: q.s + draw(q, shape, "rgba(124,58,237,.25)", "#7c3aed", "") + draw(q, image, "rgba(234,88,12,.25)", "#ea580c", "′"), facts: F(["Дүрэм", k.rule(v)], ["A′, B′, C′", image.map((p) => `(${show(p[0])}; ${show(p[1])})`).join(", ")], ["Дүрсийн харьцаа", c.mode === "homothety" || c.mode === "mixed" ? `талбай ${show((v.k || 1) ** 2)} дахин` : "анхны дүрстэй тэнцүү"]) }; },
+    task(v) { const i = rnd(0, 2), axis = rnd(0, 1), image = k.map(v)(shape[i]); return { q: `${["A", "B", "C"][i]}(${shape[i].join("; ")}) цэгийн дүр (${k.rule(v)}): ${axis ? "y" : "x"} координат нь?`, a: image[axis] }; } };
+};
+
+LABS.vector = () => ({ hint: "Векторуудыг координатаар нь нэмнэ: (a; b) + (m; n) = (a + m; b + n). Урт |v| = √(x² + y²).",
+  params: [P("a", "u: x", -4, 4, 3), P("b", "u: y", -4, 4, 1), P("m", "v: x", -4, 4, 1), P("n", "v: y", -4, 4, 3)],
+  draw(v) { const q = plane(8), arrow = (x, y, u, w, col) => line(q.x(x), q.y(y), q.x(u), q.y(w), col, 3.5) + dot(q.x(u), q.y(w), col, 6); return { svg: q.s + arrow(0, 0, v.a, v.b, "#7c3aed") + arrow(v.a, v.b, v.a + v.m, v.b + v.n, "#ea580c") + arrow(0, 0, v.a + v.m, v.b + v.n, "#16a34a"), facts: F(["u + v", `(${show(v.a + v.m)}; ${show(v.b + v.n)})`], ["|u|", show(Math.hypot(v.a, v.b))], ["|u + v|", show(Math.hypot(v.a + v.m, v.b + v.n))]) }; },
+  task: (v) => pick([{ q: `u(${show(v.a)}; ${show(v.b)}), v(${show(v.m)}; ${show(v.n)}). u + v-ийн x координат?`, a: v.a + v.m }, { q: `u(${show(v.a)}; ${show(v.b)}) векторын урт (2 орноор)?`, a: Math.hypot(v.a, v.b), tol: .02 }]) });
+
+const hm = (m) => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+const clock = (cx, cy, m) => { let s = circle(cx, cy, 90, "#fff", "#7c3aed", 4); for (let i = 1; i <= 12; i++) s += text(cx + 70 * Math.sin(rad(i * 30)), cy - 70 * Math.cos(rad(i * 30)) + 5, i); const h = (m % 720) / 2, mm = (m % 60) * 6; return s + line(cx, cy, cx + 44 * Math.sin(rad(h)), cy - 44 * Math.cos(rad(h)), "#17233c", 6) + line(cx, cy, cx + 62 * Math.sin(rad(mm)), cy - 62 * Math.cos(rad(mm)), "#ea580c", 3) + dot(cx, cy, "#17233c"); };
+LABS.clock = (c) => {
+  if (c.mode === "zones") return { hint: "Цагийн бүсийн зөрүү Δ = z₂ − z₁. Хоёр дахь хотын цаг = эхний цаг + Δ. Валют: y = r·x.", params: [P("t", "1-р хотын цаг (минут)", 0, 1425, 600, 15), P("a", "1-р хотын бүс", -8, 12, 8), P("b", "2-р хотын бүс", -8, 12, 0), P("x", "Мөнгөн дүн (нэгж)", 10, 500, 100, 10), P("k", "Ханш r", 2, 40, 5)],
+    draw(v) { const t2 = v.t + (v.b - v.a) * 60; return { svg: clock(180, 150, v.t) + clock(460, 150, ((t2 % 1440) + 1440) % 1440) + text(180, 275, `${hm(v.t)} (UTC${v.a >= 0 ? "+" : "−"}${Math.abs(v.a)})`) + text(460, 275, `${hm(t2)} (UTC${v.b >= 0 ? "+" : "−"}${Math.abs(v.b)})`) + text(320, 335, `${v.x} нэгж × ${v.k} = ${v.x * v.k}`), facts: F(["Цагийн зөрүү", `${show(v.b - v.a)} цаг`], ["2-р хотод", hm(t2)], ["Хөрвүүлэлт", `${v.x} · ${v.k} = ${v.x * v.k}`]) }; },
+    task: (v) => pick([{ q: `UTC${show(v.a)} бүсэд ${Math.floor(v.t / 60)} цаг бол UTC${show(v.b)} бүсэд хэдэн цаг вэ? (0–23)`, a: ((Math.floor(v.t / 60) + v.b - v.a) % 24 + 24) % 24 }, { q: `Ханш ${v.k} бол ${v.x} нэгж валют хэдтэй тэнцэх вэ?`, a: v.x * v.k }]) };
+  return { hint: "24 цагийн системд үдээс хойших n цаг = n + 12. Үргэлжлэх хугацаа = төгсөх − эхлэх.", params: [P("s", "Эхлэх цаг (минут)", 0, 1425, 810, 5), P("d", "Үргэлжлэх (минут)", 5, 600, 95, 5)],
+    draw(v) { const e = v.s + v.d; return { svg: clock(180, 150, v.s) + clock(460, 150, e % 1440) + text(180, 280, `эхлэх ${hm(v.s)}`) + text(460, 280, `дуусах ${hm(e)}`) + text(320, 335, `${Math.floor(v.d / 60)} ц ${v.d % 60} мин`), facts: F(["24 цагаар", `${hm(v.s)} – ${hm(e)}`], ["12 цагаар эхлэх", `${v.s >= 720 ? "үдээс хойш" : "үдээс өмнө"} ${(Math.floor(v.s / 60) + 11) % 12 + 1}:${String(v.s % 60).padStart(2, "0")}`], ["Хугацаа", `${v.d} минут`]) }; },
+    task(v) { const n = rnd(1, 11); return pick([{ q: `${hm(v.s)}-д эхэлж ${hm(v.s + v.d)}-д дууссан. Хэдэн минут үргэлжилсэн бэ?`, a: v.d }, { q: `Үдээс хойш ${n} цаг 24 цагийн системд хэдэн цаг вэ?`, a: n + 12 }]); } };
+};
+
+LABS.units = (c) => {
+  const sets = {
+    metric: [["км → м", "км", "м", 1000], ["м → см", "м", "см", 100], ["т → кг", "т", "кг", 1000], ["кг → г", "кг", "г", 1000], ["л → мл", "л", "мл", 1000]],
+    area: [["м² → дм²", "м²", "дм²", 100], ["дм² → см²", "дм²", "см²", 100], ["га → м²", "га", "м²", 10000], ["км² → га", "км²", "га", 100], ["ар → м²", "ар", "м²", 100]],
+    areavolume: [["м² → см²", "м²", "см²", 10000], ["га → м²", "га", "м²", 10000], ["м³ → л", "м³", "л", 1000], ["дм³ → см³", "дм³", "см³", 1000], ["м³ → см³", "м³", "см³", 1000000]],
+    mongol: [["сөөм → см", "сөөм", "см", 16], ["төө → см", "төө", "см", 18], ["тохой → см", "тохой", "см", 32], ["лан → цэн", "лан", "цэн", 10]],
+    length: [["км → м", "км", "м", 1000], ["м → мм", "м", "мм", 1000], ["км² → м²", "км²", "м²", 1000000], ["см² → мм²", "см²", "мм²", 100]],
+    speed: [["м/с → км/ц", "м/с", "км/ц", 3.6], ["км → м", "км", "м", 1000], ["ц → мин", "ц", "мин", 60], ["мин → с", "мин", "с", 60]]
+  };
+  const set = sets[c.mode];
+  return { hint: "Том нэгжээс жижиг рүү шилжихэд үржинэ, жижгээс том руу хуваана.", params: [P("t", `Хөрвүүлэлт: ${set.map((s, i) => `${i + 1}) ${s[0]}`).join(", ")}`, 1, set.length, 1), P("x", "Хэмжээ", 1, 50, 5)],
+    draw(v) { const [, from, to, k] = set[v.t - 1]; return { svg: rect(70, 130, 180, 100, "#c4b5fd", "#7c3aed", 'rx="16"') + text(160, 187, `${v.x} ${from}`) + path("M270 180h100m-16 -12l16 12l-16 12", "#ea580c") + text(320, 155, `× ${k}`) + rect(390, 130, 200, 100, "#fdba74", "#c2410c", 'rx="16"') + text(490, 187, `${show(v.x * k)} ${to}`), facts: F(["Харьцаа", `1 ${from} = ${k} ${to}`], ["Хөрвүүлэлт", `${v.x} ${from} = ${show(v.x * k)} ${to}`]) }; },
+    task(v) { const [, from, to, k] = set[v.t - 1]; return pick([{ q: `${v.x} ${from} = ? ${to}`, a: v.x * k }, { q: `${show(v.x * k)} ${to} = ? ${from}`, a: v.x }]); } };
+};
+
+LABS.gauge = () => ({ hint: "Нэг зураасны утга = (B − A) : n. Заалт = A + k · зураасны утга.",
+  params: [P("A", "Эхний тоо A", 0, 50, 10, 10), P("w", "Хоёр тооны зөрүү B − A", 10, 100, 20, 10), P("n", "Хуваарийн тоо n", 2, 10, 5), P("k", "Зүү заасан зураас", 0, 10, 3)],
+  draw(v) { const k = Math.min(v.k, v.n), x = (i) => 80 + i * 480 / v.n; let s = line(80, 220, 560, 220, "#17233c", 4); for (let i = 0; i <= v.n; i++) s += line(x(i), 200, x(i), 240); s += text(80, 272, v.A) + text(560, 272, v.A + v.w) + path(`M${x(k)} 90v105m-10 -18l10 18l10 -18`, "#ea580c") + text(x(k), 75, "?"); return { svg: s, facts: F(["Зураасны утга", `${v.w} : ${v.n} = ${show(v.w / v.n)}`], ["Заалт", show(v.A + k * v.w / v.n)]) }; },
+  task(v) { return { q: `A = ${v.A}, B = ${v.A + v.w}, ${v.n} хуваарьтай. Зүү ${Math.min(v.k, v.n)}-р зураас дээр. Заалт?`, a: v.A + Math.min(v.k, v.n) * v.w / v.n, tol: .02 }; } });
+
+LABS.area = (c) => {
+  const cells = (w, h) => { const u = Math.min(40, 520 / w, 260 / h), x = 320 - w * u / 2, y = 40; let s = ""; for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) s += rect(x + j * u, y + i * u, u, u, "#ddd6fe", "#7c3aed"); return s; };
+  if (c.mode === "rect" || c.mode === "relation") return { hint: c.mode === "relation" ? "Периметр тогтмол үед тал өөрчлөгдөхөд талбай яаж өөрчлөгдөхийг ажигла." : "Тэгш өнцөгт: P = 2(a + b), S = ab.", params: c.mode === "relation" ? [P("a", "Тал a", 1, 15, 4), P("p", "Хагас периметр a + b", 16, 20, 16)] : [P("a", "Урт a", 1, 16, 8), P("b", "Өргөн b", 1, 12, 5)],
+    draw(v) { const b = c.mode === "relation" ? v.p - v.a : v.b; return { svg: cells(v.a, b) + text(320, 340, `${v.a} × ${b}`), facts: F(["Периметр", 2 * (v.a + b)], ["Талбай", v.a * b]) }; },
+    task(v) { const b = c.mode === "relation" ? v.p - v.a : v.b; return pick([{ q: `Талууд ${v.a}, ${b}. Талбай?`, a: v.a * b }, { q: `Талбай ${v.a * b}, нэг тал ${v.a}. Нөгөө тал?`, a: b }]); } };
+  if (c.mode === "trapezoid") return { hint: "Трапецын талбай S = (a + b)·h : 2.", params: [P("a", "Доод суурь a", 6, 20, 12), P("b", "Дээд суурь b", 2, 14, 6), P("h", "Өндөр h", 2, 12, 5)],
+    draw(v) { const p = fit([[0, 0], [v.a, 0], [(v.a - v.b) / 3 + v.b, v.h], [(v.a - v.b) / 3, v.h]]); return { svg: poly(p) + line(p[3][0], p[3][1], p[3][0], p[0][1], "#ea580c", 2, 'stroke-dasharray="6 4"') + text(320, 345, `a = ${v.a}, b = ${v.b}, h = ${v.h}`), facts: F(["Талбай", `(${v.a} + ${v.b})·${v.h} : 2 = ${show((v.a + v.b) * v.h / 2)}`], ["Дундаж шугам", show((v.a + v.b) / 2)]) }; },
+    task: (v) => ({ q: `Трапец: суурь ${v.a}, ${v.b}, өндөр ${v.h}. Талбай?`, a: (v.a + v.b) * v.h / 2 }) };
+  if (c.mode === "composite") return { hint: "Нийлмэл дүрсийг энгийн дүрсүүдэд хувааж талбайг нэмнэ: тэгш өнцөгт + гурвалжин.", params: [P("a", "Урт a", 4, 16, 10), P("b", "Өргөн b", 2, 10, 5), P("h", "Гурвалжны өндөр", 1, 8, 3)],
+    draw(v) { const p = fit([[0, 0], [v.a, 0], [v.a, v.b], [v.a / 2, v.b + v.h], [0, v.b]]); return { svg: poly(p) + line(...p[4], ...p[2], "#ea580c", 2, 'stroke-dasharray="6 4"') + text(320, 345, `a = ${v.a}, b = ${v.b}, h = ${v.h}`), facts: F(["Тэгш өнцөгт", v.a * v.b], ["Гурвалжин", show(v.a * v.h / 2)], ["Нийт", show(v.a * v.b + v.a * v.h / 2)]) }; },
+    task: (v) => ({ q: `Тэгш өнцөгт ${v.a}×${v.b} дээр суурь ${v.a}, өндөр ${v.h} гурвалжин. Нийт талбай?`, a: v.a * v.b + v.a * v.h / 2 }) };
+  return { hint: "Параллелограмм S = a·h, гурвалжин S = a·h : 2. Оройг хажуу тийш зөөхөд талбай өөрчлөгдөхгүй.", params: [P("a", "Суурь a", 3, 16, 10), P("h", "Өндөр h", 2, 12, 6), P("s", "Оройн хазайлт", 0, 10, 3), P("t", "1 гурвалжин, 2 параллелограмм", 1, 2, 1)],
+    draw(v) { const p = fit(v.t === 1 ? [[0, 0], [v.a, 0], [v.s, v.h]] : [[0, 0], [v.a, 0], [v.a + v.s, v.h], [v.s, v.h]]), top = p[p.length - 1]; return { svg: poly(p) + line(top[0], top[1], top[0], p[0][1], "#ea580c", 2.5, 'stroke-dasharray="6 4"') + text(320, 345, `a = ${v.a}, h = ${v.h}`), facts: F(["Талбай", v.t === 1 ? `${v.a}·${v.h} : 2 = ${show(v.a * v.h / 2)}` : `${v.a}·${v.h} = ${v.a * v.h}`]) }; },
+    task: (v) => ({ q: `${v.t === 1 ? "Гурвалжны" : "Параллелограммын"} суурь ${v.a}, өндөр ${v.h}. Талбай?`, a: v.t === 1 ? v.a * v.h / 2 : v.a * v.h }) };
+};
+
+LABS.motion = (c) => {
+  if (c.mode === "work") return { hint: "Ажлыг 1 гэвэл ажилчин нэг цагт 1/t хэсгийг хийнэ. Хамтдаа: 1/a + 1/b.", params: [P("a", "1-р ажилчны хугацаа, ц", 2, 20, 6), P("b", "2-р ажилчны хугацаа, ц", 2, 20, 12)],
+    draw(v) { const t = v.a * v.b / (v.a + v.b); return { svg: bar(60, 70, 520, 40, 1, v.a) + text(320, 60, `1-р: 1 цагт 1/${v.a}`) + bar(60, 160, 520, 40, 1, v.b, "#ea580c") + text(320, 150, `2-р: 1 цагт 1/${v.b}`) + rect(60, 250, 520, 40, "#fff") + rect(60, 250, 520 * (1 / v.a + 1 / v.b), 40, "#16a34a") + text(320, 320, "хамтдаа 1 цагт"), facts: F(["1 цагт хамт", frac(v.a + v.b, v.a * v.b)], ["Бүх ажил", `${frac(v.a * v.b, v.a + v.b)} цаг ≈ ${show(t)}`]) }; },
+    task: (v) => ({ q: `Нэг нь ${v.a} цагт, нөгөө нь ${v.b} цагт хийдэг ажлыг хамтдаа хэдэн цагт хийх вэ? (2 орноор)`, a: v.a * v.b / (v.a + v.b), tol: .02 }) };
+  if (c.mode === "vt") return { hint: "Хурд-хугацааны график доорх талбай нь туулсан зам. Налалт нь хурдатгал.", params: [P("v", "Дээд хурд, м/с", 5, 30, 20, 5), P("a", "Хурдлах хугацаа, с", 2, 10, 5), P("b", "Жигд явах, с", 2, 20, 10)],
+    draw(v) { const total = 2 * v.a + v.b, x = (t) => 70 + t / total * 520, y = (s) => 300 - s / 30 * 250; return { svg: line(70, 300, 610, 300) + line(70, 300, 70, 30) + poly([[x(0), y(0)], [x(v.a), y(v.v)], [x(v.a + v.b), y(v.v)], [x(total), y(0)]]) + text(x(v.a + v.b / 2), y(v.v) - 10, `${v.v} м/с`) + text(600, 330, "t, с") + text(x(v.a), 322, v.a) + text(x(v.a + v.b), 322, v.a + v.b) + text(x(total), 322, total), facts: F(["Нийт зам (талбай)", `${show(v.v * (v.a + v.b))} м`], ["Хурдатгал", `${v.v} : ${v.a} = ${show(v.v / v.a)} м/с²`], ["Дундаж хурд", show(v.v * (v.a + v.b) / total)]) }; },
+    task: (v) => ({ q: `0-ээс ${v.v} м/с хүртэл ${v.a} с хурдлаад ${v.b} с жигд явав. Эдгээр хугацаанд туулсан зам (м)?`, a: v.v * v.a / 2 + v.v * v.b }) };
+  return { hint: "Зам = хурд × хугацаа: s = vt. Зам-хугацааны графикийн налалт нь хурд.", params: [P("v", "1-р машины хурд, км/ц", 20, 100, 60, 10), P("u", "2-р машины хурд, км/ц", 20, 100, 40, 10), P("t", "Хугацаа, цаг", 1, 6, 3)],
+    draw(v) { const x = (t) => 70 + t / 6 * 520, y = (s) => 300 - s / 600 * 270; let s = line(70, 300, 610, 300) + line(70, 300, 70, 20); for (let i = 1; i <= 6; i++) s += text(x(i), 322, i); for (let i = 200; i <= 600; i += 200) s += text(60, y(i) + 5, i, "end"); return { svg: s + line(x(0), y(0), x(v.t), y(v.v * v.t), "#7c3aed", 4) + line(x(0), y(0), x(v.t), y(v.u * v.t), "#ea580c", 4) + dot(x(v.t), y(v.v * v.t)) + dot(x(v.t), y(v.u * v.t), "#ea580c") + text(600, 345, "t, ц"), facts: F(["1-р машины зам", `${v.v}·${v.t} = ${v.v * v.t} км`], ["2-р машины зам", `${v.u * v.t} км`], ["Эсрэг явбал хоорондын зай", `${(v.v + v.u) * v.t} км`], ["Ижил чигт явбал", `${Math.abs(v.v - v.u) * v.t} км`]) }; },
+    task: (v) => pick([{ q: `${v.v} км/ц хурдтай ${v.t} цагт хэдэн км явах вэ?`, a: v.v * v.t }, { q: `${v.v * v.t} км замыг ${v.t} цагт туулсан бол хурд?`, a: v.v }, { q: `Нэг цэгээс эсрэг чигт ${v.v}, ${v.u} км/ц. ${v.t} цагийн дараах зай?`, a: (v.v + v.u) * v.t }]) };
+};
+
+LABS.stats = (c) => {
+  const five = [1, 2, 3, 4, 5, 6].map((i) => P(`x${i}`, `${i}-р утга`, 0, 20, [7, 12, 9, 12, 5, 15][i - 1]));
+  const list = (v) => [v.x1, v.x2, v.x3, v.x4, v.x5, v.x6];
+  const mean = (a) => a.reduce((t, x) => t + x, 0) / a.length;
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const modes = (a) => { const n = {}; a.forEach((x) => n[x] = (n[x] || 0) + 1); const top = Math.max(...Object.values(n)); return top === 1 ? "байхгүй" : Object.keys(n).filter((k) => n[k] === top).join(", "); };
+  const average = { facts: (a) => F(["Дундаж", show(mean(a))], ["Медиан", show(median(a))], ["Моод", modes(a)], ["Далайц", Math.max(...a) - Math.min(...a)]), task: (a) => pick([{ q: `${a.join(", ")} өгөгдлийн арифметик дундаж (2 орноор)?`, a: mean(a), tol: .02 }, { q: `${a.join(", ")} өгөгдлийн медиан?`, a: median(a) }, { q: `${a.join(", ")} өгөгдлийн далайц?`, a: Math.max(...a) - Math.min(...a) }]) };
+  if (c.mode === "average") return { hint: "Дундаж = нийлбэр : тоо. Медиан = эрэмбэлсэн цувааны дунд утга. Далайц = их − бага.", params: five,
+    draw(v) { const a = list(v), y = 310 - mean(a) / 20 * 260; return { svg: bars(a, a.map((_, i) => i + 1), 20) + line(40, y, 620, y, "#17233c", 2, 'stroke-dasharray="7 5"') + text(610, y - 8, "дундаж", "end"), facts: average.facts(a) }; }, task: (v) => average.task(list(v)) };
+  if (c.mode === "pie") return { hint: "Дугуй диаграммд хэсэг бүрийн өнцөг = давтамж : нийт · 360°.", params: [P("a", "Хөл бөмбөг", 1, 20, 10), P("b", "Сагс", 1, 20, 6), P("d", "Волейбол", 1, 20, 4), P("t", "1 дугуй, 2 баганан диаграмм", 1, 2, 1)],
+    draw(v) { const a = [v.a, v.b, v.d], total = v.a + v.b + v.d, tags = ["хөл бөмбөг", "сагс", "волейбол"]; if (v.t === 2) return { svg: bars(a, tags, 20), facts: F(["Нийт", total]) }; let from = 0; const s = a.map((x, i) => { const to = from + x / total * 360, p = (g) => `${320 + 140 * Math.sin(rad(g))},${180 - 140 * Math.cos(rad(g))}`, out = path(`M320,180 L${p(from)} A140,140 0 ${to - from > 180 ? 1 : 0} 1 ${p(to)} Z`, "#fff", COLORS[i]) + text(320 + 175 * Math.sin(rad((from + to) / 2)), 185 - 165 * Math.cos(rad((from + to) / 2)), tags[i]); from = to; return out; }).join(""); return { svg: s, facts: F(["Нийт", total], ["Хөл бөмбөг", `${show(v.a / total * 100, 1)}%, ${show(v.a / total * 360, 1)}°`], ["Сагс", `${show(v.b / total * 100, 1)}%`], ["Волейбол", `${show(v.d / total * 100, 1)}%`]) }; },
+    task(v) { const total = v.a + v.b + v.d; return pick([{ q: `${v.a}, ${v.b}, ${v.d} сурагч. Эхний бүлгийн дугуй диаграмм дахь өнцөг (1 орноор)?`, a: v.a / total * 360, tol: .11 }, { q: `${v.a}, ${v.b}, ${v.d}: нийт хэдэн сурагч вэ?`, a: total }]); } };
+  if (c.mode === "tally") { const data = { rolls: [] }; const counts = () => [1, 2, 3, 4, 5, 6].map((i) => data.rolls.filter((x) => x === i).length); for (let i = 0; i < 20; i++) data.rolls.push(rnd(1, 6));
+    return { hint: "Шоо хаяж өгөгдөл цуглуул, давтамжийн хүснэгт, диаграмм болго. Харьцангуй давтамж = давтамж : нийт.", params: [P("n", "Нэг удаад хаях тоо", 5, 100, 20, 5), P("k", "Ажиглах нүд", 1, 6, 6)],
+      actions: [{ label: "Шоо хаях", run(v) { for (let i = 0; i < v.n; i++) data.rolls.push(rnd(1, 6)); } }, { label: "Тэглэх", alt: true, run() { data.rolls = []; } }],
+      draw(v) { const n = counts(), total = data.rolls.length; return { svg: bars(n, [1, 2, 3, 4, 5, 6]), facts: F(["Нийт", total], [`${v.k} буусан давтамж`, n[v.k - 1]], ["Харьцангуй давтамж", total ? show(n[v.k - 1] / total, 3) : "—"], ["Моод", total ? n.indexOf(Math.max(...n)) + 1 : "—"]) }; },
+      task: (v) => ({ q: `Нийт ${v.n * 4} удаа хаяхад ${v.k} нүд ${v.n} удаа буув. Харьцангуй давтамж?`, a: .25 }) }; }
+  if (c.mode === "histogram") return { hint: "Өгөгдлийг тэнцүү өргөнтэй бүлэгт хувааж гистограмм байгуулна. Моод бүлэг: хамгийн их давтамжтай бүлэг.", params: five,
+    draw(v) { const a = list(v), groups = [0, 0, 0, 0]; a.forEach((x) => groups[Math.min(3, Math.floor(x / 5))]++); return { svg: bars(groups, ["0–5", "5–10", "10–15", "15–20"], 6), facts: F(["Өгөгдөл", a.join(", ")], ["Моод бүлэг", ["0–5", "5–10", "10–15", "15–20"][groups.indexOf(Math.max(...groups))]], ["Дундаж", show(mean(a))]) }; },
+    task(v) { const a = list(v), g = rnd(0, 3); return { q: `${a.join(", ")}: [${g * 5}; ${g === 3 ? "20]" : `${g * 5 + 5})`} бүлэгт хэдэн утга орох вэ?`, a: a.filter((x) => Math.min(3, Math.floor(x / 5)) === g).length }; } };
+  if (c.mode === "stem") return { hint: "Иш-навчийн диаграмм: аравтын орон нь иш, нэгжийн орон нь навч.", params: [1, 2, 3, 4, 5, 6].map((i) => P(`x${i}`, `${i}-р утга`, 10, 49, [23, 31, 18, 36, 24, 42][i - 1])),
+    draw(v) { const a = list(v).sort((x, y) => x - y); let s = text(200, 50, "Иш") + text(300, 50, "Навч", "start") + line(250, 30, 250, 320); [1, 2, 3, 4].forEach((stem, i) => { s += text(200, 100 + i * 60, stem) + text(280, 100 + i * 60, a.filter((x) => Math.floor(x / 10) === stem).map((x) => x % 10).join("   "), "start"); }); return { svg: s, facts: average.facts(a) }; }, task: (v) => average.task(list(v)) };
+  if (c.mode === "scatter") return { hint: "Цэгэн диаграмм: цэгүүд дээшээ чиглэвэл эерэг, доошоо чиглэвэл сөрөг корреляц.", params: [P("k", "Хамаарлын чиг", -3, 3, 2), P("n", "Санамсаргүй хазайлт", 0, 6, 2)],
+    draw(v) { const q = plane(8); let s = q.s; for (let i = -7; i <= 7; i++) { const noise = ((i * 7 + 13) % 7 - 3) / 3 * v.n; const y = Math.max(-8, Math.min(8, i * v.k / 3 + noise)); s += dot(q.x(i), q.y(y), "#7c3aed", 5); } s += q.graph((x) => x * v.k / 3, "#ea580c"); return { svg: s, facts: F(["Корреляц", v.k > 0 ? "эерэг" : v.k < 0 ? "сөрөг" : "корреляцгүй"], ["Хүч", v.n <= 1 ? "хүчтэй" : v.n <= 3 ? "дунд зэрэг" : "сул"]) }; },
+    task: (v) => ({ q: `Хамаарлын чиг ${show(v.k)} үед корреляц ямар байх вэ?`, a: v.k > 0 ? "Эерэг" : v.k < 0 ? "Сөрөг" : "Корреляцгүй", options: ["Эерэг", "Сөрөг", "Корреляцгүй"] }) };
+  return { secret: true, hint: "Анхдагч өгөгдлийг өөрөө цуглуулна (асуулга, хэмжилт); хоёрдогч өгөгдлийг бусдын эх сурвалжаас авна.", params: [P("t", "Жишээний дугаар", 1, 6, 1)],
+    draw(v) { const e = EXAMPLES[v.t - 1]; return { svg: rect(60, 90, 520, 90, "#ede9fe", "#7c3aed", 'rx="16"') + text(320, 142, e[0]) + rect(180, 230, 280, 70, e[1] ? "#bbf7d0" : "#fed7aa", "none", 'rx="16"') + text(320, 272, e[1] ? "Анхдагч" : "Хоёрдогч"), facts: F(["Эх үүсвэр", e[1] ? "анхдагч" : "хоёрдогч"]) }; },
+    task(v) { const e = EXAMPLES[v.t - 1]; return { q: `"${e[0]}" ямар өгөгдөл вэ?`, a: e[1] ? "Анхдагч" : "Хоёрдогч", options: ["Анхдагч", "Хоёрдогч"] }; } };
+};
+const EXAMPLES = [["Ангийнхнаасаа өндрийг нь хэмжсэн", true], ["Статистикийн эмхэтгэлээс авсан хүн ам", false], ["Өөрөө хийсэн санал асуулга", true], ["Интернэтээс авсан цаг агаарын мэдээ", false], ["Шоо хаяж бүртгэсэн дүн", true], ["Сонинд нийтэлсэн судалгааны дүн", false]];
+
+// ===== Нийтлэг бүрхүүл =====
+function start(config) {
+  const lab = LABS[config.engine](config);
+  const values = {};
+  const inputs = {};
+  let task = null, solved = 0, tried = 0, answered = false;
+  document.title = config.title;
+  $("title").textContent = config.title;
+  $("hint").textContent = lab.hint;
+  const decimals = (p) => String(p.step).includes(".") ? String(p.step).split(".")[1].length : 0;
+  const set = (p, value) => {
+    const v = r(Math.min(p.max, Math.max(p.min, value)), Math.min(4, decimals(p)));
+    values[p.key] = v;
+    inputs[p.key].range.value = String(v);
+    inputs[p.key].out.textContent = show(v, 4);
+  };
+  const paint = () => {
+    const out = lab.draw(values);
+    $("stage").innerHTML = out.svg;
+    $("facts").innerHTML = task && !answered ? "<div>Хариултаа өгсний дараа тайлбар гарна.</div>" : out.facts.map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join("");
+    // Даалгаврын үед зурган дээрх бичвэрийг (secret загварт зургийг бүхэлд нь) нууж хариуг харуулахгүй.
+    const asking = Boolean(task) && !answered;
+    $("stage").classList.toggle("asking", asking);
+    $("stage").style.visibility = asking && lab.secret ? "hidden" : "";
+  };
+  const leaveTask = () => {
+    if (!task) return;
+    task = null;
+    $("question").textContent = "Гулсуурыг хөдөлгөж ажигла. Дараа нь даалгавар авч өөрийгөө шалга.";
+    $("answer").hidden = $("check").hidden = true;
+    $("options").innerHTML = "";
+    $("msg").textContent = "";
+  };
+  for (const p of lab.params) {
+    const box = document.createElement("div");
+    box.className = "control";
+    box.innerHTML = `<label>${esc(p.label)}<output></output></label><div class="row"><button type="button" class="alt" aria-label="Багасгах">−</button><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" aria-label="${esc(p.label)}"><button type="button" class="alt" aria-label="Ихэсгэх">+</button></div>`;
+    const [less, more] = box.querySelectorAll("button");
+    inputs[p.key] = { range: box.querySelector("input"), out: box.querySelector("output") };
+    $("controls").append(box);
+    set(p, p.value);
+    const change = (value) => { leaveTask(); set(p, value); lab.changed?.(); paint(); };
+    inputs[p.key].range.addEventListener("input", (e) => change(Number(e.target.value)));
+    less.addEventListener("click", () => change(values[p.key] - p.step));
+    more.addEventListener("click", () => change(values[p.key] + p.step));
+  }
+  for (const action of lab.actions || []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action.label;
+    if (action.alt) button.className = "alt";
+    button.addEventListener("click", () => { leaveTask(); action.run(values); paint(); });
+    $("actions").append(button);
+  }
+  const finish = (ok) => {
+    if (answered) return;
+    answered = true;
+    tried++;
+    if (ok) solved++;
+    $("msg").className = `msg ${ok ? "ok" : "no"}`;
+    $("msg").textContent = ok ? "Зөв! Маш сайн." : `Буруу. Зөв хариу: ${typeof task.a === "number" ? show(task.a, 3) : task.a}`;
+    $("score").textContent = `Оноо: ${solved} / ${tried}`;
+    $("check").hidden = true;
+    paint();
+  };
+  const parse = (s) => { const t = s.replace(/−/g, "-").replace(/,/g, ".").replace(/[%°\s]/g, ""); const [a, b] = t.split("/"); return b === undefined ? Number(a || NaN) : Number(a) / Number(b); };
+  const submit = () => {
+    const x = parse($("answer").value);
+    if (!Number.isFinite(x)) { $("msg").className = "msg no"; $("msg").textContent = "Тоогоор хариулна уу (жишээ: 12, −3, 0.5 эсвэл 3/4)."; return; }
+    finish(Math.abs(x - task.a) <= (task.tol ?? .006));
+  };
+  $("newTask").addEventListener("click", () => {
+    for (const p of lab.params) set(p, p.min + rnd(0, Math.round((p.max - p.min) / p.step)) * p.step);
+    lab.changed?.();
+    task = lab.task(values);
+    answered = false;
+    $("question").textContent = task.q;
+    $("msg").textContent = "";
+    $("answer").value = "";
+    $("answer").hidden = $("check").hidden = Boolean(task.options);
+    $("options").innerHTML = "";
+    for (const option of task.options || []) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "alt";
+      button.textContent = option;
+      button.addEventListener("click", () => finish(option === task.a));
+      $("options").append(button);
+    }
+    paint();
+    if (!task.options) $("answer").focus({ preventScroll: true });
+  });
+  $("check").addEventListener("click", submit);
+  $("answer").addEventListener("keydown", (e) => { if (e.key === "Enter" && !answered) submit(); });
+  paint();
+}
+if (CONFIG) start(CONFIG);
+</script>
+</body>
+</html>
