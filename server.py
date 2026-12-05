@@ -706,6 +706,40 @@ def parse_video_link(raw: str) -> dict:
 
 
 PREVIEW_LOCK = threading.Lock()
+WORD_LOCK = threading.Lock()
+
+# Макро ажиллуулахгүй (AutomationSecurity=3), зөвхөн уншихаар нээнэ. Нууц үгтэй файл цонх нээж
+# гацаахгүйн тулд хуурамч нууц үг өгч шууд алдаа гаргана. 17 = PDF.
+WORD_EXPORT_SCRIPT = (
+    "$ErrorActionPreference='Stop';"
+    "$app=New-Object -ComObject Word.Application;"
+    "$d=$null;"
+    "try{$app.Visible=$false;$app.DisplayAlerts=0;$app.AutomationSecurity=3;"
+    "$d=$app.Documents.Open($env:DOC_SRC,$false,$true,$false,'-');"
+    "$d.ExportAsFixedFormat($env:DOC_DST,17)}"
+    "finally{if($d){$d.Close($false)};if($app.Documents.Count -eq 0){$app.Quit()}}"
+)
+
+
+def convert_word_to_pdf(source: Path, target: Path) -> None:
+    """Энэ компьютер дээрх Word-оор баримтыг PDF болгоно: сурагч хөтөч дээрээ шууд уншина."""
+    failed = APIError(
+        HTTPStatus.BAD_REQUEST,
+        "Word файлыг PDF болгож чадсангүй. Word дээрээ PDF болгож хадгалаад оруулна уу.",
+    )
+    if os.name != "nt":
+        raise failed
+    import subprocess
+    with WORD_LOCK:
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", WORD_EXPORT_SCRIPT],
+                           env={**os.environ, "DOC_SRC": str(source.resolve()), "DOC_DST": str(target.resolve())},
+                           timeout=180, check=True, capture_output=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"[WORD -> PDF АЛДАА] {type(error).__name__}", file=sys.stderr, flush=True)
+            raise failed from error
+    if not target.is_file() or target.stat().st_size == 0:
+        raise failed
 
 
 def run_powerpoint(script: str, env: dict) -> None:
@@ -3491,6 +3525,8 @@ class Handler(BaseHTTPRequestHandler):
             raise APIError(HTTPStatus.BAD_REQUEST, "Файлын нэр буруу байна.")
         extension = original_name.rsplit(".", 1)[-1].lower() if "." in original_name else ""
         media_formats = {
+            "doc": ("document", "application/msword"),
+            "docx": ("document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
             "ppt": ("presentation", "application/vnd.ms-powerpoint"),
             "pptx": ("presentation", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
             "pdf": ("document", "application/pdf"),
@@ -3502,7 +3538,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         format_info = media_formats.get(extension)
         if not format_info:
-            raise APIError(HTTPStatus.BAD_REQUEST, "PPT, PPTX, PDF эсвэл MP4, MOV, WebM, MKV видео сонгоно уу.")
+            raise APIError(HTTPStatus.BAD_REQUEST, "Word, PPT, PPTX, PDF эсвэл MP4, MOV, WebM, MKV видео сонгоно уу.")
         title = query.get("title", [""])[0].strip()
         if not title or len(title) > 120 or any(not char.isprintable() for char in title):
             raise APIError(HTTPStatus.BAD_REQUEST, "Хичээлийн материалын нэр 1–120 тэмдэгт байна.")
@@ -3521,7 +3557,22 @@ class Handler(BaseHTTPRequestHandler):
                     target.write(chunk)
                     remaining -= len(chunk)
             self.validate_lesson_media(temporary_path, extension)
-            temporary_path.replace(media_path)
+            if extension in {"doc", "docx"}:
+                # Word файлыг PDF болгож хадгална; жагсаалтад анхны нэр нь харагдана.
+                word_path = LESSON_MEDIA_DIR / f".lesson-{media_id}.{extension}"
+                converted = LESSON_MEDIA_DIR / f".lesson-{media_id}.pdf"
+                try:
+                    temporary_path.replace(word_path)
+                    convert_word_to_pdf(word_path, converted)
+                    extension = "pdf"
+                    media_path = LESSON_MEDIA_DIR / f"lesson-{media_id}.pdf"
+                    converted.replace(media_path)
+                    length = media_path.stat().st_size
+                finally:
+                    word_path.unlink(missing_ok=True)
+                    converted.unlink(missing_ok=True)
+            else:
+                temporary_path.replace(media_path)
             created_at = timestamp()
             try:
                 with connect_db() as db:
@@ -3563,13 +3614,14 @@ class Handler(BaseHTTPRequestHandler):
         valid = False
         if extension == "pdf":
             valid = header.startswith(b"%PDF-")
-        elif extension == "ppt":
+        elif extension in {"ppt", "doc"}:
             valid = header.startswith(bytes.fromhex("D0CF11E0A1B11AE1"))
-        elif extension == "pptx":
+        elif extension in {"pptx", "docx"}:
+            required = "ppt/presentation.xml" if extension == "pptx" else "word/document.xml"
             try:
                 with zipfile.ZipFile(path) as archive:
                     members = set(archive.namelist())
-                valid = "[Content_Types].xml" in members and "ppt/presentation.xml" in members
+                valid = "[Content_Types].xml" in members and required in members
             except (OSError, zipfile.BadZipFile):
                 valid = False
         elif extension in {"mp4", "m4v", "mov"}:
