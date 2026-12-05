@@ -1790,36 +1790,22 @@ def display_answer(answer_key: str) -> str:
     return first[2:].strip() if first.startswith("@@") else first
 
 
-def _answer_shape(text: str) -> str:
-    compact = text.replace(" ", "")
-    if re.fullmatch(r"-?\d+([.,]\d+)?", compact):
-        return "number"
-    if re.fullmatch(r"-?\d+/\d+", compact):
-        return "fraction"
-    if "," in compact:
-        return "list"
-    return "other"
+def assessment_choices(seed: str, questions: list, pool: list[str] | tuple = ()) -> dict[str, list[str]]:
+    """Асуулт бүрт сонголт үүсгэнэ: төөрүүлэгч нь тухайн зөв хариултаас гаралтай (тоо, тэмдэг, хаалт өөрчилсөн).
 
-
-def assessment_choices(seed: str, questions: list) -> dict[str, list[str]]:
-    """Асуулт бүрт 4 хариултын сонголт үүсгэнэ: зөв хариулт + нэг шалгалтын бусад асуултын хариултууд."""
+    pool: бүлгийн бусад хариултууд (үгэн хариултын төөрүүлэгчид).
+    """
     rng = random.Random(seed)
-    pool = {q["id"]: display_answer(q["answer_key"]) for q in questions}
+    keys = [q["answer_key"] for q in questions] + list(pool)
     result: dict[str, list[str]] = {}
     for question in questions:
-        correct = pool[question["id"]]
-        shape = _answer_shape(correct)
-        candidates = []
-        for other_id, text in pool.items():
-            if other_id == question["id"] or not text or text in candidates:
-                continue
-            if answer_matches(text, question["answer_key"]):
-                continue
-            candidates.append(text)
-        rng.shuffle(candidates)
-        candidates.sort(key=lambda text: _answer_shape(text) != shape)  # ижил хэлбэртэй нь түрүүлж
-        options = [correct] + candidates[:3]
-        rng.shuffle(options)
+        options = exercise_choices(f'{seed}:{question["id"]}', question["answer_key"], answer_matches, keys, force=True)
+        if len(options) < 2:  # ижил төрлийн төөрүүлэгч олдоогүй үед бусад асуултын хариултаас
+            correct = display_answer(question["answer_key"])
+            others = sorted({display_answer(key) for key in keys
+                             if not answer_matches(display_answer(key), question["answer_key"])} - {correct, ""})
+            options = [correct] + rng.sample(others, min(3, len(others)))
+            rng.shuffle(options)
         result[question["id"]] = options
     return result
 
@@ -4996,7 +4982,9 @@ class Handler(BaseHTTPRequestHandler):
             rows = db.execute(f"SELECT * FROM exercises WHERE id IN ({','.join('?' for _ in questions)})", questions).fetchall()
             by_id = {row["id"]: row for row in rows}
             question_records = [safe_exercise(by_id[item]) for item in questions if item in by_id]
-            choices = assessment_choices(attempt_id, [by_id[item] for item in questions if item in by_id])
+            pool = [row["answer_key"] for row in db.execute(
+                "SELECT answer_key FROM exercises WHERE chapter_id=? AND published=1 ORDER BY id", (assessment["chapter_id"],))]
+            choices = assessment_choices(attempt_id, [by_id[item] for item in questions if item in by_id], pool)
             for record in question_records:
                 record["choices"] = choices[record["id"]]
         self.send_json(HTTPStatus.CREATED, {

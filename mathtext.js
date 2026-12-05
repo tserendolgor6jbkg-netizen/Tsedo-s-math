@@ -409,7 +409,7 @@
   // ===== Дэлгэц дээр гарсан агуулгыг хөрвүүлэх =====
   // Зөвхөн хичээл, бодлогын агуулга: явц, онооны "3/5" мэт тоог бутархай болгохгүй.
   const SCOPE = ".formula-card, .glossary-card, .theory-topic, .lesson-article, .exercise-card, .chapter-game-card, .game-prompt, #gameResult, .chapter-game-question, .chapter-game-feedback, .daily-card, .test-question, .answer-review, .learning-error, .math-text";
-  const SKIP = "button, input, textarea, select, option, script, style, .math, .katex, .lesson-media-section, .lesson-media-item, .teacher-note, .lesson-source, .math-keys, .quiz-feedback > strong, .chapter-game-intro, .exercise-meta, .feature-kicker, .theory-index, .lesson-progress-pill, form.lesson-media-upload, table.criteria-table, #criteriaTable, [data-no-math]";
+  const SKIP = "svg, button, input, textarea, select, option, script, style, .math, .katex, .lesson-media-section, .lesson-media-item, .teacher-note, .lesson-source, .math-keys, .quiz-feedback > strong, .chapter-game-intro, .exercise-meta, .feature-kicker, .theory-index, .lesson-progress-pill, form.lesson-media-upload, table.criteria-table, #criteriaTable, [data-no-math]";
 
   // Хаалттай, нуугдсан хэсгийг нээх үед нь хөрвүүлнэ (хуудас удаашрахгүй).
   function hidden(element) {

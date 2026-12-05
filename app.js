@@ -853,7 +853,40 @@
 
   // Сурах бичгийн хэлбэр: бодлого, зураасаар тусгаарласан алхмууд, хүрээтэй хариу.
   function exampleMarkup(example, number) {
-    return `<div class="solved"><p class="solved-prompt"><b>${number ? `Жишээ ${number}. ` : ""}</b>${escapeHtml(example.prompt)}</p><div class="solved-steps">${example.steps.map((step) => `<p>${escapeHtml(step)}</p>`).join("")}<p class="solved-answer"><span>Хариу:</span> <span class="solved-value">${escapeHtml(example.answer)}</span></p></div></div>`;
+    return `<div class="solved"><p class="solved-prompt"><b>${number ? `Жишээ ${number}. ` : ""}</b>${escapeHtml(example.prompt)}</p><div class="solved-steps">${example.steps.map((step) => `<p>${escapeHtml(step)}</p>`).join("")}<p class="solved-answer"><span>Хариу:</span> <span class="solved-value">${escapeHtml(example.answer)}</span></p></div>${numberLine(example.answer)}</div>`;
+  }
+
+  // "-2<x<4", "x≤-3 эсвэл x≥1" хэлбэрийн хариуг тоон шулуун дээр зурна; бусад хариунд юу ч гаргахгүй.
+  function parseInequality(answer) {
+    const text = String(answer).replace(/−/g, "-").replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/[\s.]+$/, "");
+    const number = "(-?\\d+(?:\\.\\d+)?(?:/\\d+)?)";
+    const between = new RegExp(`^\\s*${number}\\s*([<≤])\\s*x\\s*([<≤])\\s*${number}\\s*$`);
+    const ray = new RegExp(`^\\s*x\\s*([<>≤≥])\\s*${number}\\s*$`);
+    const value = (label) => { const [top, bottom] = label.split("/"); return Number(top) / Number(bottom || 1); };
+    const point = (label, sign) => ({ label, value: value(label), closed: sign === "≤" || sign === "≥" });
+    const parts = text.split(/\s*(?:эсвэл| or |∨|∪)\s*/).map((part) => {
+      let found = part.match(between);
+      if (found) return { from: point(found[1], found[2]), to: point(found[4], found[3]) };
+      found = part.match(ray);
+      if (!found) return null;
+      return "<≤".includes(found[1]) ? { from: null, to: point(found[2], found[1]) } : { from: point(found[2], found[1]), to: null };
+    });
+    const valid = parts.length <= 3 && parts.every((part) => part && [part.from, part.to].every((end) => !end || Number.isFinite(end.value))
+      && (!part.from || !part.to || part.from.value < part.to.value));
+    return valid ? parts : null;
+  }
+
+  function numberLine(answer) {
+    const parts = parseInequality(answer);
+    if (!parts) return "";
+    const ends = parts.flatMap((part) => [part.from, part.to]).filter(Boolean);
+    const low = Math.min(...ends.map((end) => end.value));
+    const high = Math.max(...ends.map((end) => end.value));
+    const pad = (high - low || 4) * 0.4;
+    const x = (value) => 20 + ((value - low + pad) / (high - low + 2 * pad)) * 380;
+    const bands = parts.map((part) => `<line class="line-band" x1="${part.from ? x(part.from.value) : 14}" y1="30" x2="${part.to ? x(part.to.value) : 406}" y2="30"/>`).join("");
+    const dots = ends.map((end) => `<circle class="line-dot${end.closed ? " closed" : ""}" cx="${x(end.value)}" cy="30" r="6"/><text x="${x(end.value)}" y="56" text-anchor="middle">${escapeHtml(end.label.replace("-", "−"))}</text>`).join("");
+    return `<svg class="number-line" viewBox="0 0 440 62" role="img" aria-label="Шийдийг тоон шулуун дээр дүрслэв: ${escapeHtml(answer)}"><line class="line-axis" x1="10" y1="30" x2="422" y2="30"/><path class="line-arrow" d="M432 30l-12-6v12z"/>${bands}${dots}<text x="430" y="18" text-anchor="middle">x</text></svg>`;
   }
 
   // Хичээл дараа нь ачаалагдахад нээсэн карт, сэдвийг хаалгүйгээр онолыг шинэчилнэ.
@@ -3565,18 +3598,24 @@
   const themeGame = (key, grade, title) => ({ id: `builtin-game-${key}`, grade, title, kind: "file", frame_url: `/api/simulations/builtin-game-${key}/frame` });
   const THEME_BUILTINS = { rocket: themeGame("rocket", "10", "Пуужин хөөргөх"), basketball: themeGame("basketball", "10", "Сагсан бөмбөг шидэх"),
     bank: themeGame("bank", "11", "Банкны хүүгийн өсөлт"), speed: themeGame("speed", "11", "Машины хурд ба уламжлал") };
-  // Сэдвийн карт: сонгосон ангид яг тэр сэдвийн симуляци байвал түүнийг, үгүй бол бэлэн тоглоомыг нээнэ.
+  // Сэдвийн карт зөвхөн өөрийн ангид гарна: тэр ангийн симуляци эсвэл тэр ангийн бэлэн тоглоом.
   const THEME_GAMES = { rocket: /пуужин/, basketball: /сагс/, bank: /банк|нийлмэл хүү/, speed: /машин|хурд/ };
   function renderSimulationThemes() {
+    let shown = 0;
     document.querySelectorAll("[data-sim-theme]").forEach((card) => {
       const match = simulations.find((item) => THEME_GAMES[card.dataset.simTheme].test(`${item.title} ${item.topic}`.toLocaleLowerCase("mn")));
       const builtin = THEME_BUILTINS[card.dataset.simTheme];
-      const item = match || builtin;
-      const note = match ? "" : `<small>${builtin.grade}-р ангийн сэдэв</small>`;
-      card.querySelector(".sim-theme-action").innerHTML = currentUser
-        ? `<button class="filter-button" type="button" data-play-simulation="${escapeHtml(item.id)}" aria-label="${escapeHtml(plainTitle(item.title))} тоглох">Тоглох ▶</button>${note}`
+      const item = match || (builtin.grade === selectedStudy.grade ? builtin : null);
+      card.classList.toggle("hidden", !item);
+      if (item) shown += 1;
+      card.querySelector(".sim-theme-action").innerHTML = !item ? "" : currentUser
+        ? `<button class="filter-button" type="button" data-play-simulation="${escapeHtml(item.id)}" aria-label="${escapeHtml(plainTitle(item.title))} тоглох">Тоглох ▶</button>`
         : "<small>Нэвтэрч тоглоно.</small>";
     });
+    $("#simulationThemes").classList.toggle("hidden", !shown);
+    // Анги солиход өмнөх ангийн нээлттэй симуляцийг хаана.
+    const player = $("#simulationPlayer");
+    if (player.dataset.grade && player.dataset.grade !== selectedStudy.grade) player.innerHTML = "";
     fillIcons($("#simulations"));
   }
 
@@ -3638,6 +3677,7 @@
     const frame = item.kind === "link"
       ? `<iframe title="${escapeHtml(plainTitle(item.title))}" src="${escapeHtml(item.url)}" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" allowfullscreen></iframe>`
       : `<iframe title="${escapeHtml(plainTitle(item.title))}" src="${escapeHtml(item.frame_url)}" sandbox="allow-scripts" referrerpolicy="no-referrer" allowfullscreen></iframe>`;
+    $("#simulationPlayer").dataset.grade = selectedStudy.grade;
     $("#simulationPlayer").innerHTML = `<div class="simulation-player"><div class="simulation-player-bar"><strong>${escapeHtml(plainTitle(item.title))}</strong><button class="filter-button" type="button" data-close-simulation>Хаах ✕</button></div>${frame}</div>`;
     $("#simulationPlayer").scrollIntoView({ behavior: "smooth", block: "start" });
   }

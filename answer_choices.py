@@ -103,9 +103,13 @@ def _clean(candidate: str, correct: str) -> bool:
     return not (len(_ODD.findall(candidate)) > len(_ODD.findall(correct)))
 
 
-def exercise_choices(seed: str, answer_key: str, matches: Matches, pool: Iterable[str] = ()) -> list[str]:
-    """Сонгох хариулттай бол холисон сонголтууд, задгай бол хоосон жагсаалт буцаана."""
-    if not needs_choices(answer_key):
+def exercise_choices(seed: str, answer_key: str, matches: Matches, pool: Iterable[str] = (),
+                     force: bool = False) -> list[str]:
+    """Сонгох хариулттай бол холисон сонголтууд, задгай бол хоосон жагсаалт буцаана.
+
+    force: амархан бичигддэг хариунд ч сонголт гаргана (нэгжийн шалгалт).
+    """
+    if not force and not needs_choices(answer_key):
         return []
     rng = random.Random(seed)
     correct = display(answer_key)
@@ -127,7 +131,18 @@ def exercise_choices(seed: str, answer_key: str, matches: Matches, pool: Iterabl
         return True
 
     options: list[str] = []
-    if _WORDS.fullmatch(correct):
+    if re.fullmatch(r"[A-D]", correct):  # цэг, хувилбарын үсэг
+        options = [letter for letter in "ABCD" if letter != correct and usable(letter)]
+    elif re.fullmatch(r"\d+", correct):
+        # Бүхэл тоонд дараалсан 4 тоо гарвал таахад амархан тул өөр өөр зайтай төөрүүлэгч сонгоно.
+        value = int(correct)
+        near = [value + 1, value - 1, value + 2, value - 2, value + 10, value - 10, value * 2, value + 5]
+        near = sorted({number for number in near if number >= 0 and number != value})
+        rng.shuffle(near)
+        for number in near:
+            if len(options) < 3 and usable(str(number)):
+                options.append(str(number))
+    elif _WORDS.fullmatch(correct):
         words = [text for other in pool if _WORDS.fullmatch(text := display(other)) and not any(text.lower() in pair for pair in _PAIRS)]
         rng.shuffle(words)
         for text in words:
@@ -137,7 +152,8 @@ def exercise_choices(seed: str, answer_key: str, matches: Matches, pool: Iterabl
             return []
     else:
         # Төрөл бүрээс нэг нэгийг ээлжлэн авч, сонголтуудыг ялгаатай болгоно.
-        signs = list(_sign_variants(correct))
+        # Эерэг тоон хариунд сөрөг төөрүүлэгч хэт амархан танигддаг тул гаргахгүй.
+        signs = [] if force and _NUMBER.fullmatch(correct) else list(_sign_variants(correct))
         rng.shuffle(signs)
         sources = [iter(list(_relation_variants(correct))), iter(list(_interval_variants(correct))),
                    iter(signs), iter(list(_number_variants(correct, rng))), iter(list(_function_variants(correct)))]

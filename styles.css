@@ -3027,3 +3027,13 @@ body.dark-mode .theory-note { background: #382718; color: #f3e6da; }
 body.dark-mode .theory-topic .theory-sheet :is(.theory-points li, .solved, .solved p, h5) { color: #e6e9f2; }
 .reference-bank .formula-card > strong { font-size: 18px; }
 .test-choice .math .katex { font-size: 1.3em; }
+
+/* ===== Тоон шулуун ===== */
+.number-line { width: 100%; max-width: 440px; height: auto; }
+.number-line .line-axis { stroke: currentColor; stroke-width: 1.5; }
+.number-line .line-arrow, .number-line text { fill: currentColor; }
+.number-line text { font-size: 15px; }
+.number-line .line-band { stroke: #1f9d63; stroke-width: 7; stroke-linecap: round; opacity: .75; }
+.number-line .line-dot { fill: #fff; stroke: #1f9d63; stroke-width: 3; }
+.number-line .line-dot.closed { fill: #1f9d63; }
+body.dark-mode .number-line .line-dot:not(.closed) { fill: #1b2133; }
