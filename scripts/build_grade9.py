@@ -88,6 +88,25 @@ def format_number(value) -> str:
     return repr(round(float(value), 6)).rstrip("0").rstrip(".")
 
 
+DECIMAL_ANSWERS = False  # 7-р анги: аравтын бутархайтай бодлогын хариуг аравтаар бичнэ
+
+
+def prefer_decimal(prompt: str, value, answer: str) -> str:
+    """Аравтын тоотой бодлогын төгсгөлөг хариуг "73.71||7371/100" хэлбэрээр буцаана."""
+    if not isinstance(value, Fraction) or value.denominator == 1:
+        return answer
+    if not re.search(r"\d\.\d", prompt) or re.search(r"\d/\d|энгийн бутархай", prompt):
+        return answer
+    rest = value.denominator
+    for factor in (2, 5):
+        while rest % factor == 0:
+            rest //= factor
+    if rest != 1:
+        return answer
+    text = f"{float(value):.10f}".rstrip("0").rstrip(".")
+    return f"{text}||{answer}" if Fraction(text) == value else answer
+
+
 def expand_standard_form(spec: str):
     """'SF:3.96,6' -> alternatives of 3.96·10^6 and its exact value."""
     mantissa, exponent = spec[3:].split(",")
@@ -362,7 +381,10 @@ def build():
                         answer, sf_value = expand_standard_form(answer)
                     if answer == "=":
                         try:
-                            answer = format_number(check_value(check))
+                            value = check_value(check)
+                            answer = format_number(value)
+                            if DECIMAL_ANSWERS:
+                                answer = prefer_decimal(prompt, value, answer)
                         except Exception as error:  # noqa: BLE001
                             errors.append(f"{ex_id}: cannot compute answer ({error})")
                             continue

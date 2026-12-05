@@ -111,6 +111,17 @@
   ],
   "content": [
     {
+      "grade": "7",
+      "subject": "mathematics",
+      "status": "ready",
+      "lesson_count": 53,
+      "exercise_count": 1590,
+      "assessment_count": 10,
+      "source": "7-р ангийн математикийн сурах бичиг (2019)",
+      "source_url": "",
+      "curriculum_url": "/api/curriculum/7/mathematics"
+    },
+    {
       "grade": "8",
       "subject": "mathematics",
       "status": "ready",
