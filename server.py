@@ -3674,7 +3674,7 @@ class Handler(esh_exam.ExamHandlers, BaseHTTPRequestHandler):
         self.send_json(HTTPStatus.OK, {"contact": contact})
 
     def site_image_file(self, setting_keys: tuple[str, ...]) -> Path:
-        """Линк хуваалцах болон хөтчийн таб дээрх зураг: багшийн сольсон зураг, байхгүй бол сургуулийн лого."""
+        """Линк хуваалцах болон хөтчийн таб дээрх зураг: сайтын лого, байхгүй бол сургуулийн лого."""
         with connect_db() as db:
             for key in setting_keys:
                 row = db.execute("SELECT setting_value FROM site_settings WHERE setting_key=?", (key,)).fetchone()
@@ -5798,8 +5798,11 @@ class Handler(esh_exam.ExamHandlers, BaseHTTPRequestHandler):
             pass
         elif relative in {"share-image", "favicon-image"}:
             media_file = True
-            candidate = self.site_image_file(
-                ("cover_image", "school_logo") if relative == "share-image" else ("school_logo",))
+            candidate = self.site_image_file(("logo_image", "school_logo"))
+            if relative == "share-image":
+                # Холбоосны урьдчилсан харагдацад зориулсан 1200×630 хувилбар байвал түүнийг өгнө
+                wide = candidate.with_name(f"{candidate.stem}.share.png")
+                candidate = wide if wide.is_file() else candidate
         elif relative.startswith("media/"):
             media_file = True
             media_match = re.fullmatch(r"media/profiles/(profile-[a-f0-9]{32}\.(?:png|jpg|webp))", relative)

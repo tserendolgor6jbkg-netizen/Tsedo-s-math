@@ -36,6 +36,29 @@ def load_modules():
     return modules
 
 
+def load_formula_examples() -> dict:
+    """gN/formula_examples.py байвал томьёо бүрийн өөрийн жишээг уншина."""
+    if not (Path(__file__).resolve().parent / f"g{GRADE}" / "formula_examples.py").is_file():
+        return {}
+    return importlib.import_module(f"g{GRADE}.formula_examples").EXAMPLES
+
+
+def formula_entry(topic_title: str, name: str, formula: str, meaning: str, examples: dict, used: set, errors: list) -> dict:
+    entry = {"name": name, "formula": formula, "meaning": meaning}
+    key = (topic_title, name)
+    if key in examples:
+        prompt, steps, answer, check = examples[key]
+        used.add(key)
+        try:
+            passed = eval(check, {"gcd": math.gcd, "isqrt": math.isqrt}) is True  # noqa: S307 - author-controlled data
+        except Exception:  # noqa: BLE001
+            passed = False
+        if not passed:
+            errors.append(f"formula example {key}: check failed: {check}")
+        entry["example"] = {"prompt": prompt, "steps": steps, "answer": answer}
+    return entry
+
+
 def parse_number(text: str):
     text = text.strip().replace("−", "-").replace(",", ".")
     try:
@@ -323,6 +346,7 @@ def build():
     errors: list[str] = []
     chapters_out, lessons_out, exercises_out = [], [], []
     pretty_lessons = True
+    formula_examples, used_examples = load_formula_examples(), set()
     for number, module in enumerate(modules, start=1):
         meta = module.CHAPTER
         chapter_id = meta["id"]
@@ -360,7 +384,7 @@ def build():
                 "id": lesson_id, "chapter_id": chapter_id, "topic": t["title"], "title": L["title"],
                 "objective_codes": t["objectives"], "criteria": t["criteria"],
                 "source_note": L["source"], "intro": L["intro"], "theory": L["theory"],
-                "formulas": [{"name": n, "formula": f, "meaning": m} for n, f, m in L["formulas"]],
+                "formulas": [formula_entry(t["title"], n, f, m, formula_examples, used_examples, errors) for n, f, m in L["formulas"]],
                 "worked_examples": [{"prompt": p, "steps": s, "answer": a} for p, s, a in L["examples"]],
                 "application": {"prompt": L["application"][0], "steps": L["application"][1], "answer": L["application"][2]},
                 "connections": connections,
@@ -431,6 +455,7 @@ def build():
                         "criteria": t["criteria"],
                         "source": source or "авторын бодлого (сурах бичгийн аргаар)",
                     })
+    errors.extend(f"formula example {key}: no such topic/formula" for key in formula_examples if key not in used_examples)
     lessons_out = pretty_deep(lessons_out)
     ids = [e["id"] for e in exercises_out]
     if len(ids) != len(set(ids)):

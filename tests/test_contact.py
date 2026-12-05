@@ -39,8 +39,12 @@ class ContactTests(unittest.TestCase):
         cover = b"\xff\xd8\xff" + b"1" * 32
         data = {"data_url": "data:image/jpeg;base64," + base64.b64encode(cover).decode()}
         self.assertEqual(self.teacher.request("POST", "/api/site/cover", data)[0], 200)
-        self.assertEqual(self.fetch("/share-image"), ("image/jpeg", cover))
-        self.assertEqual(self.fetch("/favicon-image"), ("image/png", default))
+        self.assertEqual(self.fetch("/share-image"), ("image/png", default))  # ковер зураг холбоосонд нөлөөлөхгүй
+        logo = b"\xff\xd8\xff" + b"2" * 32
+        data = {"data_url": "data:image/jpeg;base64," + base64.b64encode(logo).decode()}
+        self.assertEqual(self.teacher.request("POST", "/api/site/logo", data)[0], 200)
+        self.assertEqual(self.fetch("/share-image"), ("image/jpeg", logo))
+        self.assertEqual(self.fetch("/favicon-image"), ("image/jpeg", logo))
 
 
 if __name__ == "__main__":

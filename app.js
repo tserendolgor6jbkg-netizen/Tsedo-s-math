@@ -2147,16 +2147,35 @@
 
   function formulaEntryMarkup(item, favorites) {
     const id = formulaId(item);
-    const example = item.lesson.worked_examples[0];
+    const own = item.example;
     return `<article class="formula-card searchable-formula">
-      <div class="formula-top"><span>${escapeHtml(item.lesson.topic)}</span>${starButton(id, favorites.has(id))}</div>
-      <h4>${escapeHtml(item.name)}</h4>
+      <div class="formula-top"><h4>${escapeHtml(item.name)}</h4>${starButton(id, favorites.has(id))}</div>
       <strong class="recall-target" data-formula>${escapeHtml(item.formula)}</strong>
       <button class="filter-button recall-button" type="button" data-reveal>Томьёог харах</button>
       <p class="formula-meaning">${escapeHtml(item.meaning)}</p>
-      ${example ? `<details class="worked-example formula-example"><summary>Энэ сэдвийн жишээ</summary><p>${escapeHtml(example.prompt)}</p><ol>${example.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(example.answer)}</p></details>` : ""}
-      <button class="connection-link formula-lesson" type="button" data-theory-lesson="${escapeHtml(item.lesson.id)}">Онолыг нь үзэх →</button>
+      ${own ? `<details class="worked-example formula-own"><summary>Жишээ харах</summary><p>${escapeHtml(own.prompt)}</p><ol>${own.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(own.answer)}</p></details>` : ""}
     </article>`;
+  }
+
+  // Жишээ нь томьёонд биш, сэдэвт харьяалагддаг тул сэдвийн бүлгийн доор нэг л удаа гаргана.
+  function formulaTopicMarkup(items, favorites) {
+    const lesson = items[0].lesson;
+    const examples = lesson.worked_examples;
+    return `<section class="formula-topic">
+      <h3>${escapeHtml(lesson.topic)}</h3>
+      <div class="formula-grid">${items.map((item) => formulaEntryMarkup(item, favorites)).join("")}</div>
+      ${examples.length ? `<details class="worked-example formula-example math-text"><summary>Энэ сэдвийн жишээ бодлого (${examples.length})</summary>${examples.map((example, index) => `<div class="formula-example-item"><p><b>Жишээ ${index + 1}.</b> ${escapeHtml(example.prompt)}</p><ol>${example.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(example.answer)}</p></div>`).join("")}</details>` : ""}
+      <button class="connection-link formula-lesson" type="button" data-theory-lesson="${escapeHtml(lesson.id)}">Онолыг нь үзэх →</button>
+    </section>`;
+  }
+
+  function formulaBankMarkup(entries, favorites) {
+    const topics = new Map();
+    for (const item of entries) {
+      if (!topics.has(item.lesson.id)) topics.set(item.lesson.id, []);
+      topics.get(item.lesson.id).push(item);
+    }
+    return [...topics.values()].map((items) => formulaTopicMarkup(items, favorites)).join("");
   }
 
   function glossaryEntryMarkup(item) {
@@ -2181,7 +2200,7 @@
     if (!host) return;
     const isFormula = kind === "formula";
     if (!host.firstElementChild) {
-      host.innerHTML = `<div class="reference-toolbar"><label class="reference-search">${isFormula ? "Томьёо хайх" : "Нэр томьёо хайх"}<input id="${kind}Search" type="search" placeholder="${isFormula ? "Тэмдэглэгээ, нэрээр хайх" : "Үг, тайлбараар хайх"}" autocomplete="off"></label><label class="reference-search">Бүлэг<select id="${kind}Chapter"></select></label></div><div class="reference-modes" role="group" aria-label="Харах горим">${REFERENCE_MODES[kind].map(([mode, label]) => `<button class="filter-button" type="button" data-reference-mode="${mode}" aria-pressed="false">${label}</button>`).join("")}${isFormula ? `<button class="filter-button" type="button" data-reference-print>Хэвлэх / PDF</button>` : ""}</div><p class="reference-count" id="${kind}Count" aria-live="polite"></p><div class="${isFormula ? "formula-grid" : "glossary-grid"}" id="${kind}Bank"></div>`;
+      host.innerHTML = `<div class="reference-toolbar"><label class="reference-search">${isFormula ? "Томьёо хайх" : "Нэр томьёо хайх"}<input id="${kind}Search" type="search" placeholder="${isFormula ? "Тэмдэглэгээ, нэрээр хайх" : "Үг, тайлбараар хайх"}" autocomplete="off"></label><label class="reference-search">Бүлэг<select id="${kind}Chapter"></select></label></div><div class="reference-modes" role="group" aria-label="Харах горим">${REFERENCE_MODES[kind].map(([mode, label]) => `<button class="filter-button" type="button" data-reference-mode="${mode}" aria-pressed="false">${label}</button>`).join("")}${isFormula ? `<button class="filter-button" type="button" data-reference-print>Хэвлэх / PDF</button>` : ""}</div><p class="reference-count" id="${kind}Count" aria-live="polite"></p><div class="${isFormula ? "formula-topics" : "glossary-grid"}" id="${kind}Bank"></div>`;
     }
     const entries = referenceEntries[kind];
     const modes = referenceModes[kind];
@@ -2207,7 +2226,7 @@
     bank.classList.toggle("compact", modes.compact);
     const emptyText = modes.favorites && !query ? "Томьёоны ☆ тэмдгийг дарж өөрийн жагсаалтаа үүсгээрэй."
       : entries.length ? "Тохирох зүйл олдсонгүй." : isFormula ? "Одоогоор баталгаажсан томьёо алга." : "Одоогоор тайлбар тольд нэр томьёо алга.";
-    bank.innerHTML = visible.map((item) => isFormula ? formulaEntryMarkup(item, favorites) : glossaryEntryMarkup(item)).join("")
+    bank.innerHTML = (isFormula ? formulaBankMarkup(visible, favorites) : visible.map(glossaryEntryMarkup).join(""))
       || emptyMascot(emptyText, entries.length ? "mascot-thinking" : "mascot");
   }
 

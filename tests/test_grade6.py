@@ -15,6 +15,10 @@ class Grade6ContentTests(unittest.TestCase):
         self.assertTrue(all(l["grade"] == "6" and l["id"].startswith("g6-") for l in lessons))
         chapters = server.lesson_grade_chapters("6")
         self.assertEqual([c["number"] for c in chapters], ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"])
+        first_chapter = [f for l in lessons if l["chapter_id"] == "grade6-integers" for f in l["formulas"]]
+        self.assertEqual(len(first_chapter), 40)
+        for formula in first_chapter:  # I бүлгийн томьёо бүр өөрийн жишээтэй
+            self.assertTrue(formula["example"]["prompt"] and formula["example"]["steps"] and formula["example"]["answer"], formula["name"])
         exercises = [e for e in server.load_exercise_records() if str(e["id"]).startswith("g6-")]
         self.assertEqual(len(exercises), 1890)
         self.assertEqual(len({e["id"] for e in exercises}), 1890)

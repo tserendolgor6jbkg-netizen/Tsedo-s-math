@@ -2402,7 +2402,7 @@ body.dark-mode .student-picker select { border-color: #414b68; background: #1e25
 .reference-toolbar .reference-search { margin: 0; font-size: 14px; }
 .reference-toolbar :is(input, select) { min-height: 46px; color: var(--ink); font-size: 16px; }
 .reference-count { margin: 12px 0; color: var(--muted); font-size: 14px; }
-.reference-bank .formula-grid { grid-template-columns: repeat(auto-fill,minmax(250px,1fr)); gap: 12px; }
+.reference-bank .formula-grid { grid-template-columns: repeat(auto-fill,minmax(min(360px,100%),1fr)); gap: 12px; }
 .reference-bank .glossary-grid { grid-template-columns: repeat(auto-fill,minmax(290px,1fr)); gap: 12px; }
 .reference-bank .formula-card, .reference-bank .glossary-card { gap: 8px; padding: 16px; }
 .reference-bank .formula-top > span { font-size: 14px; }
@@ -2660,6 +2660,7 @@ body:not(.dark-mode) .sidebar, body.dark-mode .sidebar { color: var(--side-ink);
 body .sidebar .brand-name strong, body .sidebar .profile-button strong { color: var(--side-ink); }
 body .sidebar .brand-name small, body .sidebar .profile-button small, body .sidebar .more-icon { color: #e9ddff; }
 body .sidebar .brand-mark { color: #2e1065; background: var(--sun); box-shadow: none; }
+body .sidebar img.brand-mark { width: 46px; height: 46px; flex-basis: 46px; background: transparent; }
 body .sidebar .side-nav, body .sidebar .profile-button { border-color: var(--side-line); }
 body .sidebar .sidebar-label, body.dark-mode .sidebar .sidebar-label { color: var(--side-muted); border-color: var(--side-line); font-weight: 400; letter-spacing: 0; text-transform: none; }
 body .sidebar .nav-link, body.dark-mode .sidebar .nav-link { color: var(--side-ink); background: transparent; box-shadow: none; padding-top: 5px; padding-bottom: 5px; }
@@ -2980,10 +2981,20 @@ body.dark-mode .math-keys button { color: #e8eaff; border-color: #454f86; backgr
 .formula-example { font-size: 14px; }
 .formula-lesson { justify-self: start; }
 .recall-button { display: none; justify-self: start; }
-.recall > article:not(.revealed) .recall-target { display: none; }
-.recall > article:not(.revealed) .recall-button { display: inline-flex; }
-.recall > article:not(.revealed) .formula-example { display: none; }
-.compact > article :is(.formula-meaning, .formula-example, .formula-lesson) { display: none; }
+.recall article:not(.revealed) .recall-target { display: none; }
+.recall article:not(.revealed) .recall-button { display: inline-flex; }
+.recall .formula-topic:has(article:not(.revealed)) .formula-example { display: none; }
+.recall article:not(.revealed) .formula-own { display: none; }
+.compact :is(.formula-meaning, .formula-example, .formula-own, .formula-lesson) { display: none; }
+.formula-topics { display: grid; grid-template-columns: minmax(0,1fr); gap: 28px; }
+.formula-topic { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
+.formula-topic > h3 { margin: 0; color: var(--ink); font-size: 17px; line-height: 1.45; }
+.formula-topic > .formula-lesson { justify-self: start; }
+.formula-topic .formula-example { padding: 12px 16px; }
+:is(.formula-example, .formula-own) summary { cursor: pointer; font-weight: 700; }
+.formula-own { min-width: 0; padding: 8px 12px; font-size: 14px; }
+.formula-own ol { padding-left: 20px; }
+.formula-example-item + .formula-example-item { border-top: 1px dashed #cfd5e6; margin-top: 12px; padding-top: 4px; }
 body.dark-mode .theory-topic :is(.theory-name, .theory-body, .theory-body li, .theory-body p, .worked-example summary) { color: #e6e9f2; }
 body.dark-mode .theory-topic :is(.theory-state, .theory-body h5) { color: #aab3cb; }
 body.dark-mode .theory-formula { background: #1b2133; }
