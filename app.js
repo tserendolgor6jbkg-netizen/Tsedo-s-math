@@ -22,6 +22,7 @@
   const pageTab = {};
   let referenceEntries = { formula: [], glossary: [] };
   const referenceChapter = { formula: null, glossary: null };
+  const referenceModes = { formula: { favorites: false, recall: false, compact: false }, glossary: { favorites: false, recall: false, compact: false } };
   const CONFIDENCE_NAMES = { sure: "Итгэлтэй", unsure: "Эргэлзэж байна", guess: "Таамаглаж байна" };
   // Өгөгдлийн файл дахь гарчгийн цэг тусгаарлагчийг харуулахдаа зураас болгоно (файлыг өөрчлөхгүй).
   const plainTitle = (value) => String(value ?? "").replace(/ [·•●] /g, " – ");
@@ -817,6 +818,51 @@
     return `<div class="chapter-game-card"><div class="chapter-game-intro"><span class="chapter-game-icon">🎯</span><div><strong>${escapeHtml(title)} – ${game.index + 1}/3</strong><span>${escapeHtml(exercise.topic)} – Оноо: ${game.score}</span></div></div><div class="chapter-game-progress" role="progressbar" aria-label="Тоглоомын явц" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${game.index + (game.feedback ? 1 : 0)}"><span style="width:${((game.index + (game.feedback ? 1 : 0)) / 3) * 100}%"></span></div><h4 class="chapter-game-question">${escapeHtml(exercise.prompt)}</h4><div class="chapter-game-area" id="chapter-game-${escapeHtml(chapter.id)}">${feedback}</div></div>`;
   }
 
+  function chapterLesson(chapterId, topic) {
+    return learningCatalog.lessons.find((lesson) => lesson.chapter_id === chapterId && lesson.topic === topic);
+  }
+
+  function lessonSearchText(lesson) {
+    return lesson ? [lesson.intro, ...lesson.theory, ...lesson.formulas.flatMap((item) => [item.name, item.formula, item.meaning])].join(" ").toLocaleLowerCase("mn") : "";
+  }
+
+  // Сэдэв бүрийн онол: цахим хичээлийн өөрийн агуулгаас товчилж харуулна.
+  function theoryListMarkup(chapter, openIds = new Set()) {
+    const query = $("#searchInput").value.trim().toLocaleLowerCase("mn");
+    return chapter.topics.map((topic, index) => {
+      const number = `${escapeHtml(chapter.number)}.${index + 1}`;
+      const lesson = chapterLesson(chapter.id, topic);
+      if (!lesson) return `<div class="theory-topic theory-empty"><span class="theory-index">${number}</span><span class="theory-name">${escapeHtml(topic)}</span></div>`;
+      const state = currentUser?.role === "student" ? lessonState(lessonProgress(lesson.id)) : "";
+      const open = openIds.has(lesson.id) || (query && `${topic.toLocaleLowerCase("mn")} ${lessonSearchText(lesson)}`.includes(query));
+      const example = lesson.worked_examples[0];
+      return `<details class="theory-topic" data-theory="${escapeHtml(lesson.id)}"${open ? " open" : ""}>
+        <summary><span class="theory-index">${number}</span><span class="theory-name">${escapeHtml(topic)}${state ? `<small class="theory-state">${STATE_NAMES[state]}</small>` : ""}</span></summary>
+        <div class="theory-body">
+          <p class="theory-intro">${escapeHtml(lesson.intro)}</p>
+          <h5>Онолын гол санаа</h5><ul>${lesson.theory.map((paragraph) => `<li>${escapeHtml(paragraph)}</li>`).join("")}</ul>
+          ${lesson.formulas.length ? `<h5>Гол томьёо</h5><div class="theory-formulas">${lesson.formulas.map((item) => `<div class="theory-formula"><span>${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><small>${escapeHtml(item.meaning)}</small></div>`).join("")}</div>` : ""}
+          ${example ? `<h5>Жишээ</h5><p class="theory-intro">${escapeHtml(example.prompt)}</p>${solutionMarkup(example)}` : ""}
+          <button class="primary-button action-button" type="button" data-theory-lesson="${escapeHtml(lesson.id)}">Бүтэн хичээл, сорил руу →</button>
+        </div></details>`;
+    }).join("");
+  }
+
+  function solutionMarkup(example) {
+    return `<details class="worked-example"><summary>Бодолтыг харах</summary><ol>${example.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(example.answer)}</p></details>`;
+  }
+
+  // Хичээл дараа нь ачаалагдахад нээсэн карт, сэдвийг хаалгүйгээр онолыг шинэчилнэ.
+  function paintTheory() {
+    chapterGrid.querySelectorAll(".chapter-card").forEach((card) => {
+      const chapter = chapters.find((item) => item.id === card.dataset.chapter);
+      const list = card.querySelector(".theory-list");
+      if (!chapter || !list) return;
+      const openIds = new Set([...list.querySelectorAll("details[data-theory][open]")].map((item) => item.dataset.theory));
+      list.innerHTML = theoryListMarkup(chapter, openIds);
+    });
+  }
+
   function chapterCard(chapter) {
     return `<article class="chapter-card" data-chapter="${escapeHtml(chapter.id)}">
       <button class="chapter-summary" type="button" aria-expanded="false" aria-controls="detail-${escapeHtml(chapter.id)}">
@@ -826,12 +872,14 @@
       </button>
       <div class="chapter-detail" id="detail-${escapeHtml(chapter.id)}">
         <div class="detail-block"><span class="detail-label">Бүлгийн зорилго</span><p>${escapeHtml(chapter.goal)}</p></div>
-        <div class="detail-block"><span class="detail-label">Дэд сэдвүүд – сурах бичиг</span><div class="topic-list">${chapter.topics.map((topic, index) => `<span class="topic-chip">${escapeHtml(chapter.number)}.${index + 1} ${escapeHtml(topic)}</span>`).join("")}</div></div>
+        <div class="detail-block"><span class="detail-label">Онолын агуулга – сэдэв дээр дарж онолыг нь уншина</span><div class="theory-list">${theoryListMarkup(chapter)}</div></div>
+        <div class="detail-block"><span class="detail-label">Тоглоомон дасгал</span>${chapterGameMarkup(chapter, chapterGames.get(chapter.id))}</div>
+        <details class="program-detail"${filterStarred ? " open" : ""}><summary>Хөтөлбөрийн мэдээлэл: зорилт, үр дүн, шалгуур, цагийн төлөвлөлт</summary>
         <div class="detail-block"><span class="detail-label">Суралцахуйн зорилт – ${chapter.objectives.length}</span><div class="objective-list">${chapter.objectives.map(renderObjective).join("")}</div></div>
         <div class="detail-block"><span class="detail-label">Суралцахуйн үр дүн</span>${chapter.outcomes.map((outcome) => `<p>${escapeHtml(outcome)}</p>`).join("")}</div>
         <div class="detail-block"><span class="detail-label">Үнэлгээний шалгуур</span><div class="criteria-pills">${chapter.criteria.map((criterion) => `<span class="criterion-pill">${escapeHtml(criterion.id)}</span>`).join("")}</div></div>
         <div class="detail-block"><span class="detail-label">Нэгжийн цагийн төлөвлөлтийн нэрс</span><div class="lesson-list">${chapter.sourceLessons.map((lesson) => `<span class="lesson-chip">${escapeHtml(plainTitle(lesson))}</span>`).join("")}</div></div>
-        <div class="detail-block"><span class="detail-label">Тоглоомон дасгал</span>${chapterGameMarkup(chapter, chapterGames.get(chapter.id))}</div>
+        </details>
         <a class="chapter-progress-button" href="#exercises">Энэ платформд байгаа дасгалуудыг үзэх</a>
       </div>
     </article>`;
@@ -967,7 +1015,8 @@
       const text = [
         chapter.title, chapter.goal, ...chapter.topics,
         ...chapter.objectives.flatMap((objective) => [objective.code, objective.text]),
-        ...chapter.criteria.flatMap((criterion) => [criterion.id, criterion.text])
+        ...chapter.criteria.flatMap((criterion) => [criterion.id, criterion.text]),
+        ...chapter.topics.map((topic) => lessonSearchText(chapterLesson(chapter.id, topic)))
       ].join(" ").toLocaleLowerCase("mn");
       return !query || text.includes(query);
     });
@@ -976,6 +1025,11 @@
     const currentCard = !query && !filterStarred ? chapterGrid.querySelector(`[data-chapter="${CSS.escape(currentPosition().chapterId || "")}"]`) : null;
     currentCard?.classList.add("expanded");
     currentCard?.querySelector(".chapter-summary").setAttribute("aria-expanded", "true");
+    if (query) chapterGrid.querySelectorAll(".chapter-card").forEach((card) => {
+      if (!card.querySelector(".theory-topic[open]")) return;
+      card.classList.add("expanded");
+      card.querySelector(".chapter-summary").setAttribute("aria-expanded", "true");
+    });
     $("#emptyState").classList.toggle("hidden", visible.length > 0);
     if (filterStarred) {
       document.querySelectorAll(".chapter-card").forEach((card) => card.classList.add("expanded"));
@@ -1934,6 +1988,7 @@
   }
 
   function renderLearning() {
+    paintTheory();
     const host = $("#learningContent");
     const formulaReference = $("#formulaReference");
     const glossaryReference = $("#glossaryReference");
@@ -2009,15 +2064,75 @@
     paintReference("glossary");
   }
 
+  // “Миний томьёо”: сонгосон томьёог энэ төхөөрөмж дээр хэрэглэгч бүрээр хадгална.
+  const favoriteKey = () => `tsedo-fav-formulas-${currentUser?.id || "guest"}`;
+  const formulaId = (item) => `${item.lesson.id}|${item.name}`;
+
+  function readFavorites() {
+    try {
+      const list = JSON.parse(readStored(favoriteKey()) || "[]");
+      return new Set(Array.isArray(list) ? list : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function toggleFavorite(id) {
+    const favorites = readFavorites();
+    if (!favorites.delete(id)) favorites.add(id);
+    writeStored(favoriteKey(), JSON.stringify([...favorites]));
+    return favorites.has(id);
+  }
+
+  const REFERENCE_MODES = {
+    formula: [["favorites", "★ Миний томьёо"], ["recall", "Цээжлэх горим"], ["compact", "Зөвхөн томьёо"]],
+    glossary: [["recall", "Цээжлэх горим"]]
+  };
+
+  function starButton(id, active) {
+    return `<button class="formula-star" type="button" data-favorite="${escapeHtml(id)}" aria-pressed="${active}" aria-label="Миний томьёонд ${active ? "хадгалсан, хасах" : "нэмэх"}">${active ? "★" : "☆"}</button>`;
+  }
+
+  function formulaEntryMarkup(item, favorites) {
+    const id = formulaId(item);
+    const example = item.lesson.worked_examples[0];
+    return `<article class="formula-card searchable-formula">
+      <div class="formula-top"><span>${escapeHtml(item.lesson.topic)}</span>${starButton(id, favorites.has(id))}</div>
+      <h4>${escapeHtml(item.name)}</h4>
+      <strong class="recall-target">${escapeHtml(item.formula)}</strong>
+      <button class="filter-button recall-button" type="button" data-reveal>Томьёог харах</button>
+      <p class="formula-meaning">${escapeHtml(item.meaning)}</p>
+      ${example ? `<details class="worked-example formula-example"><summary>Энэ сэдвийн жишээ</summary><p>${escapeHtml(example.prompt)}</p><ol>${example.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol><p class="answer-key">Хариу: ${escapeHtml(example.answer)}</p></details>` : ""}
+      <button class="connection-link formula-lesson" type="button" data-theory-lesson="${escapeHtml(item.lesson.id)}">Онолыг нь үзэх →</button>
+    </article>`;
+  }
+
+  function glossaryEntryMarkup(item) {
+    return `<article class="glossary-card searchable-term"><strong>${escapeHtml(item.term)}</strong><span class="recall-target">${escapeHtml(item.definition)}</span><button class="filter-button recall-button" type="button" data-reveal>Тайлбарыг харах</button><small>${escapeHtml(item.lesson.topic)}</small><button class="connection-link formula-lesson" type="button" data-theory-lesson="${escapeHtml(item.lesson.id)}">Онолыг нь үзэх →</button></article>`;
+  }
+
   // Хайлтгүй үед сонгосон бүлэг (анх нь одоо үзэж буй бүлэг); хайхад бүх бүлгээс хайна.
+  function visibleReference(kind) {
+    const entries = referenceEntries[kind];
+    const query = $(`#${kind}Search`).value.trim().toLocaleLowerCase("mn");
+    const selected = $(`#${kind}Chapter`).value;
+    const favorites = referenceModes[kind].favorites ? readFavorites() : null;
+    return entries.filter((item) => {
+      if (favorites && !favorites.has(formulaId(item))) return false;
+      if (query) return (kind === "formula" ? `${item.name} ${item.formula} ${item.meaning} ${item.lesson.topic}` : `${item.term} ${item.definition} ${item.lesson.topic}`).toLocaleLowerCase("mn").includes(query);
+      return favorites || !selected || item.lesson.chapter_id === selected;
+    });
+  }
+
   function paintReference(kind) {
     const host = $(`#${kind}Body`);
     if (!host) return;
     const isFormula = kind === "formula";
     if (!host.firstElementChild) {
-      host.innerHTML = `<div class="reference-toolbar"><label class="reference-search">${isFormula ? "Томьёо хайх" : "Нэр томьёо хайх"}<input id="${kind}Search" type="search" placeholder="${isFormula ? "Тэмдэглэгээ, нэрээр хайх" : "Үг, тайлбараар хайх"}" autocomplete="off"></label><label class="reference-search">Бүлэг<select id="${kind}Chapter"></select></label></div><p class="reference-count" id="${kind}Count" aria-live="polite"></p><div class="${isFormula ? "formula-grid" : "glossary-grid"}" id="${kind}Bank"></div>`;
+      host.innerHTML = `<div class="reference-toolbar"><label class="reference-search">${isFormula ? "Томьёо хайх" : "Нэр томьёо хайх"}<input id="${kind}Search" type="search" placeholder="${isFormula ? "Тэмдэглэгээ, нэрээр хайх" : "Үг, тайлбараар хайх"}" autocomplete="off"></label><label class="reference-search">Бүлэг<select id="${kind}Chapter"></select></label></div><div class="reference-modes" role="group" aria-label="Харах горим">${REFERENCE_MODES[kind].map(([mode, label]) => `<button class="filter-button" type="button" data-reference-mode="${mode}" aria-pressed="false">${label}</button>`).join("")}${isFormula ? `<button class="filter-button" type="button" data-reference-print>Хэвлэх / PDF</button>` : ""}</div><p class="reference-count" id="${kind}Count" aria-live="polite"></p><div class="${isFormula ? "formula-grid" : "glossary-grid"}" id="${kind}Bank"></div>`;
     }
     const entries = referenceEntries[kind];
+    const modes = referenceModes[kind];
     const options = learningCatalog.chapters.filter((chapter) => entries.some((item) => item.lesson.chapter_id === chapter.id));
     const known = (id) => id === "" || options.some((chapter) => chapter.id === id);
     const position = currentPosition().chapterId;
@@ -2025,15 +2140,55 @@
       : known(position) ? position : "";
     $(`#${kind}Chapter`).innerHTML = `<option value="">Бүх бүлэг</option>${options.map((chapter) => `<option value="${escapeHtml(chapter.id)}">${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</option>`).join("")}`;
     $(`#${kind}Chapter`).value = selected;
-    const query = $(`#${kind}Search`).value.trim().toLocaleLowerCase("mn");
-    const visible = entries.filter((item) => query
-      ? (isFormula ? `${item.name} ${item.formula} ${item.meaning} ${item.lesson.topic}` : `${item.term} ${item.definition} ${item.lesson.topic}`).toLocaleLowerCase("mn").includes(query)
-      : !selected || item.lesson.chapter_id === selected);
-    $(`#${kind}Count`).textContent = `${visible.length} ${isFormula ? "томьёо" : "нэр томьёо"}${query ? " – бүх бүлгээс хайв" : ""}`;
-    $(`#${kind}Bank`).innerHTML = visible.map((item) => isFormula
-      ? `<article class="formula-card searchable-formula"><span>${escapeHtml(item.lesson.topic)} – ${escapeHtml(item.name)}</span><strong>${escapeHtml(item.formula)}</strong><p>${escapeHtml(item.meaning)}</p></article>`
-      : `<article class="glossary-card searchable-term"><strong>${escapeHtml(item.term)}</strong><span>${escapeHtml(item.definition)}</span><small>${escapeHtml(item.lesson.topic)}</small></article>`
-    ).join("") || emptyMascot(entries.length ? "Тохирох зүйл олдсонгүй." : isFormula ? "Одоогоор баталгаажсан томьёо алга." : "Одоогоор тайлбар тольд нэр томьёо алга.", entries.length ? "mascot-thinking" : "mascot");
+    $(`#${kind}Chapter`).disabled = modes.favorites;
+    host.querySelectorAll("[data-reference-mode]").forEach((button) => {
+      const active = modes[button.dataset.referenceMode];
+      button.classList.toggle("selected", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    const query = $(`#${kind}Search`).value.trim();
+    const visible = visibleReference(kind);
+    const favorites = readFavorites();
+    $(`#${kind}Count`).textContent = `${visible.length} ${isFormula ? "томьёо" : "нэр томьёо"}${modes.favorites ? " – миний сонгосон (энэ төхөөрөмж дээр хадгалагдана)" : query ? " – бүх бүлгээс хайв" : ""}`;
+    const bank = $(`#${kind}Bank`);
+    bank.classList.toggle("recall", modes.recall);
+    bank.classList.toggle("compact", modes.compact);
+    const emptyText = modes.favorites && !query ? "Томьёоны ☆ тэмдгийг дарж өөрийн жагсаалтаа үүсгээрэй."
+      : entries.length ? "Тохирох зүйл олдсонгүй." : isFormula ? "Одоогоор баталгаажсан томьёо алга." : "Одоогоор тайлбар тольд нэр томьёо алга.";
+    bank.innerHTML = visible.map((item) => isFormula ? formulaEntryMarkup(item, favorites) : glossaryEntryMarkup(item)).join("")
+      || emptyMascot(emptyText, entries.length ? "mascot-thinking" : "mascot");
+  }
+
+  function printFormulas() {
+    const visible = visibleReference("formula");
+    if (!visible.length) return showToast("Хэвлэх томьёо алга.");
+    const groups = learningCatalog.chapters.map((chapter) => [chapter, visible.filter((item) => item.lesson.chapter_id === chapter.id)]).filter(([, items]) => items.length);
+    const print = $("#printReport");
+    print.innerHTML = `<h1>Tsedo's math – Томьёоны лавлах, ${escapeHtml(learningGrade())}-р анги</h1>${groups.map(([chapter, items]) => `<h2>${escapeHtml(chapter.number)} – ${escapeHtml(chapter.title)}</h2><table><thead><tr><th>Нэр</th><th>Томьёо</th><th>Тайлбар</th></tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td><b>${escapeHtml(item.formula)}</b></td><td>${escapeHtml(item.meaning)}</td></tr>`).join("")}</tbody></table>`).join("")}`;
+    document.body.classList.add("print-report");
+    window.addEventListener("afterprint", () => document.body.classList.remove("print-report"), { once: true });
+    window.print();
+  }
+
+  async function handleReferenceClick(kind, event) {
+    const star = event.target.closest("[data-favorite]");
+    if (star) {
+      const active = toggleFavorite(star.dataset.favorite);
+      if (referenceModes[kind].favorites) return paintReference(kind);
+      star.outerHTML = starButton(star.dataset.favorite, active);
+      return;
+    }
+    const reveal = event.target.closest("[data-reveal]");
+    if (reveal) return reveal.closest("article").classList.add("revealed");
+    const mode = event.target.closest("[data-reference-mode]");
+    if (mode) {
+      const name = mode.dataset.referenceMode;
+      referenceModes[kind][name] = !referenceModes[kind][name];
+      return paintReference(kind);
+    }
+    if (event.target.closest("[data-reference-print]")) return printFormulas();
+    const lesson = event.target.closest("[data-theory-lesson]");
+    if (lesson) await openHomeLesson(lesson.dataset.theoryLesson);
   }
 
   // ===== Сонгох хариулт ба математик тэмдгийн товчнууд =====
@@ -2827,6 +2982,11 @@
       advanceChapterGame(nextGameButton.dataset.nextChapterGame);
       return;
     }
+    const lessonButton = event.target.closest("[data-theory-lesson]");
+    if (lessonButton) {
+      await openHomeLesson(lessonButton.dataset.theoryLesson);
+      return;
+    }
     const summary = event.target.closest(".chapter-summary");
     if (!summary) return;
     const card = summary.closest(".chapter-card");
@@ -3289,6 +3449,7 @@
     if (event.target.id === "graphCenter" || event.target.id === "graphRadius") updateGraph();
   });
   ["formula", "glossary"].forEach((kind) => {
+    $(`#${kind}Body`).addEventListener("click", (event) => handleReferenceClick(kind, event));
     $(`#${kind}Body`).addEventListener("input", (event) => {
       if (event.target.id === `${kind}Search`) paintReference(kind);
     });

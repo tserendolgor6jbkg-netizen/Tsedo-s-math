@@ -2943,3 +2943,50 @@ body.dark-mode .math-keys button { color: #e8eaff; border-color: #454f86; backgr
 .lesson-media-columns:has(.deck) { grid-template-columns: minmax(0, 1fr); }
 .lesson-media-item:has(.deck) { display: block; min-width: 0; }
 .lesson-media-item:has(.deck) .lesson-media-meta { margin-bottom: 4px; }
+
+/* ===== Агуулгын зураглалын онол ===== */
+.chapter-card.expanded { grid-column: 1 / -1; }
+.theory-list { display: grid; gap: 8px; }
+.theory-topic { --tone: var(--hue, var(--primary)); min-width: 0; border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--tone) 6%, var(--surface)); }
+.theory-topic > summary, .theory-empty { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px; }
+.theory-topic > summary { cursor: pointer; list-style: none; }
+.theory-topic > summary::-webkit-details-marker { display: none; }
+.theory-topic > summary::after { content: "+"; flex: 0 0 auto; font-size: 20px; font-weight: 800; }
+.theory-topic[open] > summary::after { content: "−"; }
+.theory-index { flex: 0 0 auto; padding: 3px 8px; border-radius: 8px; color: #fff; background: color-mix(in srgb, var(--tone) 80%, #000); font-size: 13px; font-weight: 800; }
+.theory-name { flex: 1; min-width: 0; color: var(--ink); font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.theory-empty .theory-name { color: var(--muted); }
+.theory-state { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.theory-body { display: grid; gap: 10px; min-width: 0; padding: 0 14px 14px; color: var(--ink); font-size: 15px; line-height: 1.65; }
+.theory-body :is(p, ul, h5) { margin: 0; }
+.theory-body h5 { font-size: 14px; color: var(--muted); }
+.theory-body ul { padding-left: 20px; }
+.theory-body > .action-button { justify-self: start; }
+.theory-formulas { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 8px; }
+.theory-formula { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px dashed color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 10px; background: var(--surface); }
+.theory-formula :is(span, small) { color: var(--muted); font-size: 13px; }
+.theory-formula strong { font-size: 18px; overflow-wrap: anywhere; }
+.program-detail { margin-top: 12px; }
+.program-detail > summary { cursor: pointer; padding: 10px 0; color: var(--muted); font-size: 14px; font-weight: 700; }
+
+/* ===== Томьёоны сангийн горимууд ===== */
+.reference-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.reference-modes .filter-button.selected { color: #fff; border-color: #4f46e5; background: #4f46e5; }
+.formula-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.formula-card h4 { margin: 0; color: var(--ink); font-size: 16px; }
+.reference-bank .formula-card strong { overflow-wrap: anywhere; font-size: 22px; }
+.formula-star { flex: 0 0 auto; min-width: 40px; min-height: 40px; margin: -8px -8px 0 0; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font-size: 24px; line-height: 1; cursor: pointer; }
+.formula-star[aria-pressed="true"] { color: #d97706; }
+.formula-example { font-size: 14px; }
+.formula-lesson { justify-self: start; }
+.recall-button { display: none; justify-self: start; }
+.recall > article:not(.revealed) .recall-target { display: none; }
+.recall > article:not(.revealed) .recall-button { display: inline-flex; }
+.recall > article:not(.revealed) .formula-example { display: none; }
+.compact > article :is(.formula-meaning, .formula-example, .formula-lesson) { display: none; }
+body.dark-mode .theory-topic :is(.theory-name, .theory-body, .theory-body li, .theory-body p, .worked-example summary) { color: #e6e9f2; }
+body.dark-mode .theory-topic :is(.theory-state, .theory-body h5) { color: #aab3cb; }
+body.dark-mode .theory-formula { background: #1b2133; }
+body.dark-mode .theory-formula strong { color: #bac6ff; }
+body.dark-mode .reference-bank .formula-lesson { color: #c4ccff; border-color: #414b68; background: #1e2538; }
+body.dark-mode .formula-star[aria-pressed="true"] { color: #fbbf24; }
