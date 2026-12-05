@@ -97,7 +97,7 @@ class HomeBoardTests(unittest.TestCase):
                         {"assessment_id": f"{chapter}-unit-test", "due_at": server.timestamp(now + timedelta(days=5))})
         data = self.home(student)
         self.assertEqual((data["tasks_total"], [task["days_left"] for task in data["tasks"]]), (4, [2, 5, 9]))
-        self.assertIsNone(data["weekly_eesh"]["top"])
+        self.assertEqual([item["top"] for item in data["weekly_eesh"]["classes"]], [[]])
         self.assertEqual(len(data["weeks"]), server.PROGRESS_WEEKS)
         student.request("POST", f"/api/exercises/{ids[2]}/attempts", {"answer": "zzz"})
         with server.connect_db() as db:
@@ -105,17 +105,38 @@ class HomeBoardTests(unittest.TestCase):
                           VALUES('a1','ep-x',?,?,?,?,30,40)""", (mate_id, server.timestamp(), server.timestamp(), server.timestamp()))
         data = self.home(student)
         self.assertEqual((data["tasks_total"], data["tasks"][0]["days_left"]), (3, 5))
-        self.assertEqual(data["weekly_eesh"]["top"]["percent"], 75)
+        self.assertEqual([(row["percent"], row["me"]) for row in data["weekly_eesh"]["classes"][0]["top"]], [(75, False)])
         outsider = self.home(self.user("out@example.test"))
-        self.assertEqual((outsider["tasks"], outsider["weekly_eesh"]["top"]), ([], None))
+        self.assertEqual((outsider["tasks"], outsider["weekly_eesh"]["classes"]), ([], []))
         self.assertIsNone(self.home(student, "11")["weekly_eesh"])
         preview = self.home(teacher, "12&preview=1")
-        self.assertEqual((preview["tasks"], preview["weekly_eesh"]["top"], "messages" in preview), ([], None, False))
+        self.assertEqual((preview["tasks"], preview["weekly_eesh"]["classes"], "messages" in preview), ([], [], False))
         with server.connect_db() as db:
             teacher_id = db.execute("SELECT id FROM users WHERE email='teacher@example.test'").fetchone()["id"]
         self.assertEqual(student.request("POST", "/api/chat/messages", {"to": teacher_id, "body": "Багшаа"})[0] < 300, True)
         messages = self.home(teacher)["messages"]
         self.assertEqual([(m["body"], m["unread"]) for m in messages], [("Багшаа", 1)])
+
+    def test_weekly_eesh_top_five_per_class(self):
+        teacher = self.user("teacher@example.test", "teacher")
+        rooms = [teacher.request("POST", "/api/classes", {"name": name, "grade": "12"})[1]["class"] for name in ("12А", "12Б")]
+        scores = {"a": 40, "b": 90, "c": 70, "d": 80, "e": 60, "f": 50, "zero": 0}
+        clients = {}
+        for key in [*scores, "other"]:
+            clients[key] = self.user(f"top-{key}@example.test")
+            clients[key].request("POST", "/api/classes/join", {"join_code": rooms[1 if key == "other" else 0]["join_code"]})
+        with server.connect_db() as db:
+            for key, score in [*scores.items(), ("other", 100), ("b", 20)]:
+                user_id = db.execute("SELECT id FROM users WHERE email=?", (f"top-{key}@example.test",)).fetchone()["id"]
+                db.execute("""INSERT INTO eesh_quiz_attempts(id,quiz_id,user_id,started_at,expires_at,submitted_at,points_earned,max_points)
+                              VALUES(?,?,?,?,?,?,?,100)""",
+                           (f"{key}-{score}", f"ep-{score}", user_id, server.timestamp(), server.timestamp(), server.timestamp(), score))
+        groups = self.home(clients["a"])["weekly_eesh"]["classes"]
+        self.assertEqual([(g["name"], [row["percent"] for row in g["top"]]) for g in groups], [("12А", [90, 80, 70, 60, 50])])
+        mine = self.home(clients["d"])["weekly_eesh"]["classes"][0]["top"]
+        self.assertEqual([row["me"] for row in mine], [False, True, False, False, False])
+        by_name = {item["name"]: [row["percent"] for row in item["eesh_top"]] for item in self.home(teacher)["classes"]}
+        self.assertEqual(by_name, {"12А": [90, 80, 70, 60, 50], "12Б": [100]})
 
     def test_guest_and_other_grades(self):
         student = self.user("six@example.test")

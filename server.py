@@ -1445,22 +1445,29 @@ def due_tasks(db: sqlite3.Connection, student_id: str, grade: str, today) -> lis
     return sorted(tasks, key=lambda task: (task["due_at"] is None, task["due_at"] or ""))
 
 
-def weekly_eesh(db: sqlite3.Connection, student_id: str | None, since: str, today) -> dict:
-    """Миний 12-р ангийн бүлгийн ЭЕШ: сорилын өдөр ба энэ долоо хоногийн шилдэг сурагч."""
-    classes = db.execute(
-        """SELECT c.id,c.eesh_date FROM class_memberships m JOIN classes c ON c.id=m.class_id
-           WHERE m.student_id=? AND c.grade='12'""", (student_id,)).fetchall()
-    dates = sorted(row["eesh_date"] for row in classes if days_until(row["eesh_date"], today) is not None)
-    best = db.execute(
-        """SELECT u.display_name AS name,ROUND(a.points_earned*100.0/a.max_points) AS percent
+def eesh_top(db: sqlite3.Connection, class_id: str, since: str, me: str | None = None) -> list[dict]:
+    """Нэг ангийн энэ долоо хоногийн ЭЕШ сорилын шилдэг 5: сурагч бүрийн хамгийн сайн дүн."""
+    rows = db.execute(
+        """SELECT a.user_id,u.display_name AS name,ROUND(a.points_earned*100.0/a.max_points) AS percent
            FROM eesh_quiz_attempts a JOIN users u ON u.id=a.user_id
-           WHERE a.submitted_at>=? AND a.max_points>0 AND a.user_id IN (
-               SELECT m.student_id FROM class_memberships m WHERE m.class_id IN (
-                   SELECT mine.class_id FROM class_memberships mine
-                   JOIN classes c ON c.id=mine.class_id AND c.grade='12' WHERE mine.student_id=?))
-           ORDER BY percent DESC,a.submitted_at LIMIT 1""", (since, student_id)).fetchone()
+           JOIN class_memberships m ON m.student_id=a.user_id AND m.class_id=?
+           WHERE a.submitted_at>=? AND a.max_points>0 AND a.points_earned>0
+           ORDER BY a.points_earned*1.0/a.max_points DESC,a.submitted_at""", (class_id, since)).fetchall()
+    best: dict[str, dict] = {}
+    for row in rows:
+        best.setdefault(row["user_id"], {"name": row["name"], "percent": int(row["percent"]), "me": row["user_id"] == me})
+    return list(best.values())[:5]
+
+
+def weekly_eesh(db: sqlite3.Connection, student_id: str | None, since: str, today) -> dict:
+    """Миний 12-р ангийн бүлгүүдийн ЭЕШ: сорилын өдөр ба анги бүрийн долоо хоногийн шилдэг 5."""
+    classes = db.execute(
+        """SELECT c.id,c.name,c.eesh_date FROM class_memberships m JOIN classes c ON c.id=m.class_id
+           WHERE m.student_id=? AND c.grade='12' ORDER BY c.name""", (student_id,)).fetchall()
+    dates = sorted(row["eesh_date"] for row in classes if days_until(row["eesh_date"], today) is not None)
     return {"date": dates[0] if dates else None, "days_left": days_until(dates[0], today) if dates else None,
-            "joined": bool(classes), "top": {"name": best["name"], "percent": int(best["percent"] or 0)} if best else None}
+            "joined": bool(classes),
+            "classes": [{"name": row["name"], "top": eesh_top(db, row["id"], since, student_id)} for row in classes]}
 
 
 def week_start_timestamp(today) -> str:
@@ -4285,7 +4292,8 @@ class Handler(BaseHTTPRequestHandler):
                WHERE m.recipient_id=? ORDER BY m.rowid DESC LIMIT 3""", (teacher["id"],)).fetchall()
         return {"role": "teacher", "grade": grade, "messages": [dict(row) for row in messages], "classes": [
             {**dict(row), "goal": row["weekly_goal"], "progress": class_week_progress(db, row["id"], since),
-             "eesh_days_left": days_until(row["eesh_date"], today)} for row in classes]}
+             "eesh_days_left": days_until(row["eesh_date"], today),
+             "eesh_top": eesh_top(db, row["id"], since) if row["grade"] == "12" else []} for row in classes]}
 
     def set_class_goals(self, class_id: str, payload: dict) -> None:
         teacher = self.require_role("teacher")

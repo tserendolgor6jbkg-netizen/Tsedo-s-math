@@ -453,13 +453,19 @@
     return dayCard("tasks", "Хийх даалгавар", rows ? `<ul class="day-list">${rows}</ul>${rest > 0 ? `<a class="day-more" href="#classroom">Бусад ${rest} даалгавар</a>` : ""}` : `<p class="home-empty">Хийх даалгавар алга.</p>`);
   }
 
+  // ЭЕШ-ын долоо хоногийн шилдэг 5 (нэг ангийн жагсаалт).
+  function eeshRanking(top) {
+    return `<ol class="top-list">${top.map((row, index) => `<li${row.me ? ` class="me"` : ""}><b>${index + 1}</b><span>${escapeHtml(row.name)}${row.me ? " <em>Та</em>" : ""}</span><strong>${row.percent}%</strong></li>`).join("")}</ol>`;
+  }
+
   function eeshCard(data) {
     const eesh = data.weekly_eesh;
     if (!eesh) return "";
     const date = eesh.date ? `<p class="day-topic">${daysText(eesh.days_left)}, ${escapeHtml(eesh.date)}</p>` : `<p class="home-empty">Сорилын өдрийг багш хараахан оруулаагүй.</p>`;
-    const top = eesh.top
-      ? `<div class="day-top"><span class="award-icon" data-icon="trophy" aria-hidden="true"></span><div><small>Энэ долоо хоногийн шилдэг сурагч</small><strong>${escapeHtml(eesh.top.name)}, ${eesh.top.percent}%</strong></div></div>`
-      : `<p class="home-empty">${eesh.joined ? "Энэ долоо хоногт сорил өгсөн сурагч алга." : "Ангид элсвэл долоо хоногийн шилдэг сурагч энд гарна."}</p>`;
+    const groups = eesh.classes.map((item) => `<div class="day-top"><span class="award-icon" data-icon="trophy" aria-hidden="true"></span><div><small>Энэ долоо хоногийн шилдэг 5</small><strong>${escapeHtml(item.name)}</strong></div></div>${item.top.length ? eeshRanking(item.top) : `<p class="home-empty">Энэ долоо хоногт сорил өгсөн сурагч алга.</p>`}`).join("");
+    const top = eesh.joined
+      ? `${groups}<p class="day-hint">Жагсаалт зөвхөн нэг ангийн сурагчдад харагдана.</p>`
+      : `<p class="home-empty">Ангид элсвэл долоо хоногийн шилдэг 5 сурагч энд гарна.</p>`;
     return dayCard("eesh", "Долоо хоногийн ЭЕШ сорил", `${date}${top}<a class="filter-button home-button" href="#eesh">Сорил үзэх</a>`);
   }
 
@@ -543,6 +549,7 @@
     const body = item.student_count
       ? `<dl class="class-stats">${stat("Дасгалын дундаж", item.average_percent == null ? "—" : `${item.average_percent}%`)}${stat("7 хоногт зөв бодсон", item.progress)}${stat("Шалгах хариулт", item.pending_review, item.pending_review > 0)}</dl>
         <div class="class-goal">${item.goal ? goalBar(item) : `<p>Долоо хоногийн зорилт тавиагүй.</p>`}${item.grade === "12" ? `<p>ЭЕШ-ын сорил: <b>${item.eesh_days_left == null ? "өдөр оруулаагүй" : daysText(item.eesh_days_left)}</b></p>` : ""}</div>
+        ${item.grade === "12" ? `<div class="class-top"><h4>ЭЕШ: энэ долоо хоногийн шилдэг 5</h4>${item.eesh_top.length ? eeshRanking(item.eesh_top) : `<p>Энэ долоо хоногт сорил өгсөн сурагч алга.</p>`}</div>` : ""}
         <div class="class-actions">${button("assess", "Үнэлгээ харах")}${button("goals", "Зорилт тавих")}</div>`
       : `<p class="class-none">Сурагч элсээгүй байна.</p><div class="class-actions">${button("students", "Сурагч нэмэх")}</div>`;
     const symbol = GRADE_ICONS[item.grade] ? `<span class="class-icon" data-icon="${GRADE_ICONS[item.grade]}" aria-hidden="true"></span>` : "";

@@ -2871,6 +2871,17 @@ body.dark-mode .hero-edit-menu small { color: #b4bbdc; }
 .day-top .award-icon { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; }
 .day-top small { display: block; font-size: 13px; }
 .day-top strong { font-size: 16px; overflow-wrap: anywhere; }
+.top-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.top-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 10px; background: var(--soft); font-size: 15px; }
+.top-list li b { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: #1e1147; background: #c4b5fd; font-size: 14px; }
+.top-list li:nth-child(1) b { background: #fcd34d; }
+.top-list li:nth-child(2) b { background: #cbd5e1; }
+.top-list li:nth-child(3) b { background: #fdba74; }
+.top-list li span { overflow-wrap: anywhere; }
+.top-list li.me { outline: 2px solid var(--primary); outline-offset: -2px; font-weight: 700; }
+.top-list em { padding: 1px 7px; border-radius: 999px; color: #fff; background: #be185d; font-size: 13px; font-style: normal; }
+.class-top { display: grid; gap: 6px; }
+.class-top h4, .class-top p { margin: 0; font-size: 14px; }
 .day-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; }
 .day-figure strong { font-size: 32px; line-height: 1.1; }
 .day-figure span, .day-hint { margin: 0; color: var(--muted); font-size: 13px; }
