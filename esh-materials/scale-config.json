@@ -1,0 +1,16 @@
+{
+  "note": "Ойролцоо загвар: анхны оноог логарифм-хэвийн тархалттай гэж үзэж, дундаж ба медианаар mu, sigma тооцоолов. Эх сурвалж: БҮТ, ikon.mn (2022, 2023 оны математикийн дүн). Албан ёсны хувиргалтын хүснэгт олдвол 'table' талбарт оруулж, тэр нь давуу эрхтэй.",
+  "durationMinutes": 100,
+  "maxRaw": 100,
+  "default": { "mu": 3.1568, "sigma": 0.4903, "basis": "2022–2023 оны дундаж" },
+  "years": {
+    "2017": { "mu": null, "sigma": null, "rawMean": null, "rawMedian": null, "table": null },
+    "2018": { "mu": null, "sigma": null, "rawMean": null, "rawMedian": null, "table": null },
+    "2019": { "mu": null, "sigma": null, "rawMean": null, "rawMedian": null, "table": null },
+    "2020": { "mu": null, "sigma": null, "rawMean": null, "rawMedian": null, "table": null },
+    "2021": { "mu": null, "sigma": null, "rawMean": null, "rawMedian": null, "table": null },
+    "2022": { "mu": 3.1355, "sigma": 0.4952, "rawMean": 26, "rawMedian": 23, "table": null },
+    "2023": { "mu": 3.1781, "sigma": 0.4854, "rawMean": 27, "rawMedian": 24, "table": null },
+    "2024": { "mu": null, "sigma": null, "rawMean": null, "rawMedian": null, "table": null }
+  }
+}

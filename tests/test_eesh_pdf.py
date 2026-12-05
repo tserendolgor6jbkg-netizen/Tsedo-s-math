@@ -173,7 +173,7 @@ class EeshPdfTests(unittest.TestCase):
     def test_scaled_score_stays_in_range_and_grows(self):
         quiz = {"year": 2024, "scale_json": None}
         values = [server.eesh_scaled(p, 100, quiz)["scaled"] for p in range(101)]
-        self.assertEqual((values[0], values[21], values[60], values[100]), (200, 496, 705, 800))
+        self.assertEqual((values[0], values[30], values[70], values[100]), (200, 550, 723, 800))  # жилийн мэдээлэлгүй: анхдагч
         self.assertEqual(values, sorted(values))
 
     def test_pages_are_rendered_with_pdf_library(self):

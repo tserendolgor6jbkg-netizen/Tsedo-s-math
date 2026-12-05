@@ -2882,7 +2882,11 @@
     }
   }
 
-  window.tsedo = { api, post, escapeHtml, showToast, plainTitle };
+  window.tsedo = {
+    api, post, escapeHtml, showToast, plainTitle,
+    eeshQuizzes: () => eeshPdfList, reloadEesh: () => loadEeshPdf(), isTeacher: () => isTeacherView(),
+    userId: () => `${currentUser?.id || ""}:${previewStudent}`
+  };
 
   function printTeacherReport(report) {
     const print = $("#printReport");
@@ -3989,6 +3993,11 @@
     }
   }
 
+  const eeshOpenYears = new Map(); // жагсаалт дахин зурагдахад сурагчийн нээсэн он хэвээр
+  document.addEventListener("toggle", (event) => {
+    if (event.target.matches?.("[data-eesh-year]")) eeshOpenYears.set(Number(event.target.dataset.eeshYear), event.target.open);
+  }, true);
+
   function eeshTemplateKey() {
     const points = (n) => (n <= 8 ? 1 : n === 27 || (n >= 29 && n <= 31) || n >= 33 ? 3 : 2);
     return Array.from({ length: 36 }, (_, i) => `${i + 1} ? ${points(i + 1)}`).join("\n");
@@ -3997,7 +4006,10 @@
   function renderEeshPdfCatalog() {
     const host = $("#eeshPdfContent");
     const teacher = isTeacherView();
+    // Файлаас импортолсон шалгалтын картыг esh.js зурна. Нийтлээгүйг сурагчийн харагдацад үзүүлэхгүй.
+    const visible = eeshPdfList.filter((quiz) => teacher || !quiz.exam || quiz.published);
     const renderQuiz = (quiz) => {
+      if (quiz.exam) return window.eshExam?.card(quiz, teacher) || "";
       let action = "";
       if (teacher) {
         action = `<span class="view-only">Дүн харах, татах бол “Удирдах” таб.</span><div class="eesh-pdf-actions manage-only"><button class="filter-button" type="button" data-eesh-results="${escapeHtml(quiz.id)}">Нэгдсэн дүн харах</button><a class="filter-button" href="/api/teacher/eesh/pdf-quizzes/${escapeHtml(quiz.id)}/results.xlsx">Дүн татах (.xlsx)</a>${quiz.can_delete ? `<button class="filter-button lesson-media-delete" type="button" data-eesh-delete="${escapeHtml(quiz.id)}">Устгах</button><details class="eesh-scale"><summary>800 онооны хөрвүүлэх хүснэгт</summary><form class="form-stack eesh-scale-form" data-quiz="${escapeHtml(quiz.id)}"><small>БҮТ-ийн албан ёсны хүснэгт байвал мөр бүрт “анхны оноо(0–100) хэмжээст оноо” бичнэ. Хоосон хадгалбал ойролцоо тооцоо ашиглана.</small><textarea name="table" rows="6" placeholder="0 200&#10;21 500&#10;60 700&#10;90 800">${escapeHtml(quiz.scale_table || "")}</textarea><button class="filter-button">Хүснэгт хадгалах</button></form></details>` : ""}</div>`;
@@ -4010,10 +4022,11 @@
       }
       return `<article class="eesh-pdf-card"><div><strong>${escapeHtml(quiz.variant)} хувилбар</strong><span>${quiz.duration_minutes} минут – ${quiz.question_count} асуулт – ${quiz.max_points} оноо</span></div><div class="eesh-pdf-actions">${action}</div></article>`;
     };
-    const years = [...new Set(eeshPdfList.map((quiz) => quiz.year))].sort((x, y) => y - x);
+    const years = [...new Set(visible.map((quiz) => quiz.year))].sort((x, y) => y - x);
     const cards = years.map((year) => {
-      const items = eeshPdfList.filter((quiz) => quiz.year === year).sort((x, y) => x.variant.localeCompare(y.variant));
-      return `<section class="eesh-year"><h4>${year} оны ЭЕШ <span class="eesh-year-count">${items.length} / 4 хувилбар</span></h4>${items.map(renderQuiz).join("")}</section>`;
+      const items = visible.filter((quiz) => quiz.year === year).sort((x, y) => x.variant.localeCompare(y.variant));
+      const open = eeshOpenYears.get(year) ?? year === years[0];
+      return `<details class="eesh-year" data-eesh-year="${year}"${open ? " open" : ""}><summary><h4>${year} оны ЭЕШ <span class="eesh-year-count">${items.length} / 4 хувилбар</span></h4></summary>${items.map(renderQuiz).join("")}</details>`;
     }).join("");
     const form = teacher ? `<details class="platform-card create-class-box manage-only"><summary>＋ ЭЕШ-ын сорил нэмэх (PDF + хариултын түлхүүр)</summary>
       <form class="form-stack" id="eeshPdfForm">
@@ -4025,7 +4038,8 @@
         <label>Хариултын түлхүүр – мөр бүр: <code>дугаар хариу оноо</code><textarea name="key" rows="10" required placeholder="1 B 1&#10;2 D 1&#10;27 A 3&#10;2.1a 5 2"></textarea></label>
         <small>Сонгох асуултад A, B, C, D (2018 оны 5 сонголттой бол E) үсгийг, нөхөх нүдэнд тоог бичнэ. Оноо бичихгүй бол 1 оноо. 2018 оны бүтцээр (36 сонгох) <button class="inline-button" type="button" id="eeshTemplateKey">загвар мөр үүсгэх</button> — дараа нь “?” тэмдгийг зөв хариугаар солино. Хоёрдугаар хэсгийн нүдийг <code>2.1a 5 2</code> гэж нэмнэ.</small>
         <button class="primary-button action-button" type="submit">Сорил нэмэх</button></form></details><div id="eeshPdfResults" class="manage-only"></div>` : "";
-    host.innerHTML = `<div class="platform-card"><h3>ЭЕШ-ын сорил – PDF хувилбарууд</h3><p>Оноо, хувилбараа сонгож хугацаатай сорил өг. Эхэлснээс хойш 100 минут (сорил бүрт багшийн заасан хугацаа) тоологдоно; PDF-ийг нээгээд хариултаа хариултын хуудсанд бөглөнө. Үр дүнд оноо болон гүйцэтгэлийн түвшин (I–IV) гарна.</p>${cards || `${emptyMascot(`${teacher ? "Одоогоор сорил нэмээгүй байна. “Удирдах” табаас PDF сорилоо нэмнэ үү." : "Багш ЭЕШ-ын сорил оруулаагүй байна."}`)}`}</div>${form}`;
+    host.innerHTML = `${teacher ? `<div id="eshImports" class="manage-only"></div>` : ""}<div class="platform-card"><h3>ЭЕШ-ын сорил</h3><p>Он, хувилбараа сонго. “Жинхэнэ ЭЕШ” нь хугацаатай шалгалт, “Дасгал” нь хугацаагүй бөгөөд асуулт бүрийн дараа зөв хариуг харуулна. Үр дүнд оноо, 200–800 хэмжээст оноо, алдсан асуултууд гарна.</p>${cards || `${emptyMascot(`${teacher ? "Одоогоор сорил нэмээгүй байна. “Удирдах” табаас PDF сорилоо нэмнэ үү." : "Багш ЭЕШ-ын сорил оруулаагүй байна."}`)}`}</div>${form}`;
+    window.eshExam?.importPanel();
   }
 
   async function startEeshPdf(quizId) {

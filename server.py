@@ -36,6 +36,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 
 import assessment_center
+import esh_exam
 from answer_choices import exercise_choices
 from assessment_center import XlsxCell
 
@@ -70,7 +71,7 @@ SIMULATION_FRAME_CSP = (
 PROFILE_PHOTO_DIR = DB_PATH.parent / "uploads" / "profiles"
 COVER_IMAGE_DIR = DB_PATH.parent / "uploads" / "cover"
 LESSON_MEDIA_DIR = DB_PATH.parent / "uploads" / "lessons"
-STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "banner.js", "mathtext.js", "school-logo.png", "sitemap.xml"}
+STATIC_FILES = {"index.html", "styles.css", "curriculum.js", "app.js", "assessment.js", "banner.js", "mathtext.js", "esh.js", "school-logo.png", "sitemap.xml"}
 ASSESSMENT_MINUTES = 20
 LEVELS = {"basic", "standard", "advanced"}
 RATE_LIMITS: dict[tuple[str, str], list[float]] = {}
@@ -388,21 +389,7 @@ def eesh_pdf_dir() -> Path:
     return DB_PATH.parent / "uploads" / "eesh"
 
 
-# ЭЕШ-ын хэмжээст оноо (200–800). БҮТ жил бүрийн хөрвүүлэх хүснэгтийг эндээс авах боломжгүй тул
-# хэвлэлд мэдээлэгдсэн улсын дүнгээс (анхны онооны голч, 60-аас дээш оноотой хувь) ОЙРОЛЦООЛНО.
-# Бүтэц: он -> (анхны онооны голч, голчид харгалзах хэмжээст оноо, анхны 60 оноонд харгалзах хэмжээст оноо).
-# Анхны оноо = гүйцэтгэлийн хувь (100 онооны).
-EESH_NATIONAL = {
-    2020: (24, 500, 690), 2021: (23, 500, 690), 2022: (23, 500, 690), 2023: (24, 500, 690),
-    2024: (21, 496, 705), 2025: (18, 500, 733),
-}
-EESH_NATIONAL_DEFAULT = (23, 500, 690)
 EESH_THRESHOLD = 480  # 2024 оны МУИС зэрэг их сургуулийн үндэсний босго оноо
-
-
-def eesh_default_points(year: int) -> list[tuple[float, float]]:
-    median, at_median, at_sixty = EESH_NATIONAL.get(year, EESH_NATIONAL_DEFAULT)
-    return [(0, 200), (median, at_median), (60, at_sixty), (90, 800), (100, 800)]
 
 
 def parse_eesh_scale(text: str) -> list[list[float]]:
@@ -426,23 +413,11 @@ def parse_eesh_scale(text: str) -> list[list[float]]:
 
 
 def eesh_scaled(earned: int, maximum: int, quiz: sqlite3.Row) -> dict:
-    percent = min(100.0, max(0.0, (earned or 0) * 100 / max(1, maximum)))
+    """Хэмжээст оноо (200–800). Тооцоо ба тохиргоо: esh_exam.scaled, esh-materials/scale-config.json."""
+    config = esh_exam.load_config()
+    raw = (earned or 0) * config["maxRaw"] / max(1, maximum)
     custom = json.loads(quiz["scale_json"]) if quiz["scale_json"] else None
-    points = custom or eesh_default_points(quiz["year"])
-    if percent <= points[0][0]:
-        value = points[0][1]
-    elif percent >= points[-1][0]:
-        value = points[-1][1]
-    else:
-        (x0, y0), (x1, y1) = next((a, b) for a, b in zip(points, points[1:]) if a[0] <= percent <= b[0])
-        value = y0 + (y1 - y0) * (percent - x0) / (x1 - x0)
-    if custom:
-        source = "Багшийн оруулсан хөрвүүлэх хүснэгт"
-    elif quiz["year"] in EESH_NATIONAL:
-        source = f'{quiz["year"]} оны улсын дүнд үндэслэсэн ойролцоо тооцоо (албан ёсны биш)'
-    else:
-        source = "Олон жилийн дундажид үндэслэсэн ойролцоо тооцоо (албан ёсны биш)"
-    return {"scaled": int(value + 0.5), "scale_source": source}
+    return esh_exam.scaled(raw, quiz["year"], config, custom)
 
 
 EESH_NO_TOPIC = "Сэдэв заагаагүй"
@@ -1152,6 +1127,16 @@ def schema() -> None:
                 scale_json TEXT,
                 topics_json TEXT
             );
+            CREATE TABLE IF NOT EXISTS eesh_practice (
+                id TEXT PRIMARY KEY,
+                quiz_id TEXT NOT NULL,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                started_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                answers_json TEXT NOT NULL,
+                checked_json TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS eesh_practice_user_idx ON eesh_practice(user_id, quiz_id);
             CREATE TABLE IF NOT EXISTS eesh_material_responses (
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 material_id TEXT NOT NULL,
@@ -1236,6 +1221,13 @@ def schema() -> None:
             ("eesh_pdf_quizzes", "choice_count", "INTEGER NOT NULL DEFAULT 4"),
             ("eesh_pdf_quizzes", "scale_json", "TEXT"),
             ("eesh_pdf_quizzes", "topics_json", "TEXT"),
+            # Файлаас импортолсон шалгалт: source='import'. Багшийн PDF-ээр оруулсан бол хоосон, шууд нийтлэгдсэн.
+            ("eesh_pdf_quizzes", "source", "TEXT"),
+            ("eesh_pdf_quizzes", "published", "INTEGER NOT NULL DEFAULT 1"),
+            ("eesh_pdf_quizzes", "meta_json", "TEXT"),
+            ("eesh_pdf_quizzes", "attempt_limit", "INTEGER NOT NULL DEFAULT 1"),
+            ("eesh_quiz_attempts", "draft_json", "TEXT"),
+            ("eesh_quiz_attempts", "flags_json", "TEXT"),
             ("classes", "weekly_goal", "INTEGER"),
             ("classes", "eesh_date", "TEXT"),
             ("exercise_attempts", "confidence", "TEXT"),
@@ -2492,7 +2484,7 @@ class APIError(Exception):
         self.code = code
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(esh_exam.ExamHandlers, BaseHTTPRequestHandler):
     server_version = "Tsedo's-math/0.1"
     sys_version = ""
 
@@ -2869,6 +2861,8 @@ class Handler(BaseHTTPRequestHandler):
                     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     file_path.read_bytes(),
                 )
+                return
+            if self.route_exam_get(path, query):
                 return
             if path == "/api/eesh/pdf-quizzes":
                 self.list_eesh_pdf_quizzes()
@@ -3253,6 +3247,8 @@ class Handler(BaseHTTPRequestHandler):
         lesson_quiz_match = re.fullmatch(r"/api/learning/quizzes/([a-z0-9-]+)/submit", path)
         if lesson_quiz_match:
             self.submit_lesson_quiz(lesson_quiz_match.group(1), payload)
+            return
+        if self.route_exam_post(path, payload):
             return
         pdf_topics_match = re.fullmatch(r"/api/teacher/eesh/pdf-quizzes/(ep-[a-f0-9]{16})/topics", path)
         if pdf_topics_match:
@@ -4456,7 +4452,11 @@ class Handler(BaseHTTPRequestHandler):
     def list_eesh_pdf_quizzes(self) -> None:
         user = self.current_user()
         with connect_db() as db:
+            esh_exam.finalize_expired(db, eesh_mark, utc_now(), user_id=user["id"])
             rows = db.execute("SELECT * FROM eesh_pdf_quizzes ORDER BY year DESC, variant").fetchall()
+            if user["role"] == "student":
+                rows = [row for row in rows if row["published"]]
+            exams = {row["id"]: self.exam_summary(db, row, user) for row in rows if row["source"] == "import"}
             attempts = {}
             if user["role"] == "student":
                 for attempt in db.execute(
@@ -4464,7 +4464,8 @@ class Handler(BaseHTTPRequestHandler):
                     (user["id"],),
                 ).fetchall():
                     attempts[attempt["quiz_id"]] = attempt  # хамгийн сүүлийнх үлдэнэ
-        self.send_json(HTTPStatus.OK, {"quizzes": [eesh_pdf_summary(row, user, attempts.get(row["id"])) for row in rows]})
+        self.send_json(HTTPStatus.OK, {"quizzes": [exams.get(row["id"]) or eesh_pdf_summary(row, user, attempts.get(row["id"]))
+                                                   for row in rows]})
 
     def upload_eesh_pdf(self, query: dict[str, list[str]]) -> None:
         teacher = self.require_role("teacher")
@@ -4525,9 +4526,11 @@ class Handler(BaseHTTPRequestHandler):
             if row["created_by"] != teacher["id"]:
                 raise APIError(HTTPStatus.FORBIDDEN, "Зөвхөн өөрийн оруулсан сорилыг устгана.")
             db.execute("DELETE FROM eesh_quiz_attempts WHERE quiz_id=?", (quiz_id,))
+            db.execute("DELETE FROM eesh_practice WHERE quiz_id=?", (quiz_id,))
             db.execute("DELETE FROM eesh_pdf_quizzes WHERE id=?", (quiz_id,))
         (eesh_pdf_dir() / f"{quiz_id}.pdf").unlink(missing_ok=True)
         shutil.rmtree(eesh_pdf_dir() / f"{quiz_id}.pages", ignore_errors=True)
+        shutil.rmtree(eesh_pdf_dir() / f"{quiz_id}.images", ignore_errors=True)
         self.send_json(HTTPStatus.OK, {"ok": True})
 
     def set_eesh_scale(self, quiz_id: str, payload: dict) -> None:
@@ -4572,6 +4575,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_file(HTTPStatus.OK, f"{quiz_id}.pdf", "application/pdf", path.read_bytes(), inline=True)
 
     def start_eesh_pdf(self, quiz_id: str) -> None:
+        with connect_db() as db:
+            if db.execute("SELECT 1 FROM eesh_pdf_quizzes WHERE id=? AND source='import'", (quiz_id,)).fetchone():
+                self.exam_start(quiz_id)
+                return
         student = self.require_role("student")
         with connect_db() as db:
             row = db.execute("SELECT * FROM eesh_pdf_quizzes WHERE id=?", (quiz_id,)).fetchone()
@@ -4603,6 +4610,11 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     def submit_eesh_pdf(self, attempt_id: str, payload: dict) -> None:
+        with connect_db() as db:
+            if db.execute("""SELECT 1 FROM eesh_quiz_attempts a JOIN eesh_pdf_quizzes q ON q.id=a.quiz_id
+                             WHERE a.id=? AND q.source='import'""", (attempt_id,)).fetchone():
+                self.exam_submit(attempt_id, payload)
+                return
         student = self.require_role("student")
         answers = payload.get("answers")
         if not isinstance(answers, dict) or len(answers) > 100:
@@ -4653,9 +4665,11 @@ class Handler(BaseHTTPRequestHandler):
             quiz = db.execute("SELECT * FROM eesh_pdf_quizzes WHERE id=?", (quiz_id,)).fetchone()
             if not quiz:
                 raise APIError(HTTPStatus.NOT_FOUND, "ЭЕШ-ын сорил олдсонгүй.")
+            esh_exam.finalize_expired(db, eesh_mark, utc_now(), quiz_id)
             attempts = {}
             for attempt in db.execute("SELECT * FROM eesh_quiz_attempts WHERE quiz_id=? ORDER BY started_at", (quiz_id,)).fetchall():
-                attempts[attempt["user_id"]] = attempt
+                if attempt["submitted_at"] or not (attempts.get(attempt["user_id"]) or {"submitted_at": None})["submitted_at"]:
+                    attempts[attempt["user_id"]] = attempt  # сүүлийн илгээсэн дүн давуу
             members = db.execute(
                 """SELECT c.id AS class_id,c.name AS class_name,c.grade,u.id AS user_id,u.display_name
                    FROM classes c JOIN class_memberships m ON m.class_id=c.id JOIN users u ON u.id=m.student_id
@@ -5824,7 +5838,7 @@ class Handler(BaseHTTPRequestHandler):
         data = candidate.read_bytes()
         if not media_file and candidate == ROOT / "index.html":
             # Файл өөрчлөгдөхөд хаяг нь өөрчлөгдөнө: Cloudflare болон хөтөч хуучин хувилбарыг өгөхгүй.
-            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js|banner\.js|mathtext\.js)"',
+            data = re.sub(rb'(href|src)="(styles\.css|app\.js|assessment\.js|curriculum\.js|banner\.js|mathtext\.js|esh\.js)"',
                           lambda m: b'%s="%s?v=%d"' % (m[1], m[2], (ROOT / m[2].decode()).stat().st_mtime_ns), data)
             art = max(path.stat().st_mtime_ns for path in (ROOT / "assets" / "illustrations").glob("*.svg"))
             data = data.replace(b'<meta name="art-version" content="0">', b'<meta name="art-version" content="%d">' % art)
@@ -5954,6 +5968,9 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 self.wfile.write(chunk)
                 remaining -= len(chunk)
+
+
+esh_exam.ExamHandlers.core = sys.modules[__name__]
 
 
 def main() -> None:
